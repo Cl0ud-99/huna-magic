@@ -67,6 +67,7 @@
 
 ## 当前运行与保存方式
 
+- 线上试玩：https://cl0ud-99.github.io/huna-magic/（GitHub Pages，由 `main` 推送触发 Actions 构建）。
 - 开发预览：http://localhost:5188/。
 - 项目自带预览启动配置：`.claude/launch.json`，服务名 `huna-magic`。
 - 构建产物：`dist/`。
@@ -87,3 +88,11 @@
 - 浏览器受控重现：原喷泉夹具落在 `x≈2.632, y=0.14`，未坠崖；实际水弹在 100 毫秒内命中路径上的敌人，插入护栏后在距起点 0.62 处停止，护栏后的敌人未受影响。
 - 1024×768 下，交互 11 / 11、救援 9 / 9、波次与结算 9 / 9、布局 45 / 45；生产构建成功，Vite 的大包警告仍在。
 - 只处理审查排名前三项，剩余 12 项未改动。受控回归不等于自然三波通关。
+
+## 线上试玩部署
+
+- 主仓 `Cl0ud-99/huna-magic` 已公开，GitHub Pages 由 `main` 推送触发的 Actions 工作流构建 `dist` 后发布。
+- 线上地址：https://cl0ud-99.github.io/huna-magic/。
+- Vite 使用相对 `base`，Pages 的 `/huna-magic/` 子路径与本地 dev / preview 都能正确加载资源。
+- 备份仓 `YSJ-cli/huna-magic` 保持私有；同一工作流通过仓库条件跳过部署。
+- 已验证：两次 Actions 部署成功；线上 HTML 引用 `./assets/index-chPIXSV_.js` 且资源返回 200；本地生产构建实际进入第 1 波（5 个敌人、5 HP），控制台无错误。尚未在真实移动网络和低端设备上测试。
