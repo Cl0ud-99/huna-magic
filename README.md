@@ -2,6 +2,8 @@
 
 浮空炼金露台上的 Three.js 动作游戏。程序化黏土风模型、14 种法术与元素组合、三波波次战与 Boss 战，附带可救援的学徒阿呆。
 
+线上试玩：https://cl0ud-99.github.io/huna-magic/
+
 ## 运行
 
 ```bash
