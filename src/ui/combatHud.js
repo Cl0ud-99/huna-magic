@@ -1,0 +1,104 @@
+import { text, attr, flag, visible, width } from './hudDom.js';
+import { rescueStatus } from './rescueStatus.js';
+
+export const COMBAT_HUD = `
+  <div class="hm-vitals">
+    <div class="hm-hearts">
+      <div data-hero="master" role="meter" aria-label="师父生命值" aria-valuemin="0">师父 <span aria-hidden="true"></span></div>
+      <div data-hero="ahdai" role="meter" aria-label="阿呆生命值" aria-valuemin="0">阿呆 <span aria-hidden="true"></span></div>
+    </div>
+    <div class="hm-wave-status" role="status" aria-live="polite" aria-atomic="true"><b></b><small></small></div>
+  </div>
+  <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><b></b><small></small></div>
+  <div class="hm-bossbar" hidden>
+    <b>老院长</b><div role="meter" aria-label="老院长生命值" aria-valuemin="0"><i></i></div><small aria-hidden="true"></small>
+  </div>
+  <div class="hm-revive" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <b></b><div class="hm-revive-progress" role="progressbar" aria-label="救援进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  </div>`;
+
+function health(row, hero) {
+  visible(row, !!hero);
+  if (!hero) return;
+  const max = Math.max(0, hero.maxHp), hp = Math.min(max, Math.max(0, hero.hp));
+  const filled = Math.ceil(hp);
+  text(row.querySelector('span'), '♥'.repeat(filled) + '♡'.repeat(Math.max(0, Math.ceil(max) - filled)));
+  flag(row, 'down', hero.downed);
+  attr(row, 'aria-valuemax', max);
+  attr(row, 'aria-valuenow', hp);
+  attr(row, 'aria-valuetext', `${hp} / ${max}${hero.downed ? '，倒地，等待救援' : ''}`);
+}
+
+export function createCombatHUD(hud, root) {
+  const find = (selector) => hud.querySelector(selector);
+  const wave = find('.hm-wave'), waveTitle = wave.querySelector('b'), waveSub = wave.querySelector('small');
+  const badge = find('.hm-wave-status'), badgeTitle = badge.querySelector('b'), badgeSub = badge.querySelector('small');
+  const boss = find('.hm-bossbar'), bossMeter = boss.querySelector('[role="meter"]');
+  const bossFill = boss.querySelector('i'), bossValue = boss.querySelector('small');
+  const revive = find('.hm-revive'), reviveText = revive.querySelector('b');
+  const progress = revive.querySelector('[role="progressbar"]'), progressFill = progress.querySelector('i');
+  const rows = [find('[data-hero="master"]'), find('[data-hero="ahdai"]')];
+  let phase = 'MENU', bannerT = 0;
+
+  function show(el, shown) { visible(el, shown); flag(el, 'show', shown); }
+  function state(next) {
+    if (phase === next && next !== 'MENU') return;
+    phase = next;
+    bannerT = 0;
+    show(wave, false);
+    if (next !== 'PLAYING' && next !== 'WAVE_CLEAR') {
+      show(boss, false);
+      show(revive, false);
+      flag(root, 'hm-has-boss', false);
+      flag(root, 'hm-has-rescue', false);
+    }
+    if (next === 'MENU') {
+      text(waveTitle, ''); text(waveSub, '');
+      text(badgeTitle, ''); text(badgeSub, ''); text(reviveText, '');
+      attr(progress, 'aria-valuenow', 0); width(progressFill, 0);
+      flag(revive, 'progressing', false);
+    }
+  }
+
+  function banner(title, sub = '') {
+    if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR') return;
+    text(waveTitle, title); text(waveSub, sub);
+    bannerT = phase === 'PLAYING' ? 2.2 : 0;
+    show(wave, true);
+  }
+
+  function update(dt) {
+    if (phase !== 'PLAYING' || bannerT <= 0) return;
+    bannerT = Math.max(0, bannerT - (Number.isFinite(dt) ? Math.max(0, dt) : 0));
+    if (bannerT <= 1e-6) { bannerT = 0; show(wave, false); }
+  }
+
+  function updateHUD(d) {
+    if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR') return;
+    health(rows[0], d.player); health(rows[1], d.ai);
+    text(badgeTitle, `第 ${d.wave ?? 1} 波`);
+    text(badgeSub, phase === 'WAVE_CLEAR'
+      ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
+      : `剩余 ${Math.max(0, Math.trunc(d.enemyCount ?? 0))} 名敌人`);
+    const hasBoss = !!d.boss;
+    show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);
+    if (hasBoss) {
+      const max = Math.max(0, d.boss.maxHp), hp = Math.min(max, Math.max(0, d.boss.hp));
+      width(bossFill, max > 0 ? Math.round(hp / max * 10000) / 100 : 0);
+      text(bossValue, `${hp} / ${max}`);
+      attr(bossMeter, 'aria-valuemax', max); attr(bossMeter, 'aria-valuenow', hp);
+      attr(bossMeter, 'aria-valuetext', `${hp} / ${max}`);
+    }
+    const status = rescueStatus(d.player, d.ai);
+    show(revive, !!status); flag(root, 'hm-has-rescue', !!status);
+    if (status) {
+      const percent = Math.round(status.progress * 100);
+      text(reviveText, status.label);
+      attr(progress, 'aria-valuenow', percent);
+      width(progressFill, percent);
+      flag(revive, 'progressing', status.progress > 0);
+    }
+  }
+
+  return { state, banner, update, updateHUD };
+}

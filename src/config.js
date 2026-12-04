@@ -1,0 +1,206 @@
+// 胡闹魔法 · 全局配置：色板 / 物理参数 / 元素定义 / 键位
+// 后续轮次（战斗、敌人、元素组合）只在这里扩展数据，不改动模块接口。
+
+export const PALETTE = {
+  skyTop: '#4fa6e6',
+  skyMid: '#8fd3f0',
+  skyHorizon: '#dcf6f0',
+  fog: '#c9ecf0',
+  cloud: '#ffffff',
+  cloudShade: '#c8b6ea',
+  stoneA: '#d3c6ae',
+  stoneB: '#bdae96',
+  stoneC: '#e6d8b9',
+  stoneDark: '#9a8b78',
+  slab: '#a39079',
+  cliffTop: '#a8927a',
+  cliffMid: '#8a7264',
+  cliffDeep: '#5d4b63',
+  moss: '#86ad5c',
+  vine: '#5c8f45',
+  leaf: '#78b552',
+  waterShallow: '#58e0e6',
+  waterDeep: '#1f8fb8',
+  poolStone: '#7f9c98',
+  statue: '#cbc1b0',
+  statueHat: '#8f86ad',
+  robe: '#24348c',
+  robeTrim: '#f2c14e',
+  hat: '#28307e',
+  face: '#191530',
+  glove: '#fbf8f2',
+  staff: '#7a4e2d',
+  barrel: '#d43a2f',
+  hoop: '#5c6068',
+  hazard: '#ffcf26',
+  crate: '#cf9a5c',
+  crateDark: '#8e5c33',
+  mushroomCap: '#e8423a',
+  mushroomDot: '#fff6ea',
+  mushroomStem: '#f4e7cf',
+  cauldron: '#2d2a36',
+  potion: '#7dff6a',
+  potionPurple: '#b46bff',
+  flagA: '#5b3fa8',
+  flagB: '#f2c14e',
+  wood: '#6d4a32',
+  sun: '#ffd49a',
+  hemiSky: '#a3d6ff',
+  hemiGround: '#b9a3cc',
+  rim: '#a9d9ff',
+  pillar: '#ffc266',
+};
+
+// 统一物理参数（physics.js 唯一的数据来源）
+export const PHYSICS = {
+  fixedDt: 1 / 120, // 固定步长
+  maxSubSteps: 10,
+  gravity: -26,
+  defaultFriction: 12, // 地面摩擦：速度向目标速度收敛的速率 (1/s)
+  iceFriction: 0.02, // 冰面摩擦：实体 friction 被临时压到这个值，零摩擦漂移
+  iceControl: 0.55, // 冰面上仍保留的一点点操控（玩家/AI 有输入时）
+  maxSpeed: 42, // 单个实体速度上限（防止叠加冲击把实体打成 NaN）
+  airControl: 1.6, // 空中操控收敛速率
+  airDrag: 0.15,
+  knockbackDecay: 0.35, // 被击飞（stun）期间摩擦倍率，越小滑得越远
+  stunTime: 0.45,
+  stepHeight: 0.42, // 可自动跨上的台阶高度（水池底 → 池沿 0.38）
+  bounceThreshold: 2.5, // 落地冲击速度超过此值才会按 restitution 反弹
+  cliffY: -0.6, // 低于此高度且无支撑 → 判定坠崖
+  killY: -18,
+};
+
+// 浮空岛几何（八边形外接圆半径 13）
+export const ISLAND = {
+  radius: 13,
+  topY: 0,
+  railEdges: [4, 5, 6], // 有护栏的 3 条边（远离镜头一侧），其余 5 条敞开
+  railHeight: 1.0,
+  poolRadius: 2.6,
+  rimOuter: 2.98,
+  poolFloorY: -0.24,
+  waterY: -0.06,
+  rimY: 0.14,
+  spawn: { x: 3.4, z: 3.4 },
+  spawnHeight: 11,
+};
+
+export const PLAYER = {
+  radius: 0.42,
+  height: 1.35,
+  mass: 1,
+  speed: 5.6,
+  squashedSpeed: 1.4,
+  squashTime: 2,
+  respawnDelay: 1.2,
+  respawnRestitution: 0.42, // 空降时弹两下
+  maxSlots: 2,
+  overloadTime: 0.45,
+};
+
+// 四元素：火 Q / 水 F / 雷 E / 石 R（W 留给移动）
+export const ELEMENTS = {
+  fire: { id: 'fire', name: '火', key: 'Q', code: 'KeyQ', color: '#ff5a2a' },
+  water: { id: 'water', name: '水', key: 'F', code: 'KeyF', color: '#29c7ff' },
+  lightning: { id: 'lightning', name: '雷', key: 'E', code: 'KeyE', color: '#ffe135' },
+  rock: { id: 'rock', name: '石', key: 'R', code: 'KeyR', color: '#b5895a' },
+};
+export const ELEMENT_LIST = Object.values(ELEMENTS);
+
+export const KEYS = {
+  up: ['KeyW', 'ArrowUp'],
+  down: ['KeyS', 'ArrowDown'],
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+  reset: 'Backspace',
+  squash: 'KeyT',
+};
+
+export const CAMERA = {
+  fov: 34,
+  pitchDeg: 48,
+  yawDeg: 45, // 从 +X+Z 方向俯瞰
+  distance: 22,
+  followDamping: 5,
+  aimOffset: 2.0,
+  fallFollowMinY: -6,
+};
+
+export const SPELLS = {
+  neutralColor: '#c99cff',
+  boltSpeed: 19,
+  boltLife: 1.5,
+  boltRadius: 0.22,
+  boltImpulse: 7,
+  boltLift: 3.5,
+  recoil: 1.6,
+  novaRadius: 4.8,
+  novaImpulse: 10,
+  novaLift: 13,
+};
+
+// —— 第 2 轮：14 种法术元数据（组合键与元素顺序无关；键名按本项目键位 Q火 F水 E雷 R石）——
+// key：元素 id 按 fire < water < lightning < rock 排序后用 '+' 连接
+export const SPELL_BOOK = {
+  fire: { combo: 'Q', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
+  water: { combo: 'F', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
+  lightning: { combo: 'E', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
+  rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
+  'fire+fire': { combo: 'Q+Q', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
+  'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
+  'lightning+lightning': { combo: 'E+E', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
+  'rock+rock': { combo: 'R+R', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
+  'fire+water': { combo: 'Q+F', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
+  'fire+lightning': { combo: 'Q+E', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
+  'fire+rock': { combo: 'Q+R', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
+  'water+lightning': { combo: 'F+E', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
+  'water+rock': { combo: 'F+R', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
+  'lightning+rock': { combo: 'E+R', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
+};
+export const ELEMENT_ORDER = ['fire', 'water', 'lightning', 'rock'];
+
+export const ZONES = {
+  ice: { radius: 3.8, life: 8 },
+  shock: { radius: 3.2, life: 6 },
+  fire: { radius: 0.75, life: 1.6 },
+  fog: { radius: 2.6, life: 4.5 },
+};
+
+export const PROPS_FX = {
+  fuse: 0.55, // 油桶引信期
+  chainRadius: 4.2, // 引燃半径
+  blastRadius: 4.4,
+  blastPower: 13,
+  blastLift: 12,
+  shardCount: [6, 8],
+  shardLife: 2,
+};
+
+export const OVERLOAD = { sheepRadius: 5, sheepTime: 3, chickens: 4 };
+
+// —— 第 3 轮：战斗参数 ——
+export const COMBAT = {
+  heroHp: 5,
+  invuln: 0.7,
+  reviveRadius: 2.6,
+  reviveTime: 1.4,
+  reviveHp: 3,
+  respawnDelay: 1.0,
+  waveBreak: 3,
+  maxMinions: 4,
+};
+
+// —— 第 3 轮：怪物 / Boss / 波次 ——
+export const ENEMIES = {
+  goblin: { name: '哥布林', hp: 2, radius: 0.36, height: 0.95, mass: 0.6, speed: 3.6, dmg: 1, reach: 1.05, attackCd: 1.3, windup: 0.35 },
+  shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
+  boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
+  slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
+  boss: { name: '老院长', hp: 18, radius: 0.75, height: 2.4, mass: 6, speed: 1.6, castEvery: 3.5, telegraph: 0.9, summonEvery: 12, summonCount: 2, backfire: 0.2, sheepTime: 3, sheepScale: 2.1 },
+};
+
+export const WAVES = [
+  { title: '第 1 波', sub: '哥布林小分队 + 一头野猪', list: [['goblin', 4], ['boar', 1]] },
+  { title: '第 2 波', sub: '铁盾兵、油桶史莱姆和野猪', list: [['goblin', 3], ['shield', 2], ['slime', 2], ['boar', 1]] },
+  { title: '第 3 波', sub: '老院长亲自考核！', list: [['boss', 1]], boss: true },
+];

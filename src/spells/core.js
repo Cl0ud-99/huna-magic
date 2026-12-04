@@ -1,0 +1,163 @@
+// 法术共享核心：上下文、6 盏复用点光源池、闪光、统一受击结算 hit()、通用爆炸 explode()、水域导电 conduct()
+import * as THREE from 'three';
+import { ELEMENT_ORDER, ISLAND, PROPS_FX } from '../config.js';
+
+class Emitter {
+  constructor() { this.map = new Map(); }
+  on(t, fn) { if (!this.map.has(t)) this.map.set(t, []); this.map.get(t).push(fn); }
+  emit(t, d) { const l = this.map.get(t); if (l) for (const fn of l) fn(d); }
+}
+
+// scene / physics / particles / world / arcs / shake / say(target, text, color) 由 initSpells 注入
+// sfx(name, pos, opts) / hitStop(seconds) 由第 4 轮 audio.js 与 main.js 注入，默认空实现
+export const ctx = { events: new Emitter(), shake: () => {}, say: () => {}, sfx: () => {}, hitStop: () => {} };
+const lights = [];
+const flashes = [];
+const tmp = new THREE.Vector3();
+const tmp2 = new THREE.Vector3();
+
+export function initCore(o) {
+  Object.assign(ctx, o);
+  // 预先创建 6 盏点光源并常驻场景（强度 0），借用/归还而不 new，避免着色器重编译卡顿
+  for (let i = 0; i < 6; i++) {
+    const light = new THREE.PointLight('#ffffff', 0, 9, 2);
+    o.scene.add(light);
+    lights.push({ light, busy: false });
+  }
+}
+
+export function grabLight(color, intensity = 6, distance = 9) {
+  const s = lights.find((l) => !l.busy);
+  if (!s) return null;
+  s.busy = true;
+  s.light.color.set(color);
+  s.light.intensity = intensity;
+  s.light.distance = distance;
+  return s;
+}
+
+export function releaseLight(s) {
+  if (!s) return;
+  s.busy = false;
+  s.light.intensity = 0;
+}
+
+// 一次性闪光：借灯 → 平方衰减 → 自动归还
+export function flash(pos, color, intensity = 20, life = 0.35, distance = 11) {
+  const s = grabLight(color, intensity, distance);
+  if (!s) return;
+  s.light.position.copy(pos);
+  flashes.push({ s, t: 0, life, intensity });
+}
+
+export function updateCore(dt) {
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const f = flashes[i];
+    f.t += dt;
+    const k = 1 - f.t / f.life;
+    if (k <= 0) { releaseLight(f.s); flashes.splice(i, 1); continue; }
+    f.s.light.intensity = f.intensity * k * k;
+  }
+}
+
+export function clearCore() {
+  for (const f of flashes) releaseLight(f.s);
+  flashes.length = 0;
+  for (const l of lights) releaseLight(l);
+}
+
+export function comboKey(elements) {
+  return elements.map((e) => e.id ?? e).sort((a, b) => ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)).join('+');
+}
+
+export const chest = (b, out = tmp2) => out.set(b.pos.x, b.pos.y + b.height * 0.55, b.pos.z);
+
+// 统一受击结算：元素状态互斥 / 油桶引信 / 木箱碎裂 / 冲量 / 交给角色自己结算伤害（第 3 轮）
+// h = { by, dmg, fire, water, shock, heavy, blast, laser, impulse, stun, spell }
+export function hit(body, h) {
+  if (!body || body.userData.actor?.dead) return;
+  if (body.userData.actor?.blocksHit?.(h)) return;
+  const attacker = h.by?.userData?.actor;
+  if (attacker && body.userData.actor && h.by !== body) {
+    body.userData.lastBy = attacker;
+    body.userData.lastByTime = ctx.physics.time;
+  }
+  const s = body.statuses;
+  const { particles } = ctx;
+  if (h.water) {
+    body.userData.burnBy = null;
+    if (s.burn > 0) particles.emit('smoke', chest(body), { count: 6, size: 0.25, colors: ['#ffffff', '#eef4ff'] });
+    s.burn = 0;
+    s.wet = Math.max(s.wet, 3);
+  }
+  if (h.fire) {
+    if (s.wet > 0) {
+      s.wet = 0; // 湿身挡下一次点火，冒一股白汽
+      particles.emit('smoke', chest(body), { count: 8, size: 0.28, colors: ['#ffffff', '#f1f4ff'] });
+    } else {
+      s.burn = Math.max(s.burn, 2.5);
+      body.userData.burnBy = h.by ?? body.userData.burnBy ?? null;
+    }
+  }
+  let shocked = false;
+  if (h.shock) {
+    shocked = true;
+    const wet = s.wet > 0;
+    s.shock = Math.max(s.shock, wet ? 1.5 : 0.6);
+    if (wet && body.type !== 'barrel' && body.type !== 'crate') ctx.say(body, '潮湿导电！', '#ffe135');
+    ctx.arcs?.burst(chest(body), wet ? 5 : 3);
+  }
+  if (h.impulse) ctx.physics.applyImpulse(body, h.impulse, h.stun ?? 0.45);
+  const prop = body.userData.prop;
+  if (prop && !prop.dead) {
+    if (prop.kind === 'barrel' && (h.fire || shocked || h.blast || h.laser)) ctx.world.props.ignite(prop, h.by);
+    else if (prop.kind === 'crate' && (h.heavy || h.blast)) ctx.world.props.shatter(prop, h.impulse);
+  }
+  body.userData.actor?.onHit?.(h);
+  ctx.events.emit('hit', { body, ...h });
+  if (h.blast && h.by && body.userData.actor?.hp <= 0) ctx.events.emit('barrelKillCredit', { victim: body, by: h.by });
+}
+
+// 通用爆炸：径向击飞（距离钳位 + 速度上限在 physics.radialImpulse 内）+ 引燃 + 碎箱 + 闪光 + 震屏
+export function explode(pos, o = {}) {
+  const { physics, particles } = ctx;
+  const radius = o.radius ?? PROPS_FX.blastRadius;
+  const color = o.color ?? '#ff8a2a';
+  particles.emit('burst', pos, { color, count: 40, size: 0.2 });
+  particles.emit('burst', pos, { color: '#fff1b0', count: 16, size: 0.14 });
+  particles.emit('smoke', pos, { count: o.smoke ?? 22, size: 0.4, speed: 2.6 });
+  particles.emit('spark', pos, { count: 18 });
+  particles.emit('ring', tmp.set(pos.x, Math.max(pos.y - 0.4, ctx.world.groundAt(pos.x, pos.z) === -Infinity ? pos.y : 0), pos.z), { color });
+  flash(tmp.copy(pos).setY(pos.y + 0.8), color, o.light ?? 26, 0.45, radius * 2.6);
+  ctx.shake(o.shake ?? 0.5);
+  const hits = physics.radialImpulse(tmp.copy(pos), radius, o.power ?? PROPS_FX.blastPower, o.lift ?? PROPS_FX.blastLift, o.exclude ?? null);
+  for (const { body, falloff } of hits) {
+    hit(body, { by: o.by ?? null, dmg: Math.max(1, Math.round((o.dmg ?? 2) * falloff + 0.3)), fire: o.fire ?? true, blast: o.ignite ?? true, heavy: true, spell: o.spell ?? 'explosion' });
+  }
+  ctx.world.fountain?.ripple(pos.x, pos.z, 1.5);
+  ctx.events.emit('explode', { pos: pos.clone(), by: o.by ?? null, hits });
+  return hits;
+}
+
+// 雷电落点若在喷泉或带电水洼里：电弧沿整片水域瞬间传导
+export function conduct(pos, by) {
+  const { physics } = ctx;
+  const inFountain = pos.x * pos.x + pos.z * pos.z < ISLAND.poolRadius ** 2 && pos.y < ISLAND.waterY + 0.8;
+  const puddles = physics.zonesAt(pos.x, pos.z, 'shock');
+  if (!inFountain && !puddles.length) return false;
+  for (const b of physics.bodies) {
+    const inPuddle = puddles.some((z) => (b.pos.x - z.x) ** 2 + (b.pos.z - z.z) ** 2 < z.radius ** 2);
+    if ((inFountain && b.inWater) || (inPuddle && b.pos.y < 0.4)) {
+      b.statuses.wet = Math.max(b.statuses.wet, 2);
+      hit(b, { by, dmg: 1, shock: true, spell: 'conduct' });
+    }
+  }
+  const c = inFountain ? { x: 0, z: 0, r: ISLAND.poolRadius } : { x: puddles[0].x, z: puddles[0].z, r: puddles[0].radius };
+  for (let i = 0; i < 7; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = c.r * (0.4 + Math.random() * 0.55);
+    ctx.arcs.zap(tmp.set(pos.x, ISLAND.waterY + 0.05, pos.z), tmp2.set(c.x + Math.cos(a) * r, ISLAND.waterY + 0.05, c.z + Math.sin(a) * r), { color: '#bff6ff', life: 0.28 });
+  }
+  ctx.say(tmp.set(c.x, 1.4, c.z), '整池导电！', '#bff6ff');
+  return true;
+}

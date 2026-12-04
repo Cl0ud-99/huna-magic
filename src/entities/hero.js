@@ -1,0 +1,261 @@
+// 英雄基类（玩家师父 / 学徒阿呆共用）：圆柱刚体 + 法师模型 + 状态干扰移动 + 施法 / 过载 + 血量 / 倒地 / 坠崖 / 被拉起
+import * as THREE from 'three';
+import { PLAYER, ISLAND, COMBAT } from '../config.js';
+import { createBody } from '../physics.js';
+import { WizardVisual } from './wizard.js';
+import { LightPillar } from './pillar.js';
+import { DownedFx } from './downedFx.js';
+import { sheepDrive } from './sheep.js';
+import { castSpell, spellReady, overload, spellCtx as ctx } from '../spells.js';
+
+const tmp = new THREE.Vector3();
+const tmp2 = new THREE.Vector3();
+
+export class Hero {
+  static rules = 'sandbox'; // sandbox：坠崖原地光柱重生；combat：坠崖后在中央倒地等队友拉
+
+  constructor({ scene, physics, particles, slots, name, voice, team = 'player', kind = 'player', visual = {}, spawn = ISLAND.spawn }) {
+    Object.assign(this, { physics, particles, slots, name, voice, team, spawn });
+    this.body = createBody({ type: kind, x: spawn.x, y: 0, z: spawn.z, radius: PLAYER.radius, height: PLAYER.height, mass: PLAYER.mass, restitution: 0, userData: { actor: this } });
+    physics.add(this.body);
+    this.visual = new WizardVisual(scene, particles, visual);
+    this.visualRoot = this.visual.m.root;
+    this.ownFx = true;
+    this.pillar = new LightPillar(scene);
+    this.downFx = new DownedFx(scene);
+    this.hp = this.maxHp = COMBAT.heroHp;
+    this.invuln = 0;
+    this.state = 'alive'; // alive | falling | respawning | downed
+    this.fallTimer = 0;
+    this.respawnT = 0;
+    this.overloadT = 0;
+    this.reviveProgress = 0;
+    this.reviveHeld = false;
+    this.moveDir = new THREE.Vector3();
+    this.aimPoint = new THREE.Vector3(spawn.x, 0, spawn.z + 3);
+    this.aimDir = new THREE.Vector3(0, 0, 1);
+    this.aimY = 0;
+    this.speedMul = 1;
+    this.renderPos = new THREE.Vector3().copy(this.body.pos);
+    this.wobble = Math.random() * 10;
+    slots.on('change', (list) => this.visual.setSlots(list));
+    slots.on('overload', () => this.startOverload());
+    physics.on('cliff', ({ body }) => { if (body === this.body && this.state !== 'falling') this.fall(); });
+    physics.on('land', ({ body, impact }) => { if (body === this.body) this.visual.kick('land', impact); });
+    physics.on('bounce', ({ body }) => { if (body === this.body) this.visual.kick('land', 6); });
+  }
+
+  get downed() { return this.state === 'downed'; }
+  get active() { return this.state === 'alive'; }
+
+  canAct() {
+    const s = this.body.statuses;
+    return this.state === 'alive' && !this.slots.locked && s.squashed <= 0 && s.shock <= 0 && s.sheep <= 0;
+  }
+
+  computeAimDir() {
+    this.aimDir.set(this.aimPoint.x - this.body.pos.x, 0, this.aimPoint.z - this.body.pos.z);
+    if (this.aimDir.lengthSq() < 1e-4) this.aimDir.set(0, 0, 1);
+    return this.aimDir.normalize();
+  }
+
+  castOrigin(out) { return this.visual.m.crystal.getWorldPosition(out); }
+
+  tryCast(mode) {
+    if (!this.canAct()) return false;
+    if (!spellReady(this, this.slots.list)) { ctx.say(this.body, '冷却中…', '#cccccc'); return false; }
+    this.computeAimDir();
+    const ok = castSpell(this, this.slots.take(), mode, this.aimDir);
+    this.visual.kick(mode === 'nova' ? 'nova' : 'recoil');
+    if (ok) ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 2 + Math.floor(Math.random() * 3) });
+    return ok;
+  }
+
+  startOverload() {
+    if (this.state !== 'alive') { this.slots.clear(); return; }
+    this.overloadT = PLAYER.overloadTime;
+    this.visual.kick('overload');
+  }
+
+  // 过载炸膛："噗"地一团黑烟震退一步，随后随机触发一种过载惩罚
+  finishOverload() {
+    const b = this.body;
+    tmp.set(b.pos.x, b.pos.y + 0.6, b.pos.z);
+    this.particles.emit('smoke', tmp, { count: 30, size: 0.42, speed: 1.6 });
+    this.particles.emit('burst', tmp, { color: '#ffb35a', count: 14, size: 0.16 });
+    this.particles.emit('spark', tmp, { count: 16 });
+    this.computeAimDir();
+    this.physics.applyImpulse(b, tmp2.set(-this.aimDir.x * 3, 2.5, -this.aimDir.z * 3), 0.35);
+    this.visual.kick('boom');
+    this.slots.clear();
+    overload(this);
+  }
+
+  onHit(h) {
+    if (this.state === 'falling') return;
+    if (h.blast || h.heavy) this.visual.kick('boom');
+    const dmg = h.dmg ?? 0;
+    if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0) return;
+    const dealt = Math.min(this.hp, dmg);
+    this.hp = Math.max(0, this.hp - dmg);
+    this.invuln = COMBAT.invuln;
+    ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg: dealt, spell: h.spell });
+    ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 2, hurt: true });
+    if (this.hp <= 0) this.goDown();
+  }
+
+  goDown() {
+    this.state = 'downed';
+    this.hp = 0;
+    this.overloadT = 0;
+    this.slots.clear();
+    this.reviveProgress = 0;
+    ctx.say(this.body, '呃啊……', '#ffd0d0');
+    ctx.events.emit('downed', { hero: this });
+  }
+
+  fall() {
+    this.state = 'falling';
+    this.fallTimer = 0;
+    ctx.sfx('whistle', this.body.pos);
+    ctx.events.emit('heroFell', { hero: this });
+  }
+
+  // HUD 与救援推进共用判定，保留完整 3D 距离和原有行动限制。
+  canRevive(by) {
+    return this.downed && !!by?.canAct?.() && this.body.pos.distanceTo(by.body.pos) <= COMBAT.reviveRadius;
+  }
+
+  // 队友在 2.6 米内按住拉人：每帧推进，满 1.4 秒复活
+  reviveTick(by, dt) {
+    if (!this.canRevive(by)) return false;
+    this.reviveHeld = true;
+    this.reviveProgress = Math.min(1, this.reviveProgress + dt / COMBAT.reviveTime);
+    ctx.sfx('harp', this.body.pos, { progress: this.reviveProgress });
+    if (this.reviveProgress >= 1) this.revive(by);
+    return true;
+  }
+
+  revive(by) {
+    const b = this.body;
+    this.state = 'alive';
+    this.hp = COMBAT.reviveHp;
+    this.invuln = 1.5;
+    this.reviveProgress = 0;
+    for (const k of ['burn', 'shock', 'squashed', 'sheep']) b.statuses[k] = 0;
+    for (const o of this.physics.bodies) {
+      if (o.userData.actor?.team !== 'enemy') continue;
+      const dx = o.pos.x - b.pos.x, dz = o.pos.z - b.pos.z, d = Math.max(0.5, Math.hypot(dx, dz));
+      if (d < 3.4) this.physics.applyImpulse(o, tmp.set((dx / d) * 9 * o.mass, 5 * o.mass, (dz / d) * 9 * o.mass), 0.6);
+    }
+    this.particles.emit('ring', b.pos, { color: '#ffd24a' });
+    this.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 0.8, b.pos.z), { color: '#ffe27a', count: 30, size: 0.14 });
+    this.visual.kick('nova');
+    ctx.say(b, '满血复活！（3 颗心）', '#ffd24a');
+    ctx.sfx('ding', b.pos);
+    ctx.events.emit('revive', { hero: this, by });
+  }
+
+  placeAt(x, y, z) {
+    const b = this.body;
+    this.physics.teleport(b, x, y, z);
+    b.stun = 0;
+    for (const k in b.statuses) b.statuses[k] = 0;
+    this.overloadT = 0;
+    this.slots.clear();
+    this.visual.kick('respawn');
+  }
+
+  respawn() {
+    const { x, z } = this.spawn;
+    this.placeAt(x, ISLAND.spawnHeight, z);
+    this.body.restitution = PLAYER.respawnRestitution;
+    this.state = 'respawning';
+    this.respawnT = 0;
+    this.pillar.play(x, z);
+  }
+
+  reset() {
+    this.placeAt(this.spawn.x, 0, this.spawn.z);
+    this.body.restitution = 0;
+    this.state = 'alive';
+    this.hp = this.maxHp;
+    this.invuln = 0;
+    this.reviveProgress = 0;
+    this.cooldowns = {};
+    this.moveDir.set(0, 0, 0);
+    this.body.drive.set(0, 0, 0);
+    this.body.userData.lastBy = null;
+    this.body.userData.burnBy = null;
+    this.body.inWater = false;
+    this.body.padCooldown = 0;
+    this.renderPos.copy(this.body.pos);
+    this.reviveHeld = false;
+    this.burnT = 0;
+    this.pillar.group.visible = false;
+    this.downFx.hide();
+    this.visualRoot.visible = true;
+  }
+
+  // 物理步进前：根据状态写入期望速度（电击定身 / 燃烧慌乱加速乱扭 / 变羊乱跑 / 压扁慢爬）
+  control(dt, t = 0) {
+    const b = this.body;
+    const s = b.statuses;
+    this.invuln = Math.max(0, this.invuln - dt);
+    if (s.burn > 0 && this.state === 'alive') {
+      this.burnT = (this.burnT ?? 0) + dt;
+      if (this.burnT >= 1) { this.burnT = 0; this.onHit({ by: b.userData.burnBy ?? null, dmg: 1, spell: 'burn' }); ctx.sfx('burn', b.pos); }
+    } else this.burnT = 0;
+    this.computeAimDir();
+    if (this.state === 'alive' && s.sheep > 0) sheepDrive(b, dt, 4.4);
+    else if (this.state !== 'alive' || s.shock > 0) b.drive.set(0, 0, 0);
+    else {
+      let speed = (s.squashed > 0 ? PLAYER.squashedSpeed : PLAYER.speed) * this.speedMul;
+      tmp.copy(this.moveDir);
+      if (s.burn > 0) {
+        speed *= 1.25;
+        this.wobble += dt * 11;
+        tmp.applyAxisAngle(THREE.Object3D.DEFAULT_UP, Math.sin(this.wobble) * 0.55);
+      }
+      b.drive.set(tmp.x * speed, 0, tmp.z * speed);
+    }
+    if (this.overloadT > 0) {
+      this.overloadT -= dt;
+      if (this.overloadT <= 0) this.finishOverload();
+    }
+    if (this.state === 'falling') {
+      this.fallTimer += dt;
+      if (this.fallTimer >= COMBAT.respawnDelay) this.respawn();
+    } else if (this.state === 'respawning') {
+      this.respawnT += dt;
+      if ((b.grounded && this.respawnT > 0.3) || this.respawnT > 3.5) {
+        b.restitution = 0;
+        if (Hero.rules === 'combat') this.goDown();
+        else this.state = 'alive';
+      }
+    }
+  }
+
+  finishReviveFrame(dt) {
+    if (!this.reviveHeld) this.reviveProgress = 0;
+    this.reviveHeld = false;
+  }
+
+  // 物理步进后：同步视觉
+  update(dt, t) {
+    const b = this.body;
+    this.pillar.update(dt, this.particles);
+    this.physics.interpolate(b, this.renderPos);
+    this.visual.update(dt, t, {
+      pos: this.renderPos, vel: b.vel, grounded: b.grounded, aimPoint: this.aimPoint, aimY: this.aimY,
+      statuses: b.statuses, falling: this.state === 'falling', inWater: b.inWater, downed: this.state === 'downed',
+    });
+    const stars = this.state === 'downed' || b.statuses.squashed > 0;
+    const headY = this.state === 'downed' ? 0.55 : b.statuses.squashed > 0 ? 0.35 : 1.6;
+    this.downFx.update(dt, this.renderPos, stars, headY, this.state === 'downed' ? this.reviveProgress : 0);
+    if (this.invuln > 0 && this.state === 'alive') this.visualRoot.visible = b.statuses.sheep > 0 ? false : Math.sin(t * 40) > -0.3;
+    else if (b.statuses.sheep <= 0) this.visualRoot.visible = true;
+    if (this.wasSquashed && b.statuses.squashed <= 0) ctx.sfx('boing', b.pos);
+    this.wasSquashed = b.statuses.squashed > 0;
+  }
+}

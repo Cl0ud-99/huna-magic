@@ -1,0 +1,79 @@
+// 《浮空炼金露台》场景组装：地形高度函数 + 天空云海 + 岛体 + 喷泉 + 护栏 + 炼金锅 + 互动道具
+import * as THREE from 'three';
+import { ISLAND } from './config.js';
+import { APOTHEM, octagonExtent } from './physics.js';
+import { createSky } from './world/sky.js';
+import { createIslandTop } from './world/island.js';
+import { createIslandBase } from './world/islandBase.js';
+import { createFountain } from './world/fountain.js';
+import { createRailings } from './world/railings.js';
+import { createProps } from './world/props.js';
+import { createCauldron } from './world/cauldron.js';
+
+const POOL2 = ISLAND.poolRadius ** 2;
+const RIM2 = ISLAND.rimOuter ** 2;
+
+// 地表高度：水池底 / 池沿 / 石台 / 岛外（-Infinity = 无支撑，会坠崖）
+export function groundAt(x, z) {
+  const r2 = x * x + z * z;
+  if (r2 < POOL2) return ISLAND.poolFloorY;
+  if (r2 < RIM2) return ISLAND.rimY;
+  return octagonExtent(x, z) <= APOTHEM ? ISLAND.topY : -Infinity;
+}
+
+export function createWorld({ scene, physics, particles }) {
+  physics.setGround(groundAt);
+  const sky = createSky(scene);
+  createIslandTop(scene);
+  const base = createIslandBase(scene);
+  const fountain = createFountain(scene, physics, particles);
+  createRailings(scene, physics);
+  const cauldron = createCauldron(scene, physics, particles);
+  const props = createProps(scene, physics, particles);
+
+  const v = new THREE.Vector3();
+
+  // 通用环境反馈：对所有物理实体生效（玩家、道具、未来的怪物）
+  physics.on('splash', (e) => {
+    particles.emit('splash', v.set(e.x, e.y, e.z), { strength: e.strength });
+    fountain.ripple(e.x, e.z, 0.6 + e.strength * 0.08);
+  });
+  physics.on('land', (e) => {
+    const b = e.body;
+    if (b.inWater) {
+      particles.emit('splash', v.set(b.pos.x, ISLAND.waterY, b.pos.z), { strength: e.impact });
+      fountain.ripple(b.pos.x, b.pos.z, 0.5 + e.impact * 0.05);
+    } else if (e.impact > 3) {
+      particles.emit('land', v.copy(b.pos), { radius: b.radius, strength: e.impact });
+    }
+  });
+
+  function update(dt, t) {
+    sky.update(dt, t);
+    base.update(dt, t);
+    fountain.update(dt, t);
+    cauldron.update(dt, t);
+    props.update(dt);
+    for (const b of physics.bodies) {
+      const ud = b.userData;
+      // 穿过云海时喷出一团云雾
+      if (b.pos.y < -3.4 && !ud.cloudDived) {
+        ud.cloudDived = true;
+        particles.emit('cloud', b.pos);
+      } else if (b.grounded) {
+        ud.cloudDived = false;
+      }
+      // 在水里走动时留下涟漪
+      if (b.inWater && Math.hypot(b.vel.x, b.vel.z) > 1) {
+        ud.rippleT = (ud.rippleT ?? 0) - dt;
+        if (ud.rippleT <= 0) {
+          ud.rippleT = 0.28;
+          fountain.ripple(b.pos.x, b.pos.z, 0.45);
+          particles.emit('wade', v.set(b.pos.x, ISLAND.waterY, b.pos.z));
+        }
+      }
+    }
+  }
+
+  return { update, reset: () => props.reset(), sun: sky.sun, props, fountain, groundAt };
+}

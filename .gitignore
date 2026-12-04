@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+.claude/
+artifacts/
+*.local
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

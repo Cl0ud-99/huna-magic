@@ -1,0 +1,45 @@
+# 胡闹魔法 · Huna Magic
+
+浮空炼金露台上的 Three.js 动作游戏。程序化黏土风模型、14 种法术与元素组合、三波波次战与 Boss 战，附带可救援的学徒阿呆。
+
+## 运行
+
+```bash
+npm install
+npm run dev
+```
+
+开发服务器默认使用 http://localhost:5188/。
+
+```bash
+npm run build
+npm run preview
+```
+
+## 操作
+
+| 输入 | 动作 |
+| --- | --- |
+| WASD / 方向键 | 移动 |
+| Q / F / E / R | 选择火 / 水 / 雷 / 石元素 |
+| 鼠标左键 / 右键 | 朝准星施法 / 以自身为中心施法 |
+| Tab | 打开法术图鉴（暂停） |
+| 长按 Space | 靠近并救援倒地的阿呆 |
+| T | 测试压扁效果 |
+| Backspace | 重置沙盒 |
+
+元素之间可以组合出更多法术，图鉴中有完整列表。
+
+## 测试
+
+纯 Node 的物理与弹道回归：
+
+```bash
+node --test tests/physics-projectile.test.js
+```
+
+浏览器回归脚本位于 `tests/`，在开发页面的 `window.__huna` 测试入口上运行（会临时冻结 requestAnimationFrame，跑完刷新页面即可恢复）。
+
+## 文档
+
+- [交互与战斗 HUD 优化记录](docs/iteration-2026-12-03.md)

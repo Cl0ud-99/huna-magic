@@ -1,0 +1,62 @@
+// 地面区域场（SurfaceZone）：冰面 / 带电水洼 / 火径 / 浓雾 的生命周期与实体叠加检测
+// 每个固定步长先把实体的地表状态复位，再按所在区域叠加效果；进入区域时发出 'zoneEnter'，
+// 停留期间每 tickEvery 秒发出 'zoneTick'（伤害、点燃油桶等玩法逻辑由法术模块订阅处理）。
+import { PHYSICS } from '../config.js';
+
+export function makeZone(z) {
+  return { age: 0, life: 5, radius: 2, tickEvery: 1, ...z, inside: new Set(), last: new Map(), dead: false };
+}
+
+export function resolveZones(world, h) {
+  for (const b of world.bodies) {
+    b.onIce = false;
+    b.surfaceFriction = 1;
+    b.slow = 1;
+  }
+  const zones = world.zones;
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const z = zones[i];
+    z.age += h;
+    if (z.age >= z.life || z.dead) {
+      z.dead = true;
+      zones.splice(i, 1);
+      continue;
+    }
+    if (z.type === 'fog') continue; // 浓雾只遮挡视线，不影响物理
+    const now = new Set();
+    for (const b of world.bodies) {
+      const dx = b.pos.x - z.x;
+      const dz = b.pos.z - z.z;
+      const r = z.radius + b.radius * 0.5;
+      if (dx * dx + dz * dz > r * r) continue;
+      const g = world.groundAt(b.pos.x, b.pos.z);
+      if (g === -Infinity || b.pos.y - g > 0.35) continue; // 飞在空中不受地面区域影响
+      now.add(b.id);
+      applyZone(z, b);
+      if (!z.inside.has(b.id)) {
+        z.last.set(b.id, world.time);
+        world.emit('zoneEnter', { zone: z, body: b });
+      } else if (world.time - (z.last.get(b.id) ?? 0) >= z.tickEvery) {
+        z.last.set(b.id, world.time);
+        world.emit('zoneTick', { zone: z, body: b });
+      }
+    }
+    z.inside = now;
+  }
+}
+
+function applyZone(z, b) {
+  const s = b.statuses;
+  if (z.type === 'ice') {
+    // 冰面：把实体摩擦临时压到 PHYSICS.iceFriction（0.02），变成刹不住的冰壶
+    b.onIce = true;
+    b.surfaceFriction = PHYSICS.iceFriction / Math.max(0.01, b.friction);
+  } else if (z.type === 'shock') {
+    s.wet = Math.max(s.wet, 2);
+    s.shock = Math.max(s.shock, 0.35);
+    b.slow = Math.min(b.slow, 0.3);
+  } else if (z.type === 'fire') {
+    if (s.wet > 0) s.wet = 0;
+    else s.burn = Math.max(s.burn, 1.6);
+  }
+}
