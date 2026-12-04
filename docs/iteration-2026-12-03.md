@@ -70,7 +70,7 @@
 - 开发预览：http://localhost:5188/。
 - 项目自带预览启动配置：`.claude/launch.json`，服务名 `huna-magic`。
 - 构建产物：`dist/`。
-- 当前目录不是 Git 仓库；本轮没有初始化仓库、提交、推送或创建 PR。
+- 已初始化 Git 仓库并推送到两个私有镜像：`Cl0ud-99/huna-magic`（主仓，`origin`）与 `YSJ-cli/huna-magic`（备份仓，`backup`），分支均为 `main`；`node_modules/`、`dist/` 与 `.claude/` 已被忽略。
 - 所有改动直接保存在当前项目源文件，测试入口与本记录用于接续开发，不依赖会话历史。
 
 ## 尚未验证或未处理
