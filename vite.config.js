@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-// GitHub Pages 项目站点位于 /huna-magic/；本地开发仍从根路径提供。
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/huna-magic/' : '/',
-}));
+// 相对 base：GitHub Pages 的 /huna-magic/ 子路径与本地 dev / preview 都能正确加载资源。
+export default defineConfig({
+  base: './',
+});
