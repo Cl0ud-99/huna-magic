@@ -1,6 +1,6 @@
 // 组装：渲染器 → 场景 / 物理 / 玩家 / 阿呆 / 波次 / 法术 / HUD → MENU 环绕镜头 → 战斗状态机
 import * as THREE from 'three';
-import { CAMERA, ISLAND, COMBAT, WAVES } from './config.js';
+import { CAMERA, ISLAND, COMBAT, WAVES, KEYS } from './config.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
 import { Player, ParticleSystem } from './entities.js';
@@ -26,8 +26,12 @@ app.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CAMERA.fov, window.innerWidth / window.innerHeight, 0.5, 700);
 const pitch = THREE.MathUtils.degToRad(CAMERA.pitchDeg);
-const yaw = THREE.MathUtils.degToRad(CAMERA.yawDeg);
-const camOffset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(CAMERA.distance);
+let camYaw = THREE.MathUtils.degToRad(CAMERA.yawDeg); // 可绕玩家转动：光标靠近屏幕左右边缘时变化
+const camOffset = new THREE.Vector3();
+function refreshCamOffset() {
+  camOffset.set(Math.sin(camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(camYaw) * Math.cos(pitch)).multiplyScalar(CAMERA.distance);
+}
+refreshCamOffset();
 const particles = new ParticleSystem(scene);
 const physics = new PhysicsWorld();
 const world = createWorld({ scene, physics, particles });
@@ -112,6 +116,7 @@ stats = createGameStats(() => inGame() && !ui.book.open);
 input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
+input.on('dash', dash);
 input.on('cast', ({ mode }) => {
   if (!input.enabled || state !== 'PLAYING') return;
   updatePlayerInput(); // 点击也刷新射线和目标高度，不能沿用上一帧的瞄准点。
@@ -119,9 +124,19 @@ input.on('cast', ({ mode }) => {
 });
 
 function updatePlayerInput() {
-  input.update(0);
+  input.update(player.body.pos, 0);
   const g = world.groundAt(input.aimPoint.x, input.aimPoint.z);
   player.setInput(input.moveDir, input.aimPoint, g === -Infinity ? 0 : Math.max(g, ISLAND.waterY));
+}
+
+// Shift 冲刺：朝准星方向猛冲一小段，冷却 0.9 秒（移动方向本来就是朝准星）
+const dashDir = new THREE.Vector3();
+function dash() {
+  if (!inGame() || !input.enabled) return;
+  updatePlayerInput();
+  const p = player.body.pos;
+  dashDir.set(input.aimPoint.x - p.x, 0, input.aimPoint.z - p.z);
+  if (dashDir.lengthSq() > 0.25) player.dash(dashDir.normalize());
 }
 
 function makeBattle() {
@@ -152,6 +167,7 @@ function startMatch() {
   else apprentice.reset();
   Hero.rules = 'combat';
   apprentice.player = player;
+  camYaw = THREE.MathUtils.degToRad(CAMERA.yawDeg); // 每局从同一视角开始
   player.aimPoint.set(player.body.pos.x, 0, player.body.pos.z + 3);
   battle = makeBattle();
   window.__huna && (window.__huna.battle = battle);
@@ -191,8 +207,19 @@ function updateMenuCamera(dt) {
   camera.lookAt(menuLook);
 }
 
+// 边缘转动：在取准星射线之前先转好朝向并摆好相机，保证准星对应当前画面而不是上一帧。
+function turnCamera(dt) {
+  if (input.turnRate) camYaw += input.turnRate * dt;
+  refreshCamOffset();
+  camera.position.copy(camTarget).add(camOffset);
+  camera.lookAt(camTarget);
+  // 准星射线直接读 matrixWorld：不等渲染就能对着本帧相机取地面点。
+  camera.updateMatrixWorld();
+}
+
 function updateCamera(dt) {
   if (state === 'MENU') { updateMenuCamera(dt); return; }
+  refreshCamOffset();
   const p = player.renderPos;
   if (player.state === 'falling') desired.set(p.x, Math.max(p.y, CAMERA.fallFollowMinY), p.z);
   else {
@@ -206,6 +233,7 @@ function updateCamera(dt) {
   camTarget.lerp(desired, 1 - Math.exp(-damping * dt));
   camera.position.copy(camTarget).add(camOffset);
   camera.lookAt(camTarget);
+  camera.updateMatrixWorld();
   if (shakeAmt > 0) {
     const trauma = shakeAmt * shakeAmt;
     camera.position.x += (Math.random() - 0.5) * trauma;
@@ -251,6 +279,7 @@ function tick(dt) {
     }
   }
   stats.elapsed += h;
+  turnCamera(h);
   updatePlayerInput();
   player.control(h, simTime);
   if (apprentice) {
@@ -259,7 +288,7 @@ function tick(dt) {
     apprentice.control(h, simTime);
   }
   // 玩家可按住空格拉起阿呆；阿呆自己会靠近并拉起倒地师父
-  if (apprentice && player.state === 'alive' && apprentice.state === 'downed' && input.pressed(['Space'])) apprentice.reviveTick(player, h);
+  if (apprentice && player.state === 'alive' && apprentice.state === 'downed' && input.pressed(KEYS.revive)) apprentice.reviveTick(player, h);
   physics.step(h);
   player.finishReviveFrame(h);
   apprentice?.finishReviveFrame(h);
@@ -279,19 +308,27 @@ function tick(dt) {
 
 const timer = new THREE.Timer();
 timer.connect(document);
+let sizedW = 0, sizedH = 0;
+function syncViewport() {
+  // 页面在 0×0 视口里初始化、之后才拿到尺寸时，resize 事件可能早已错过，所以每帧核对一次。
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w === sizedW && h === sizedH) return;
+  sizedW = w; sizedH = h;
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+syncViewport();
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
+  syncViewport();
   tick(Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize', syncViewport);
 
 window.__huna = {
   scene, camera, renderer, physics, world, player, input, particles, ui, audio, battle,

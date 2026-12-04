@@ -20,9 +20,9 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   root.innerHTML = `
     <div class="hm-title hm-glass"><span class="hm-badge">✦</span><b>胡闹魔法</b><i>浮空炼金露台</i></div>
     <div class="hm-keys hm-glass">
-      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span><kbd class="w">鼠标</kbd><span>瞄准</span></div>
+      <div><kbd class="w">右键</kbd><span>按住移动</span><kbd class="w">Shift</kbd><span>冲刺</span><kbd class="w">鼠标靠边</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">装填 ≤ 2</span></div>
-      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w">Tab</kbd><span>法术图鉴</span></div>
+      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">中键</kbd><span>自放</span><kbd class="w">Tab</kbd><span>法术图鉴</span></div>
     </div>
     <div class="hm-combo hm-glass"></div>
     <div class="hm-debug">
@@ -54,7 +54,7 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     if (!list.length) { comboEl.classList.remove('on'); return; }
     const s = SPELL_BOOK[comboKey(list)];
     const keycaps = list.map((e) => `<span style="color:${e.color}">${e.key}</span>`).join(' + ');
-    comboEl.innerHTML = `${keycaps}　${s ? s.name : ''}<small>${list.length < 2 ? '再装一颗可组合' : '左键前放 · 右键自放'}</small>`;
+    comboEl.innerHTML = `${keycaps}　${s ? s.name : ''}<small>${list.length < 2 ? '再装一颗可组合' : '左键前放 · 中键自放'}</small>`;
     comboEl.style.color = '#2a2550';
     comboEl.classList.add('on');
   }

@@ -36,6 +36,7 @@ export class Hero {
     this.aimDir = new THREE.Vector3(0, 0, 1);
     this.aimY = 0;
     this.speedMul = 1;
+    this.dashT = 0; // 冲刺冷却剩余
     this.renderPos = new THREE.Vector3().copy(this.body.pos);
     this.wobble = Math.random() * 10;
     slots.on('change', (list) => this.visual.setSlots(list));
@@ -183,6 +184,7 @@ export class Hero {
     this.invuln = 0;
     this.reviveProgress = 0;
     this.cooldowns = {};
+    this.dashT = 0;
     this.moveDir.set(0, 0, 0);
     this.body.drive.set(0, 0, 0);
     this.body.userData.lastBy = null;
@@ -202,6 +204,7 @@ export class Hero {
     const b = this.body;
     const s = b.statuses;
     this.invuln = Math.max(0, this.invuln - dt);
+    this.dashT = Math.max(0, this.dashT - dt);
     if (s.burn > 0 && this.state === 'alive') {
       this.burnT = (this.burnT ?? 0) + dt;
       if (this.burnT >= 1) { this.burnT = 0; this.onHit({ by: b.userData.burnBy ?? null, dmg: 1, spell: 'burn' }); ctx.sfx('burn', b.pos); }

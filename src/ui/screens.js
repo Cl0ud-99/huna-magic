@@ -14,7 +14,7 @@ export function createScreens(root, callbacks) {
         <p>一场注定误伤队友的炼金学院考核</p>
         <div class="hm-menu-buttons"><button type="button" data-act="start">开始考核</button><button type="button" data-act="book">法术图鉴</button></div>
         <div class="hm-menu-options" aria-label="声音设置"></div>
-        <small>WASD 移动　|　Q/F/E/R 装填元素（最多 2 颗）　|　左键前放　|　右键自放<br>长按空格拉起队友　|　Tab 法术图鉴</small>
+        <small>右键按住移动　|　Shift 冲刺　|　鼠标靠边转视角<br>W/A/S/D 装填元素（最多 2 颗）　|　左键前放　|　中键自放　|　Tab 法术图鉴</small>
         <div class="hm-menu-island">✦　浮空炼金露台　✦</div>
       </div>
     </section>

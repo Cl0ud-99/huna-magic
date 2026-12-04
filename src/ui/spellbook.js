@@ -17,7 +17,7 @@ function row(key) {
   return `<div class="hm-spell" style="--sc:${s.color}">
     <div class="hm-spell-k">${chips(key)}</div>
     <div class="hm-spell-b"><b>${s.name}</b><small>冷却 ${s.cd}s</small>
-      <p><em>左键</em>${left.replace(/^左：/, '')}</p><p><em>右键</em>${(right ?? '').replace(/^右：/, '')}</p></div>
+      <p><em>左键</em>${left.replace(/^左：/, '')}</p><p><em>中键</em>${(right ?? '').replace(/^右：/, '')}</p></div>
   </div>`;
 }
 
@@ -36,7 +36,7 @@ export function createSpellbook(root, options = {}) {
   el.hidden = el.inert = true;
   el.style.display = 'none';
   el.innerHTML = `<div class="hm-book-card">
-    <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝鼠标放、右键对自己放 · 塞第 3 颗会炸膛</span><button type="button" data-act="close-book" aria-label="关闭法术图鉴，返回游戏或菜单" title="关闭法术图鉴（Esc）">✕</button></div>
+    <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、中键对自己放 · 塞第 3 颗会炸膛</span><button type="button" data-act="close-book" aria-label="关闭法术图鉴，返回游戏或菜单" title="关闭法术图鉴（Esc）">✕</button></div>
     <h4>单元素</h4><div class="hm-book-grid">${singles.map(row).join('')}</div>
     <h4>双元素组合</h4><div class="hm-book-grid">${combos.map(row).join('')}</div>
     <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 油桶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>

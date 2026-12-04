@@ -96,34 +96,42 @@ export const PLAYER = {
   respawnRestitution: 0.42, // 空降时弹两下
   maxSlots: 2,
   overloadTime: 0.45,
+  dashSpeed: 17, // Shift 冲刺的瞬时速度
+  dashCooldown: 0.9,
+  dashStun: 0.16, // 冲刺期间忽略常规移动输入
 };
 
-// 四元素：火 Q / 水 F / 雷 E / 石 R（W 留给移动）
+// 四元素：W 火 / A 水 / S 雷 / D 石；Q/F/E/R 保留为旧键位别名
 export const ELEMENTS = {
-  fire: { id: 'fire', name: '火', key: 'Q', code: 'KeyQ', color: '#ff5a2a' },
-  water: { id: 'water', name: '水', key: 'F', code: 'KeyF', color: '#29c7ff' },
-  lightning: { id: 'lightning', name: '雷', key: 'E', code: 'KeyE', color: '#ffe135' },
-  rock: { id: 'rock', name: '石', key: 'R', code: 'KeyR', color: '#b5895a' },
+  fire: { id: 'fire', name: '火', key: 'W', code: 'KeyW', color: '#ff5a2a' },
+  water: { id: 'water', name: '水', key: 'A', code: 'KeyA', color: '#29c7ff' },
+  lightning: { id: 'lightning', name: '雷', key: 'S', code: 'KeyS', color: '#ffe135' },
+  rock: { id: 'rock', name: '石', key: 'D', code: 'KeyD', color: '#b5895a' },
 };
 export const ELEMENT_LIST = Object.values(ELEMENTS);
+// 备用键位：Q/F/E/R 是旧键位，方向键与 WASD 一一对应；上方的 code 才是按键显示与法术表里的正式键位
+export const ELEMENT_ALIASES = {
+  KeyQ: 'fire', KeyF: 'water', KeyE: 'lightning', KeyR: 'rock',
+  ArrowUp: 'fire', ArrowLeft: 'water', ArrowDown: 'lightning', ArrowRight: 'rock',
+};
 
 export const KEYS = {
-  up: ['KeyW', 'ArrowUp'],
-  down: ['KeyS', 'ArrowDown'],
-  left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
   reset: 'Backspace',
   squash: 'KeyT',
+  revive: ['Space'],
+  dash: ['ShiftLeft', 'ShiftRight'],
 };
 
 export const CAMERA = {
   fov: 34,
   pitchDeg: 48,
-  yawDeg: 45, // 从 +X+Z 方向俯瞰
+  yawDeg: 45, // 初始朝向：从 +X+Z 方向俯瞰
   distance: 22,
   followDamping: 5,
   aimOffset: 2.0,
   fallFollowMinY: -6,
+  turnEdge: 0.2, // 光标进入屏幕左右 20% 区域开始转动视角
+  turnSpeed: 2.1, // 边缘处的最大转速（弧度/秒）
 };
 
 export const SPELLS = {
@@ -139,23 +147,23 @@ export const SPELLS = {
   novaLift: 13,
 };
 
-// —— 第 2 轮：14 种法术元数据（组合键与元素顺序无关；键名按本项目键位 Q火 F水 E雷 R石）——
+// —— 第 2 轮：14 种法术元数据（组合键与元素顺序无关；键名按本项目键位 W火 A水 S雷 D石）——
 // key：元素 id 按 fire < water < lightning < rock 排序后用 '+' 连接
 export const SPELL_BOOK = {
-  fire: { combo: 'Q', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
-  water: { combo: 'F', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
-  lightning: { combo: 'E', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
-  rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
-  'fire+fire': { combo: 'Q+Q', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
-  'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
-  'lightning+lightning': { combo: 'E+E', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
-  'rock+rock': { combo: 'R+R', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
-  'fire+water': { combo: 'Q+F', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
-  'fire+lightning': { combo: 'Q+E', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
-  'fire+rock': { combo: 'Q+R', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
-  'water+lightning': { combo: 'F+E', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
-  'water+rock': { combo: 'F+R', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
-  'lightning+rock': { combo: 'E+R', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
+  fire: { combo: 'W', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
+  water: { combo: 'A', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
+  lightning: { combo: 'S', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
+  rock: { combo: 'D', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
+  'fire+fire': { combo: 'W+W', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
+  'water+water': { combo: 'A+A', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
+  'lightning+lightning': { combo: 'S+S', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
+  'rock+rock': { combo: 'D+D', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
+  'fire+water': { combo: 'W+A', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
+  'fire+lightning': { combo: 'W+S', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
+  'fire+rock': { combo: 'W+D', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
+  'water+lightning': { combo: 'A+S', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
+  'water+rock': { combo: 'A+D', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
+  'lightning+rock': { combo: 'S+D', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
 };
 export const ELEMENT_ORDER = ['fire', 'water', 'lightning', 'rock'];
 

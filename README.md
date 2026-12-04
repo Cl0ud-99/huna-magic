@@ -22,9 +22,11 @@ npm run preview
 
 | 输入 | 动作 |
 | --- | --- |
-| WASD / 方向键 | 移动 |
-| Q / F / E / R | 选择火 / 水 / 雷 / 石元素 |
-| 鼠标左键 / 右键 | 朝准星施法 / 以自身为中心施法 |
+| 移动鼠标到屏幕左右边缘 | 转动视角（越靠边越快） |
+| 按住鼠标右键 | 朝准星移动 |
+| Shift | 冲刺一小段（冷却 0.9 秒） |
+| W / A / S / D | 装填 火 / 水 / 雷 / 石 元素（Q/F/E/R 与方向键同样可用） |
+| 鼠标左键 / 中键 | 朝准星施法 / 以自身为中心施法 |
 | Tab | 打开法术图鉴（暂停） |
 | 长按 Space | 靠近并救援倒地的阿呆 |
 | T | 测试压扁效果 |
@@ -40,7 +42,13 @@ npm run preview
 node --test tests/physics-projectile.test.js
 ```
 
-浏览器回归脚本位于 `tests/`，在开发页面的 `window.__huna` 测试入口上运行（会临时冻结 requestAnimationFrame，跑完刷新页面即可恢复）。
+浏览器回归脚本位于 `tests/`，在开发页面的 `window.__huna` 测试入口上运行（会临时冻结 requestAnimationFrame，跑完刷新页面即可恢复）：
+
+- `controls-regression.js`：当前操作方案（转视角、右键移动、左/中键施法、冲刺、元素键）。
+- `preview-regression.js`：图鉴模态、输入冻结、菜单与重置。
+- `rescue-regression.js`：救援流程。
+- `match-regression.js`：波次、倒计时与结算。
+- `layout-regression.js`：各视口下的布局。
 
 ## 文档
 

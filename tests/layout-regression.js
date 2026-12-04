@@ -30,8 +30,8 @@ export function runLayoutRegression(h = window.__huna) {
   h.startMatch();
   for (const e of h.battle.enemies) e.control = () => {};
   h.apprentice.makeDecision = () => {};
-  h.input.slots.push({ id: 'fire', key: 'Q', color: '#ff5a2a' });
-  h.input.slots.push({ id: 'water', key: 'F', color: '#29c7ff' });
+  h.input.slots.push({ id: 'fire', key: 'W', color: '#ff5a2a' });
+  h.input.slots.push({ id: 'water', key: 'A', color: '#29c7ff' });
   h.tick(1 / 60);
   inspect('Combat');
   h.battle.spawnEnemy('boss', 0, -8);

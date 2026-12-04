@@ -16,22 +16,29 @@ export function runMatchRegression(h = window.__huna) {
     for (const enemy of [...h.battle.enemies]) enemy.remove();
     h.tick(1 / 60);
   };
-  const moveKey = (down, repeat = false) => h.renderer.domElement.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
-    code: 'KeyW', key: 'w', repeat, bubbles: true, cancelable: true,
+  // Movement is "hold the right mouse button while the crosshair is away from the player".
+  const canvas = h.renderer.domElement;
+  const aim = () => {
+    const r = canvas.getBoundingClientRect();
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.62 }));
+  };
+  const moveKey = (down) => (down ? canvas : window).dispatchEvent(new MouseEvent(down ? 'mousedown' : 'mouseup', {
+    bubbles: true, cancelable: true, button: 2, clientX: 400, clientY: 300,
   }));
   const assertHeldMovement = () => {
-    assert(h.input.enabled && h.input.pressed(['KeyW']), 'Wave transition dropped held W');
+    assert(h.input.enabled && h.input.walkHeld, 'Wave transition dropped the held right button');
     assert(h.player.moveDir.lengthSq() > 0, 'Wave transition stopped movement');
   };
   h.resetSandbox(); h.startMatch();
   const muteControl = document.querySelector('[data-act="mute"]');
   h.apprentice.makeDecision = () => {};
   check('Held movement continues from the fight into intermission', () => {
+    aim(); h.tick(1 / 60);
     moveKey(true);
     try {
       clearWave();
       assert(h.state === 'WAVE_CLEAR', h.state);
-      moveKey(true, true); h.tick(1 / 60);
+      h.tick(1 / 60);
       assertHeldMovement();
     } finally { moveKey(false); }
   });
@@ -59,7 +66,7 @@ export function runMatchRegression(h = window.__huna) {
       h.tick(0.2);
       assert(h.state === 'PLAYING' && h.battle.wave === 2, `state ${h.state}, wave ${h.battle.wave}`);
       assert(h.battle.enemies.length === 8, `enemies ${h.battle.enemies.length}`);
-      moveKey(true, true); h.tick(1 / 60);
+      h.tick(1 / 60);
       assertHeldMovement();
     } finally { moveKey(false); }
   });
