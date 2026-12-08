@@ -2,13 +2,24 @@
 import { COMBAT_HUD, createCombatHUD } from './combatHud.js';
 import { renderAwards } from './awards.js';
 import { text, attr, flag, screenVisible } from './hudDom.js';
+import { ROLES, ROLE_ORDER } from '../roles.js';
+import { ROLE_CSS } from './roleStyle.js';
+
+const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
+function savedRole() {
+  try { const id = localStorage.getItem(ROLE_KEY); return ROLES[id] ? id : 'master'; } catch { return 'master'; }
+}
+// 选角名牌：跟着露台上的角色走（位置由 menuCast 每帧算好），完整介绍放在 title 和读屏播报里
+const roleButton = (id) => `<button type="button" role="radio" data-role="${id}" aria-checked="false" tabindex="-1" title="${ROLES[id].name}：${ROLES[id].blurb}" style="--c:${ROLES[id].color}"><b>${ROLES[id].shortName}</b><small>${ROLES[id].trait}</small></button>`;
 
 export function createScreens(root, callbacks) {
   const layer = document.createElement('div');
   layer.className = 'hm-screens';
   layer.innerHTML = `
     <section class="hm-menu" aria-label="主菜单" aria-hidden="false">
-      <div class="hm-menu-options" aria-label="声音设置"></div>
+      <div class="hm-menu-options" aria-label="设置"></div>
+      <div class="hm-role-plates" role="radiogroup" aria-label="选择你要操控的角色（方向键切换），其余三位由 AI 操控">${ROLE_ORDER.map(roleButton).join('')}</div>
+      <span class="hm-role-blurb hm-sr" aria-live="polite"></span>
       <div class="hm-menu-card">
         <div class="hm-menu-title">
           <i class="hm-dust" aria-hidden="true" style="--x:2%;--y:18%;--d:0s;--s:18px">✦</i>
@@ -25,9 +36,10 @@ export function createScreens(root, callbacks) {
         <div class="hm-menu-island">✦　浮空炼金露台　✦</div>
       </div>
       <div class="hm-menu-hint" role="note" aria-label="操作说明">
-        <span><kbd class="w">WASD</kbd>移动</span><span><kbd class="w">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
-        <span><kbd class="el" style="--c:#ff5a2a">Q</kbd><kbd class="el" style="--c:#29c7ff">F</kbd><kbd class="el" style="--c:#ffe135">E</kbd><kbd class="el" style="--c:#b5895a">R</kbd>装填元素</span>
-        <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放</span><span><kbd class="w">Tab</kbd>图鉴</span>
+        <span><kbd class="w" data-bind="move">WASD</kbd>移动</span><span><kbd class="w" data-bind="dash">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
+        <span><kbd class="el" style="--c:#ff5a2a" data-bind="fire">Q</kbd><kbd class="el" style="--c:#29c7ff" data-bind="water">F</kbd><kbd class="el" style="--c:#ffe135" data-bind="lightning">E</kbd><kbd class="el" style="--c:#b5895a" data-bind="rock">R</kbd>装填元素</span>
+        <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放</span><span><kbd class="w" data-bind="ult">G</kbd>大招</span><span><kbd class="w">Tab</kbd>图鉴</span>
+        <span class="hm-zoom-tip"><kbd class="w">滚轮</kbd><i class="in">放大看角色</i><i class="out">拉远回菜单</i></span>
       </div>
     </section>
     <section class="hm-combat-hud" aria-label="战斗状态" aria-hidden="true" hidden inert>${COMBAT_HUD}</section>
@@ -43,6 +55,72 @@ export function createScreens(root, callbacks) {
 
   layer.querySelector('[data-act="start"]').addEventListener('click', callbacks.onStart);
   layer.querySelector('[data-act="book"]').addEventListener('click', callbacks.onBook);
+
+  // 选角：四个单选按钮，方向键切换；选择存进 localStorage，开局时 main 读 role
+  const roleStyle = document.createElement('style');
+  roleStyle.textContent = ROLE_CSS;
+  document.head.appendChild(roleStyle);
+  const pickButtons = [...layer.querySelectorAll('[data-role]')];
+  const blurb = layer.querySelector('.hm-role-blurb');
+  let role = 'master';
+  function pickRole(id) {
+    if (!ROLES[id]) return;
+    role = id;
+    for (const b of pickButtons) {
+      const on = b.dataset.role === id;
+      attr(b, 'aria-checked', on);
+      attr(b, 'tabindex', on ? 0 : -1);
+    }
+    text(blurb, `${ROLES[id].name}：${ROLES[id].blurb}`);
+    try { localStorage.setItem(ROLE_KEY, id); } catch {}
+  }
+  pickButtons.forEach((b, i) => {
+    b.addEventListener('click', () => pickRole(b.dataset.role));
+    b.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const next = pickButtons[(i + step + pickButtons.length) % pickButtons.length];
+      pickRole(next.dataset.role);
+      next.focus();
+    });
+  });
+  pickRole(savedRole());
+  const plateOf = Object.fromEntries(pickButtons.map((b) => [b.dataset.role, b]));
+
+  // menuCast 用来摆人：卡片内容底边、键位条顶边、名牌尺寸（200ms 缓存一次，避免每帧读布局）
+  let layoutAt = -Infinity, layoutCache = null;
+  function menuLayout() {
+    const now = performance.now();
+    if (layoutCache && now - layoutAt < 200) return layoutCache;
+    layoutAt = now;
+    const card = menu.querySelector('.hm-menu-card');
+    const shown = [...card.children].filter((e) => e.offsetHeight > 0); // 矮窗口会隐藏「浮空炼金露台」
+    const last = shown[shown.length - 1] ?? card;
+    const hint = menu.querySelector('.hm-menu-hint').getBoundingClientRect();
+    const plate = plateOf[role] ?? pickButtons[0];
+    layoutCache = {
+      top: Math.min(card.getBoundingClientRect().bottom, last.getBoundingClientRect().bottom + 4),
+      bottom: hint.height > 0 ? hint.top : innerHeight,
+      plateW: plate.offsetWidth || 90, plateH: plate.offsetHeight || 44,
+    };
+    return layoutCache;
+  }
+
+  function placePlates(list) {
+    for (const p of list) {
+      const b = plateOf[p.id];
+      if (!b) continue;
+      flag(b, 'placed', p.ok);
+      b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 0)`;
+    }
+  }
+
+  // 菜单缩放：卡片随镜头凑近渐隐，过半后隐藏（不挡人物、也退出键盘焦点）；名牌一直可点
+  function menuZoom(z) {
+    menu.style.setProperty('--hm-zoom', z.toFixed(3));
+    flag(menu, 'zoomed', z > 0.45);
+  }
 
   function state(s) {
     if (s === currentState) return;
@@ -92,5 +170,5 @@ export function createScreens(root, callbacks) {
   }
 
   state('MENU');
-  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud };
+  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud, pickRole, menuLayout, placePlates, menuZoom, get role() { return role; } };
 }

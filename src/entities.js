@@ -1,5 +1,6 @@
 // 实体：玩家小豆人法师"师父"（键鼠输入驱动的 Hero）；并导出粒子系统、英雄基类与法师模型
 import { PLAYER } from './config.js';
+import { ROLES } from './roles.js';
 import { Hero } from './entities/hero.js';
 import { WizardVisual } from './entities/wizard.js';
 import { spellCtx } from './spells.js';
@@ -9,7 +10,9 @@ export { WizardVisual, Hero };
 
 export class Player extends Hero {
   constructor({ scene, physics, particles, slots }) {
-    super({ scene, physics, particles, slots, name: '师父', voice: 'player', team: 'player', kind: 'player' });
+    const role = ROLES.master;
+    super({ scene, physics, particles, slots, name: role.name, voice: role.voice, team: 'player', kind: 'player', visual: role.visual, visualKey: role.id });
+    this.applyRole(role); // 开局时 main 会换成玩家选中的角色
   }
 
   setInput(moveDir, aimPoint, aimY) {

@@ -14,8 +14,8 @@ const tmp2 = new THREE.Vector3();
 export class Hero {
   static rules = 'sandbox'; // sandbox：坠崖原地光柱重生；combat：坠崖后在中央倒地等队友拉
 
-  constructor({ scene, physics, particles, slots, name, voice, team = 'player', kind = 'player', visual = {}, spawn = ISLAND.spawn }) {
-    Object.assign(this, { physics, particles, slots, name, voice, team, spawn });
+  constructor({ scene, physics, particles, slots, name, voice, team = 'player', kind = 'player', visual = {}, visualKey = null, spawn = ISLAND.spawn }) {
+    Object.assign(this, { scene, physics, particles, slots, name, voice, team, spawn, visualKey, perks: {}, role: null });
     this.body = createBody({ type: kind, x: spawn.x, y: 0, z: spawn.z, radius: PLAYER.radius, height: PLAYER.height, mass: PLAYER.mass, restitution: 0, userData: { actor: this } });
     physics.add(this.body);
     this.visual = new WizardVisual(scene, particles, visual);
@@ -38,6 +38,8 @@ export class Hero {
     this.aimY = 0;
     this.speedMul = 1;
     this.dashT = 0; // 冲刺冷却剩余
+    this.energy = 0; // 大招能量（ultimates.js）
+    this.ultLock = 0; // 放完大招后不回能的剩余秒数
     this.renderPos = new THREE.Vector3().copy(this.body.pos);
     this.wobble = Math.random() * 10;
     slots.on('change', (list) => this.visual.setSlots(list));
@@ -49,6 +51,23 @@ export class Hero {
 
   get downed() { return this.state === 'downed'; }
   get active() { return this.state === 'alive'; }
+
+  // 套用角色表（roles.js）：名字、声音、统计编号、特长、出生点；外观不同时换一套法师模型（AI 队友不显示瞄准圈）
+  applyRole(role, { aimRing = true } = {}) {
+    this.role = role;
+    Object.assign(this, { name: role.name, shortName: role.shortName, voice: role.voice, statsId: role.statsId, perks: role.perks ?? {} });
+    if (role.spawn) this.spawn = role.spawn;
+    if (this.visualKey !== role.id) this.setVisual(role.id, { ...role.visual, aimRing });
+  }
+
+  setVisual(key, opts = {}) {
+    this.visual.m.root.removeFromParent();
+    this.visual.aim.group.removeFromParent();
+    this.visualKey = key;
+    this.visual = new WizardVisual(this.scene, this.particles, opts);
+    this.visualRoot = this.visual.m.root;
+    this.visual.setSlots(this.slots.list);
+  }
 
   canAct() {
     const s = this.body.statuses;
@@ -116,6 +135,7 @@ export class Hero {
     this.slots.clear();
     this.reviveProgress = 0;
     ctx.say(this.body, '呃啊……', '#ffd0d0');
+    this.downedAt = ctx.physics?.time ?? 0; // AI 队友据此判断倒地多久了，久了就不再先打怪
     ctx.events.emit('downed', { hero: this });
   }
 
@@ -190,6 +210,8 @@ export class Hero {
     this.reviveProgress = 0;
     this.cooldowns = {};
     this.dashT = 0;
+    this.energy = 0;
+    this.ultLock = 0;
     this.moveDir.set(0, 0, 0);
     this.body.drive.set(0, 0, 0);
     this.body.userData.lastBy = null;
@@ -211,6 +233,7 @@ export class Hero {
     const s = b.statuses;
     this.invuln = Math.max(0, this.invuln - dt);
     this.dashT = Math.max(0, this.dashT - dt);
+    this.ultLock = Math.max(0, (this.ultLock ?? 0) - dt);
     if (s.burn > 0 && this.state === 'alive') {
       this.burnT = (this.burnT ?? 0) + dt;
       if (this.burnT >= 1) { this.burnT = 0; this.onHit({ by: b.userData.burnBy ?? null, dmg: 1, spell: 'burn' }); ctx.sfx('burn', b.pos); }

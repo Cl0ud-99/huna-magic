@@ -1,4 +1,4 @@
-// 波次管理：紫色传送门召唤敌人、三波刷新（W1 哥布林+野猪，W2 混合怪，W3 老院长）、波次间补 3 桶 + 2 箱
+// 波次管理：紫色传送门召唤敌人、三波刷新（W1 哥布林+野猪，W2 混合怪，W3 老院长）、波次间补 4 桶 + 3 箱
 import * as THREE from 'three';
 import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
@@ -58,8 +58,8 @@ export class Battle {
 
   startWave(index) {
     this.wave = index;
-    this.world.props.refill('barrel', index > 1 ? 3 : 0);
-    this.world.props.refill('crate', index > 1 ? 2 : 0);
+    this.world.props.refill('barrel', index > 1 ? 4 : 0);
+    this.world.props.refill('crate', index > 1 ? 3 : 0);
     this.completed = false;
     const def = WAVES[index - 1];
     if (!def) return;

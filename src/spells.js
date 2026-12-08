@@ -65,7 +65,7 @@ export function castSpell(caster, elements, mode, aimDir) {
     ctx.say(b, '冷却中…', '#cccccc');
     return false;
   }
-  caster.cooldowns[key] = ctx.physics.time + (book?.cd ?? 0.5);
+  caster.cooldowns[key] = ctx.physics.time + (book?.cd ?? 0.5) * (caster.perks?.cdMul ?? 1);
   const dir = tmp2.copy(aimDir ?? caster.aimDir ?? tmp.set(0, 0, 1)).setY(0);
   if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
   dir.normalize();
@@ -86,6 +86,12 @@ export function castSpell(caster, elements, mode, aimDir) {
 export function overload(caster, forced) {
   const a = overloadPenalty(caster, forced);
   if (a) active.push(a);
+}
+
+// 交给法术调度每帧推进的效果（大招的时间表、铁砧等），清场时一起 dispose
+export function runEffect(a) {
+  if (a) active.push(a);
+  return a;
 }
 
 export function updateSpells(dt) {

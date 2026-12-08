@@ -1,57 +1,103 @@
-// 主菜单露台小剧场：师父、阿呆、阿焰三人待机。纯视觉：不进物理、不参与战斗，只在 MENU 状态显示。
-// 三人站在镜头这一侧、喷泉外的露台上（屏幕上落在按钮下方），跟着环绕镜头慢慢绕喷泉散步。
-// 师父面朝镜头东张西望；阿呆拿法杖给地面浇水；阿焰隔几秒放个小火花，把师父吓得帽子一抖。
+// 主菜单露台小剧场：师父、阿呆、阿焰、阿圆四人待机。纯视觉：不进物理、不参与战斗，只在 MENU 状态显示。
+// 四人站在镜头这一侧、喷泉外的露台上（屏幕上落在菜单卡片下方，脚下各有一块选角名牌），跟着环绕镜头慢慢绕喷泉散步。
+// 师父东张西望；阿呆拿法杖给地面浇水；阿焰隔几秒放个小火花，把师父吓得帽子一抖；阿圆闲不住，时不时蹦一下冒电火花。
+// 当前选中的角色面朝镜头；换人时被选中的那位弹一下、说句台词。
 import * as THREE from 'three';
 import { WizardVisual } from './entities/wizard.js';
-import { AHDAI, AYAN } from './ai.js';
+import { ROLES, ROLE_ORDER } from './roles.js';
 import { PLAYER } from './config.js';
 
-const DIST = 6.2; // 离岛中心的距离（喷泉外沿约 3 米）
-const SIDE = 2.3; // 阿呆 / 阿焰在师父左右两侧的间距
+// 站位按屏幕排：量菜单卡片底边和键位条顶边，二分出离岛中心的距离 dist，让帽尖（连同一个说话气泡的空间）落在卡片下方、
+// 脚下名牌落在键位条上方；左右间距 side 保证四块名牌不互相压住，也不超出屏幕。
+const SLOTS = { ahdai: -1.5, master: -0.5, ayan: 0.5, ayuan: 1.5 }; // 从左到右：阿呆、师父、阿焰、阿圆
+const SIDE = 2.3; // 默认相邻间距（米）
+const D_MIN = 3.6, D_MAX = 17; // 喷泉外沿约 3 米；再远会撞上外圈建筑
+const HAT = PLAYER.height + 0.6; // 帽尖高度
+const TALK_ROOM = 58, MIN_ROOM = 12; // 卡片底边到帽尖：留出一个气泡的高度；放不下时至少留 12px
+const PLATE_GAP = 6; // 脚底到名牌的像素距离
 const NO_STATUS = Object.freeze({ wet: 0, burn: 0, shock: 0, squashed: 0, sheep: 0 });
 const WATER = ['#c4f5ff', '#7fe3ff', '#29c7ff'];
 const DRIP = 0.05; // 每隔多少秒抛一颗水珠
 const rnd = (a, b) => a + (b - a) * Math.random();
-// 鼠标悬停时轮流说的台词
-const LINES = {
-  master: ['别戳我，我在构思战术。', '这次考核……应该不会误伤吧？', '阿焰，把火收一收！', '为师的帽子很贵的。'],
-  ahdai: ['我在浇花！虽然这里没有花。', '这次一定不把师父冲下悬崖！', '法杖好像漏水了……', '师父，这算工伤吗？'],
-  ayan: ['火力支援，随时待命！', '点我干嘛？想看烟花？', '误伤？那叫战术覆盖。', '师父的帽子看起来很好烧。'],
-};
 
-export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = () => [] }) {
-  const make = (visual, color, side, voice, lines) => {
+// 鼠标悬停时轮流说的台词在 roles.js 的 menuLines 里
+export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = () => [], getRole = () => 'master', getLayout = null, placePlates = null }) {
+  const make = (id) => {
+    const { visual, color, voice, menuLines: lines } = ROLES[id];
+    const slot = SLOTS[id] ?? 0;
     const v = new WizardVisual(scene, particles, { ...visual, aimRing: false });
     v.setSlots([{ color }]);
     v.slots = []; // 只给水晶上色，不在身边挂元素球
     v.m.root.visible = false; // 第一次摆好位置之前不显示
-    const c = { v, side, voice, lines, li: 0, cool: 0, hover: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), aim: new THREE.Vector3(), placed: false, hold: 0 };
+    const c = { id, v, slot, side: slot * SIDE, voice, lines, li: 0, cool: 0, hover: false, pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), aim: new THREE.Vector3(), placed: false, hold: 0 };
     c.anchor = { pos: c.pos, height: PLAYER.height }; // 气泡跟随的目标（和刚体一样有 pos / height）
     return c;
   };
-  const master = make({}, '#b46bff', 0, 'player', LINES.master);
-  const ahdai = make(AHDAI.visual, '#29c7ff', -SIDE, AHDAI.voice, LINES.ahdai);
-  const ayan = make(AYAN.visual, '#ff7a2a', SIDE, AYAN.voice, LINES.ayan);
-  const members = [master, ahdai, ayan];
+  const byId = Object.fromEntries(ROLE_ORDER.map((id) => [id, make(id)]));
+  const { master, ahdai, ayan, ayuan } = byId;
+  const members = ROLE_ORDER.map((id) => byId[id]);
 
   const f = new THREE.Vector3(), r = new THREE.Vector3(), crystal = new THREE.Vector3(), target = new THREE.Vector3(), V = new THREE.Vector3();
-  let visible = true, glancing = false, glanceT = rnd(3, 5), sparkT = 1.6, startleT = -1, dripT = 0, wadeT = 0;
+  let visible = true, glancing = false, glanceT = rnd(3, 5), sparkT = 1.6, startleT = -1, dripT = 0, wadeT = 0, zapT = 2.6, picked = null;
   let hovered = null;
   const P0 = new THREE.Vector3(), P1 = new THREE.Vector3();
+  let dist = 6.2, side = SIDE, fitted = false, talker = null;
+  const talk = { pos: new THREE.Vector3(), height: PLAYER.height }; // 四人共用的气泡锚点：同一时间只有一个气泡
+  const Q = new THREE.Vector3(), S0 = { x: 0, y: 0, ok: false }, S1 = { x: 0, y: 0, ok: false };
 
   function place(c) {
-    c.pos.set(f.x * DIST + r.x * c.side, 0, f.z * DIST + r.z * c.side);
+    c.side = c.slot * side;
+    c.pos.set(f.x * dist + r.x * c.side, 0, f.z * dist + r.z * c.side);
     for (const b of getBuildings()) { // 别站进木棚 / 石塔里
       const dx = c.pos.x - b.x, dz = c.pos.z - b.z, d = Math.hypot(dx, dz) || 1, min = (b.cfg?.radius ?? 1) + 0.9;
       if (d < min) c.pos.set(b.x + (dx / d) * min, 0, b.z + (dz / d) * min);
     }
   }
 
-  function update(dt, t, camPos) {
+  function toScreen(out, x, y, z, camera) {
+    Q.set(x, y, z).project(camera);
+    out.x = (Q.x + 1) / 2 * innerWidth; out.y = (1 - Q.y) / 2 * innerHeight; out.ok = Q.z < 1;
+    return out;
+  }
+  const yAt = (d, h, camera) => toScreen(S0, f.x * d, h, f.z * d, camera).y;
+  // 越靠近镜头（d 越大）屏幕上越靠下，所以可以二分
+  function nearest(camera, limit) { // 帽尖低于 limit 的最小 d
+    if (yAt(D_MAX, HAT, camera) < limit) return D_MAX;
+    let lo = D_MIN, hi = D_MAX;
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (yAt(m, HAT, camera) >= limit) hi = m; else lo = m; }
+    return hi;
+  }
+  function farthest(camera, limit) { // 脚底高于 limit 的最大 d
+    if (yAt(D_MIN, 0, camera) > limit) return D_MIN;
+    let lo = D_MIN, hi = D_MAX;
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (yAt(m, 0, camera) <= limit) lo = m; else hi = m; }
+    return lo;
+  }
+  // 实在放不下时优先保证帽子不钻进卡片（名牌可能压到键位条）
+  function fit(camera, dt) {
+    const L = getLayout?.();
+    if (!L) return;
+    const far = farthest(camera, L.bottom - PLATE_GAP - L.plateH - 6);
+    const want = Math.max(nearest(camera, L.top + MIN_ROOM), Math.min(nearest(camera, L.top + TALK_ROOM), far));
+    const a = toScreen(S0, f.x * want, 0, f.z * want, camera).x;
+    const b = toScreen(S1, f.x * want + r.x, 0, f.z * want + r.z, camera).x;
+    const ppm = Math.max(1, Math.abs(b - a)); // 站位处每米多少像素
+    const room = Math.max(1, (innerWidth * 0.94 - L.plateW) / (3 * ppm));
+    const sideWant = Math.min(Math.max(SIDE, (L.plateW + 10) / ppm), room);
+    const k = fitted ? 1 - Math.exp(-8 * dt) : 1;
+    dist += (want - dist) * k;
+    side += (sideWant - side) * k;
+    fitted = true;
+  }
+
+  function update(dt, t, camera, { az = null, frozen = false } = {}) {
     if (!visible || dt <= 0) return;
-    const az = Math.atan2(camPos.x, camPos.z);
+    const camPos = camera.position;
+    camera.updateMatrixWorld(); // 投影要用本帧的镜头矩阵
+    if (az === null) az = Math.atan2(camPos.x, camPos.z);
     f.set(Math.sin(az), 0, Math.cos(az)); // 指向镜头
     r.set(Math.cos(az), 0, -Math.sin(az)); // 屏幕右方
+    if (!frozen) fit(camera, dt); // 镜头凑近时保持站位不动
     for (const c of members) {
       c.prev.copy(c.pos);
       place(c);
@@ -82,20 +128,42 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     if (ayan.hold <= 0) ayan.aim.copy(ayan.pos).addScaledVector(f, 4);
     // 火花一响，师父帽子一抖，扭头瞪她
     if (startleT > 0 && (startleT -= dt) <= 0) { master.v.kick('nova'); glancing = true; glanceT = 1.3; }
+    // 阿圆：闲不住，隔几秒原地一蹦，水晶冒一串电火花
+    ayuan.aim.copy(ayuan.pos).addScaledVector(f, 4);
+    zapT -= dt;
+    const zap = zapT <= 0;
+    if (zap) { zapT = rnd(2.8, 4.4); ayuan.v.kick('land', 6); ayuan.v.kick('recoil'); }
+    // 选中的角色：换人时弹一下、说句台词（第一次显示时不说）
+    const role = getRole();
+    if (role !== picked) {
+      const was = picked;
+      picked = role;
+      if (was && byId[role]) speak(byId[role]);
+    }
 
-    // 鼠标悬停的那位转过来看镜头
-    for (const c of members) { c.cool -= dt; if (c.hover) c.aim.copy(c.pos).addScaledVector(f, 4); }
+    // 鼠标悬停的那位和当前选中的角色转过来看镜头
+    for (const c of members) { c.cool -= dt; if (c.hover || c.id === picked) c.aim.copy(c.pos).addScaledVector(f, 4); }
 
     for (const c of members) {
       c.v.update(dt, t, { pos: c.pos, vel: c.vel, grounded: true, aimPoint: c.aim, aimY: 0, statuses: NO_STATUS, falling: false, inWater: false, downed: false });
       c.v.m.pointer.visible = false; // 脚下的瞄准箭头是战斗用的
       c.v.m.root.visible = true;
     }
+    if (talker) talk.pos.copy(talker.pos);
+    // 名牌挂在脚下：把脚底投影到屏幕交给 UI
+    placePlates?.(members.map((c) => {
+      toScreen(S0, c.pos.x, 0, c.pos.z, camera);
+      return { id: c.id, x: S0.x, y: S0.y + PLATE_GAP, ok: S0.ok };
+    }));
 
     if (fire) {
       ayan.v.m.crystal.getWorldPosition(crystal);
       particles.emit('spark', crystal, { count: 12 });
       for (let i = 0; i < 4; i++) particles.emit('ember', crystal);
+    }
+    if (zap) {
+      ayuan.v.m.crystal.getWorldPosition(crystal);
+      particles.emit('spark', crystal, { count: 10 });
     }
     // 浇水：从阿呆的水晶抛出一串水珠，0.5 秒后正好落在目标点，溅起小水花
     dripT += dt;
@@ -116,9 +184,11 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     if (!on && visible) { // 离开菜单：收起悬停状态和三人的气泡
       if (hovered) hovered.hover = false;
       hovered = null;
+      talker = null;
       ui?.clearFloaters?.();
     }
     visible = on;
+    if (!on) { fitted = false; placePlates?.(members.map((c) => ({ id: c.id, x: 0, y: 0, ok: false }))); }
     if (!on) for (const c of members) { c.v.m.root.visible = false; c.placed = false; }
   }
 
@@ -140,7 +210,10 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
   }
 
   function speak(c) {
-    ui?.bubble(c.anchor, c.lines[c.li++ % c.lines.length], { life: 2.2, below: true });
+    // 共用一个锚点：新的一句直接顶掉旧气泡；气泡贴着帽尖（卡片和帽尖之间留了一个气泡的高度）
+    talker = c;
+    talk.pos.copy(c.pos);
+    ui?.bubble(talk, c.lines[c.li++ % c.lines.length], { life: 2.2, lift: 4 });
     c.v.kick('nova'); // 被点名，弹一下
     c.cool = 1.2;
     onSpeak?.(c);
@@ -158,5 +231,14 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     return c;
   }
 
-  return { update, setVisible, hover, members };
+  // 菜单镜头凑近时看的点：k = 0 四人中心，k = 1 选中角色的脚底
+  function focus(id, out, k = 1) {
+    out.set(0, 0, 0);
+    for (const c of members) out.add(c.pos);
+    out.multiplyScalar(1 / members.length);
+    if (byId[id]) out.lerp(byId[id].pos, k);
+    return out;
+  }
+
+  return { update, setVisible, hover, focus, members };
 }

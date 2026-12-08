@@ -129,7 +129,7 @@ export class Headmaster {
   }
 
   summon() {
-    const cap = THREE.MathUtils.clamp(Math.floor(COMBAT.maxMinions), 0, 4);
+    const cap = THREE.MathUtils.clamp(Math.floor(COMBAT.maxMinions), 0, 8);
     const alive = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss').length;
     const n = Math.min(this.cfg.summonCount, Math.max(0, cap - alive));
     for (let i = 0; i < n; i++) {

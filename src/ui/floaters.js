@@ -55,6 +55,7 @@ export function createFloaters(root) {
     b.el.classList.toggle('below', b.below);
     b.t = 0;
     b.life = o.life ?? 2;
+    b.lift = o.lift ?? 56; // 头顶气泡比锚点高出的像素（战斗里要让开头顶血条）
     b.el.style.display = 'block';
   }
 
@@ -87,7 +88,7 @@ export function createFloaters(root) {
       b.el.style.opacity = p.ok ? String(Math.min(1, (b.life - b.t) * 4)) : '0';
       b.el.style.transform = b.below
         ? `translate(${p.x}px, ${p.y + 16}px) translate(-50%, 0) scale(${s})`
-        : `translate(${p.x}px, ${p.y - 56}px) translate(-50%, -100%) scale(${s})`;
+        : `translate(${p.x}px, ${p.y - b.lift}px) translate(-50%, -100%) scale(${s})`;
     }
   }
 

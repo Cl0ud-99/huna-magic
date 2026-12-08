@@ -11,7 +11,7 @@ const ROUGH = `<svg class="hm-book-defs" width="0" height="0" aria-hidden="true"
 function chips(key) {
   return key.split('+').map((id) => {
     const e = keyOf(id);
-    return `<kbd class="el" style="--c:${e.color};--t:#191530">${e.key}</kbd>`;
+    return `<kbd class="el" style="--c:${e.color};--t:#191530" data-bind="${id}">${e.key}</kbd>`;
   }).join('<i>+</i>');
 }
 

@@ -38,7 +38,7 @@ export const THEME_CSS = `
 .hm-spell-now em { color: var(--hm-ink); background: var(--hm-gold-hi); }
 
 .hm-hearts [data-hero] { color: var(--hm-text); background: var(--hm-panel); box-shadow: var(--hm-line), var(--hm-rim-soft), 0 2px 0 2px var(--hm-ink); }
-.hm-hearts [data-hero="master"] { color: var(--hm-gold-hi); background: linear-gradient(160deg, #6a4a9a, #3a2766);
+.hm-hearts .me { color: var(--hm-gold-hi); background: linear-gradient(160deg, #6a4a9a, #3a2766);
   box-shadow: var(--hm-line), var(--hm-rim), 0 2px 0 2px var(--hm-ink), 0 0 12px rgba(255,215,94,.35); }
 .hm-hearts span { color: #ff6b85; }
 .hm-hearts .down { color: #948aa6; background: #3b3448; }

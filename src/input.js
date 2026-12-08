@@ -1,7 +1,8 @@
 // 输入：W/A/S/D（或方向键）按镜头朝向移动、鼠标只负责瞄准、左键前放、右键自放、
 //       按住中键拖动转视角、Shift 冲刺、Q/F/E/R 装填元素（2 槽，第 3 个触发过载）
 import * as THREE from 'three';
-import { KEYS, ELEMENT_LIST, ELEMENT_ALIASES, PLAYER, CAMERA } from './config.js';
+import { KEYS, PLAYER, CAMERA } from './config.js';
+import { isMoveCode, moveCodes, matches, elementFor } from './keybinds.js'; // 移动 / 冲刺 / 元素 / 大招键可自定义
 
 class Emitter {
   constructor() { this.listeners = new Map(); }
@@ -54,7 +55,6 @@ const interactive = [
 ].join(', ');
 const isControl = (target) => target instanceof Element && (target.isContentEditable || target.closest(interactive));
 const UP = new THREE.Vector3(0, 1, 0);
-const MOVE_CODES = new Set(Object.values(KEYS.move).flat());
 
 export class Input extends Emitter {
   constructor(dom, camera) {
@@ -69,8 +69,6 @@ export class Input extends Emitter {
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.aimPoint = new THREE.Vector3(0, 0, 0);
     this.moveDir = new THREE.Vector3();
-    this.byCode = new Map(ELEMENT_LIST.map((e) => [e.code, e]));
-    for (const [code, id] of Object.entries(ELEMENT_ALIASES)) this.byCode.set(code, ELEMENT_LIST.find((e) => e.id === id));
     this.dragHeld = false; // 中键按住：左右拖动转视角
     this.dragX = 0; // 上一次拖动时的光标横坐标
     this.turnDelta = 0; // 已拖出、尚未被镜头取走的转角（弧度）
@@ -115,8 +113,8 @@ export class Input extends Emitter {
     if (e.repeat && !this.keys.has(e.code)) return;
     this.keys.add(e.code);
     // 移动键只记录按住状态，由 update() 每帧换算成方向；方向键默认会滚动页面。
-    if (MOVE_CODES.has(e.code)) {
-      if (e.code.startsWith('Arrow')) e.preventDefault();
+    if (isMoveCode(e.code)) {
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
       return;
     }
     if (e.code === KEYS.reset) {
@@ -129,12 +127,17 @@ export class Input extends Emitter {
       this.emit('squash');
       return;
     }
-    if (KEYS.dash.includes(e.code)) {
+    if (matches('dash', e.code)) {
       e.preventDefault();
       this.emit('dash');
       return;
     }
-    const el = this.byCode.get(e.code);
+    if (matches('ult', e.code)) {
+      e.preventDefault();
+      this.emit('ult');
+      return;
+    }
+    const el = elementFor(e.code);
     if (el) this.slots.push(el);
   }
 
@@ -181,9 +184,8 @@ export class Input extends Emitter {
     this.raycaster.setFromCamera(this.ndc, this.camera);
     this.raycaster.ray.intersectPlane(this.plane, this.aimPoint);
     this.moveDir.set(0, 0, 0);
-    const m = KEYS.move;
-    const x = Number(this.pressed(m.right)) - Number(this.pressed(m.left));
-    const z = Number(this.pressed(m.up)) - Number(this.pressed(m.down));
+    const x = Number(this.pressed(moveCodes('right'))) - Number(this.pressed(moveCodes('left')));
+    const z = Number(this.pressed(moveCodes('up'))) - Number(this.pressed(moveCodes('down')));
     if (!x && !z) return;
     this.camera.getWorldDirection(this.forward).setY(0);
     if (this.forward.lengthSq() < 1e-8) this.forward.set(0, 0, -1);

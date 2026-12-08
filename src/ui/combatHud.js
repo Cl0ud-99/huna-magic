@@ -1,13 +1,13 @@
 import { text, attr, flag, visible, width } from './hudDom.js';
 import { rescueStatus } from './rescueStatus.js';
+import { ROLES, ROLE_ORDER } from '../roles.js';
+
+// 四人血条：玩家操控的那位排第一并高亮（.me），其余按角色表顺序
+const heartRow = (id) => `<div data-hero="${id}" role="meter" aria-label="${ROLES[id].shortName}生命值" aria-valuemin="0">${ROLES[id].shortName} <span aria-hidden="true"></span></div>`;
 
 export const COMBAT_HUD = `
   <div class="hm-vitals">
-    <div class="hm-hearts">
-      <div data-hero="master" role="meter" aria-label="师父生命值" aria-valuemin="0">师父 <span aria-hidden="true"></span></div>
-      <div data-hero="ahdai" role="meter" aria-label="阿呆生命值" aria-valuemin="0">阿呆 <span aria-hidden="true"></span></div>
-      <div data-hero="ayan" role="meter" aria-label="阿焰生命值" aria-valuemin="0">阿焰 <span aria-hidden="true"></span></div>
-    </div>
+    <div class="hm-hearts">${ROLE_ORDER.map(heartRow).join('')}</div>
     <div class="hm-wave-status" role="status" aria-live="polite" aria-atomic="true"><b></b><small></small></div>
   </div>
   <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><b></b><small></small></div>
@@ -38,7 +38,9 @@ export function createCombatHUD(hud, root) {
   const bossFill = boss.querySelector('i'), bossValue = boss.querySelector('small');
   const revive = find('.hm-revive'), reviveText = revive.querySelector('b');
   const progress = revive.querySelector('[role="progressbar"]'), progressFill = progress.querySelector('i');
-  const rows = [find('[data-hero="master"]'), find('[data-hero="ahdai"]'), find('[data-hero="ayan"]')];
+  const hearts = find('.hm-hearts');
+  const rows = Object.fromEntries(ROLE_ORDER.map((id) => [id, find(`[data-hero="${id}"]`)]));
+  let me = null;
   let phase = 'MENU', bannerT = 0;
 
   function show(el, shown) { visible(el, shown); flag(el, 'show', shown); }
@@ -76,7 +78,18 @@ export function createCombatHUD(hud, root) {
 
   function updateHUD(d) {
     if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR') return;
-    health(rows[0], d.player); health(rows[1], d.ai); health(rows[2], d.ai2);
+    const allies = d.allies ?? [];
+    const heroes = [d.player, ...allies].filter(Boolean);
+    const meId = d.player?.statsId ?? 'master';
+    if (meId !== me) {
+      me = meId;
+      for (const id of [meId, ...ROLE_ORDER.filter((x) => x !== meId)]) {
+        hearts.appendChild(rows[id]);
+        flag(rows[id], 'me', id === meId);
+        attr(rows[id], 'aria-label', `${ROLES[id].shortName}${id === meId ? '（你）' : ''}生命值`);
+      }
+    }
+    for (const id of ROLE_ORDER) health(rows[id], heroes.find((h) => h.statsId === id));
     text(badgeTitle, `第 ${d.wave ?? 1} 波`);
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
@@ -90,7 +103,7 @@ export function createCombatHUD(hud, root) {
       attr(bossMeter, 'aria-valuemax', max); attr(bossMeter, 'aria-valuenow', hp);
       attr(bossMeter, 'aria-valuetext', `${hp} / ${max}`);
     }
-    const status = rescueStatus(d.player, [d.ai, d.ai2]);
+    const status = rescueStatus(d.player, allies);
     show(revive, !!status); flag(root, 'hm-has-rescue', !!status);
     if (status) {
       const percent = Math.round(status.progress * 100);

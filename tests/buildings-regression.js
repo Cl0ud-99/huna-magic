@@ -17,7 +17,7 @@ export function runBuildingsRegression(h = window.__huna) {
   const fresh = () => {
     h.resetSandbox(); h.startMatch();
     for (const e of h.battle.enemies) { e.control = () => {}; e.body.drive.set(0, 0, 0); }
-    for (const ai of [h.apprentice, h.sister]) ai.makeDecision = () => {};
+    for (const ai of h.teammates) ai.makeDecision = () => {};
     h.tick(1 / 60);
     return { shed: byKind('shed'), tower: byKind('tower'), stall: byKind('stall') };
   };
@@ -104,11 +104,13 @@ export function runBuildingsRegression(h = window.__huna) {
   });
   check('Sandbox reset rebuilds every building', () => {
     fresh();
+    const n = B().list.length;
+    assert(n > 0, 'No buildings spawned');
     B().hit(byKind('shed'), { dmg: 99, heavy: true });
     h.resetSandbox();
     const list = B().list;
-    assert(list.length === 3 && list.every((b) => !b.dead && b.hp === b.maxHp), 'Buildings not restored');
-    assert(h.physics.circles.filter((c) => c.building).length === 3, 'Stale or missing colliders');
+    assert(list.length === n && list.every((b) => !b.dead && b.hp === b.maxHp), `Buildings not restored (${list.length}/${n})`);
+    assert(h.physics.circles.filter((c) => c.building).length === n, 'Stale or missing colliders');
   });
   h.resetSandbox();
   return { passed: results.filter((r) => r.pass).length, total: results.length, results, reloadRequired: true };

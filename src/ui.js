@@ -1,7 +1,11 @@
 // HUD 组装：开局操作提示、底部技能栏、受伤泛红、法术图鉴、漂浮字、菜单、血量 / 波次 / Boss HUD 与颁奖页
 // 调试按钮（重置沙盘 / 测试压扁）默认隐藏：按 ` 键或在地址后加 ?debug 显示；快捷键 Backspace / T 一直有效。
-import { ELEMENT_LIST, SPELL_BOOK } from './config.js';
+import { ELEMENT_LIST, SPELL_BOOK, ULT } from './config.js';
 import { CSS } from './ui/style.js';
+import { ULT_CSS } from './ui/ultStyle.js';
+import { KEYBIND_CSS, createKeybindPanel } from './ui/keybindPanel.js';
+import { applyLabels, onBindsChange, label } from './keybinds.js';
+import { ultReady } from './ultimates.js';
 import { createFloaters } from './ui/floaters.js';
 import { createSpellbook } from './ui/spellbook.js';
 import { createScreens } from './ui/screens.js';
@@ -35,11 +39,11 @@ function replay(el, cls) {
 
 export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModalChange }) {
   const style = document.createElement('style');
-  style.textContent = CSS;
+  style.textContent = CSS + ULT_CSS + KEYBIND_CSS;
   document.head.appendChild(style);
 
   const elementKeys = ELEMENT_LIST.map((e) =>
-    `<kbd class="el" style="--c:${e.color}">${e.key}</kbd><span>${e.name}</span>`
+    `<kbd class="el" style="--c:${e.color}" data-bind="${e.id}">${e.key}</kbd><span>${e.name}</span>`
   ).join('');
 
   const root = document.createElement('div');
@@ -49,9 +53,9 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
     <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>胡闹魔法</b><i>浮空炼金露台</i></div>
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
-      <div><kbd class="w">WASD</kbd><span>移动</span><kbd class="w">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
+      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
-      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 靠近倒地队友自动拉起</span></div>
+      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 靠近倒地队友自动拉起</span></div>
     </div>
     <div class="hm-combo" aria-label="已装填元素"></div>
     <div class="hm-debug">
@@ -80,20 +84,39 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   const comboEl = root.querySelector('.hm-combo');
   const keys = root.querySelector('.hm-keys');
   const vignette = root.querySelector('.hm-vignette');
+  // 主菜单右上角「⌨ 改键」，和声音按钮放在一起
+  const keybinds = createKeybindPanel(root);
+  const kbBtn = document.createElement('button');
+  kbBtn.type = 'button'; kbBtn.className = 'hm-btn'; kbBtn.dataset.act = 'keys';
+  kbBtn.textContent = '⌨ 改键'; kbBtn.title = '自定义按键'; kbBtn.setAttribute('aria-haspopup', 'dialog');
+  kbBtn.addEventListener('click', () => keybinds.open());
+  screens.menu.querySelector('.hm-menu-options')?.prepend(kbBtn);
   // 开始考核：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
   function warp() { replay(root.querySelector('.hm-warp'), 'go'); }
 
-  // 底部技能栏：两个元素槽 + 当前法术名 + 施放方式
-  let lastCount = 0;
+  // 底部技能栏：两个元素槽 + 当前法术名 + 施放方式 + 大招能量环
+  let lastCount = 0, lastList = [], ultP = 0, ultOn = false;
   function setSlots(list = []) {
+    lastList = list;
     const spell = list.length ? SPELL_BOOK[comboKey(list)] : null;
     const name = list.length ? spell?.name ?? '？？？' : '空手';
     const cast = '<em>左键</em>前放 <em>右键</em>自放';
-    const hint = list.length === 0 ? '按 Q / F / E / R 装填元素' : list.length === 1 ? `${cast} · 可再装一颗` : cast;
-    comboEl.innerHTML = `${slot(list[0])}${slot(list[1])}<span class="hm-spell-now"><b>${name}</b><small>${hint}</small></span>`;
+    const hint = list.length === 0 ? `按 ${ELEMENT_LIST.map((e) => e.key).join(' / ')} 装填元素` : list.length === 1 ? `${cast} · 可再装一颗` : cast;
+    comboEl.innerHTML = `${slot(list[0])}${slot(list[1])}<span class="hm-spell-now"><b>${name}</b><small>${hint}</small></span>`
+      + `<span class="hm-ult${ultOn ? ' ready' : ''}" style="--p:${ultP}" aria-hidden="true"><i></i><b>${label('ult')}</b></span>`;
     flag(comboEl, 'ready', list.length >= 2);
     if (list.length > lastCount) replay(comboEl, 'pop');
     lastCount = list.length;
+  }
+  function paintUlt(h) {
+    const p = Math.round(Math.min(1, Math.max(0, (h?.energy ?? 0) / ULT.max)) * 100);
+    const on = p >= 100;
+    const el = comboEl.querySelector('.hm-ult');
+    if (!el || (p === ultP && on === ultOn && el.dataset.painted)) return;
+    ultP = p; ultOn = on; el.dataset.painted = '1';
+    el.style.setProperty('--p', String(p));
+    flag(el, 'ready', on);
+    el.title = on ? `大招就绪：按 ${label('ult')}` : `大招能量 ${p}%`;
   }
 
   let currentState = null, helpT = 0, dev = DEV;
@@ -155,6 +178,8 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
 
   setSlots([]);
   state('MENU');
+  applyLabels(root);
+  onBindsChange(() => { applyLabels(root); setSlots(lastList); });
 
   return {
     root,
@@ -178,15 +203,27 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     banner: screens.banner,
     updateHUD(d) {
       screens.updateHUD(d);
-      bars.sync(playing(currentState) ? [d.player, d.ai, d.ai2, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);
-      if (playing(currentState)) edges.sync(d.player, [d.ai, d.ai2]); else edges.clear();
+      const allies = d.allies ?? [];
+      bars.sync(playing(currentState) ? [d.player, ...allies, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);
+      if (playing(currentState)) edges.sync(d.player, allies); else edges.clear();
       const p = d.player;
       const low = playing(currentState) && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
       flag(vignette, 'low', low);
-      const row = root.querySelector('[data-hero="master"]');
+      const row = root.querySelector('.hm-hearts .me');
       if (row) flag(row, 'low', low);
+      if (playing(currentState)) paintUlt(p);
+      for (const hero of [p, ...allies]) {
+        if (!hero?.statsId) continue;
+        const r = root.querySelector(`.hm-hearts [data-hero="${hero.statsId}"]`);
+        if (r) flag(r, 'ult', playing(currentState) && ultReady(hero));
+      }
     },
     showAwards: screens.showAwards,
     mute: screens.mute,
+    pickRole: screens.pickRole,
+    menuLayout: screens.menuLayout,
+    placePlates: screens.placePlates,
+    menuZoom: screens.menuZoom,
+    get role() { return screens.role; },
   };
 }

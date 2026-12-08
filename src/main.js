@@ -1,10 +1,11 @@
-// 组装：渲染器 → 场景 / 物理 / 玩家 / 阿呆与阿焰 / 波次 / 法术 / HUD → MENU 环绕镜头 → 战斗状态机
+// 组装：渲染器 → 场景 / 物理 / 玩家 / 三位 AI 队友 / 波次 / 法术 / HUD → MENU 环绕镜头（选角色）→ 战斗状态机
 import * as THREE from 'three';
-import { CAMERA, ISLAND, COMBAT, WAVES } from './config.js';
+import { CAMERA, ISLAND, COMBAT, WAVES, PLAYER } from './config.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
 import { Player, ParticleSystem } from './entities.js';
-import { Ahdai, Ayan } from './ai.js';
+import { Teammate } from './ai.js';
+import { ROLES, ROLE_ORDER } from './roles.js';
 import { Battle } from './battle.js';
 import { createGameStats } from './stats.js';
 import { Input } from './input.js';
@@ -12,6 +13,7 @@ import { createAudio } from './audio.js';
 import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx } from './spells.js';
 import { createUI } from './ui.js';
 import { createMenuCast } from './menuCast.js';
+import { initUltimates, tryUlt } from './ultimates.js';
 import { Hero } from './entities/hero.js';
 import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
@@ -52,12 +54,12 @@ let state = 'MENU';
 let waveBreakT = 0;
 let matchStarted = false;
 let menuT = 0;
+let menuZoom = 0, menuZoomT = 0, menuZoomSent = -1; // 主菜单滚轮缩放：0 = 环绕全景，1 = 凑近选中的角色
 let battle = null;
-let apprentice = null;
-let sister = null; // 第二位 AI 队友：师姐阿焰
-let menuCast = null; // 主菜单露台上的三人待机小剧场（纯视觉）
+let teammates = []; // 玩家没选中的三位角色，由 AI 操控
+let menuCast = null; // 主菜单露台上的四人待机小剧场（纯视觉，点人也能选角色）
 let battleHeroes = [];
-const allies = () => [apprentice, sister].filter(Boolean);
+const allies = () => teammates;
 let stats = null;
 
 const shake = (a) => { shakeAmt = Math.min(0.9, shakeAmt + a); };
@@ -86,6 +88,7 @@ function setGameState(next) {
   ui?.setState(next); // 状态转换统一关闭图鉴，并恢复其背景焦点 / inert。
   syncInput();
   menuCast?.setVisible(next === 'MENU');
+  if (next !== 'MENU') { menuZoom = menuZoomT = 0; menuZoomSent = 0; ui?.menuZoom?.(0); }
 }
 
 function clearTransientEffects() {
@@ -120,8 +123,7 @@ function resetSandbox() {
   world.reset();
   player?.reset();
   for (const ally of allies()) removeHero(ally);
-  apprentice = null;
-  sister = null;
+  teammates = [];
   battleHeroes = [];
   Hero.rules = 'sandbox';
   particles.clear();
@@ -144,7 +146,8 @@ setGameState('MENU');
 player = new Player({ scene, physics, particles, slots: input.slots });
 player.onShake = shake;
 menuCast = createMenuCast({
-  scene, particles, ui, getBuildings: () => world.buildings?.list ?? [],
+  scene, particles, ui, getBuildings: () => world.buildings?.list ?? [], getRole: () => ui.role,
+  getLayout: () => ui.menuLayout(), placePlates: (list) => ui.placePlates(list),
   onSpeak: (c) => { try { audio.play('gibberish', c.pos, { voice: c.voice, n: 3 + Math.floor(Math.random() * 3) }); } catch {} },
 });
 // 菜单层盖住了画布，所以在 window 上听鼠标移动，自己按屏幕坐标判断有没有指到三人
@@ -154,8 +157,31 @@ window.addEventListener('pointermove', (e) => {
   const menuEl = document.querySelector('.hm-menu');
   if (menuEl) menuEl.style.cursor = hit ? 'pointer' : '';
 });
+// 菜单里直接点露台上的角色也能选人（点到按钮等控件时不算）
+window.addEventListener('click', (e) => {
+  if (state !== 'MENU' || ui.book.open) return;
+  if (e.target?.closest?.('button, a, input, [role="dialog"]')) return;
+  const hit = menuCast.hover(e.clientX, e.clientY, camera);
+  if (hit?.id) ui.pickRole(hit.id);
+});
+// 主菜单：滚轮 / + − 放大缩小，凑近看选中的角色；Esc 拉回全景。卡片本身能滚动时（矮窗口）滚轮先让给卡片
+const zoomMenu = (d) => { menuZoomT = THREE.MathUtils.clamp(menuZoomT + d, 0, 1); };
+window.addEventListener('wheel', (e) => {
+  if (state !== 'MENU' || ui.book.open || e.ctrlKey || e.target?.closest?.('.hm-kb')) return;
+  const card = e.target?.closest?.('.hm-menu-card');
+  if (card && menuZoomT === 0 && card.scrollHeight > card.clientHeight + 1) return;
+  const px = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 800 : e.deltaY;
+  zoomMenu(-px * 0.0018); // 鼠标滚一格约 18%
+}, { passive: true });
+window.addEventListener('keydown', (e) => {
+  if (state !== 'MENU' || ui.book.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '+' || e.key === '=') zoomMenu(0.25);
+  else if (e.key === '-' || e.key === '_') zoomMenu(-0.25);
+  else if (e.key === 'Escape' && menuZoomT > 0) menuZoomT = 0;
+});
 
 initSpells({ scene, physics, particles, world, shake, say: ui.say, sfx: audio.play, hitStop });
+initUltimates();
 // 掉血反馈：受击角色头顶飘伤害数字（误伤 / 自伤 / 敌伤分色），玩家受伤时屏幕边缘泛红
 spellCtx.events.on('damage', (e) => { if (inGame()) ui.onDamage(e, e.victim === player); });
 stats = createGameStats(() => inGame() && !ui.book.open);
@@ -163,6 +189,11 @@ input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
 input.on('dash', dash);
+input.on('ult', () => {
+  if (!input.enabled || state !== 'PLAYING') return;
+  updatePlayerInput(); // 铁砧雨砸在当前准星处
+  tryUlt(player);
+});
 input.on('cast', ({ mode }) => {
   if (!input.enabled || state !== 'PLAYING') return;
   updatePlayerInput(); // 点击也刷新射线和目标高度，不能沿用上一帧的瞄准点。
@@ -209,17 +240,17 @@ function startMatch() {
   clearSpells();
   battle?.clear();
   world.reset();
+  const role = ROLES[ui.role] ?? ROLES.master;
+  player.applyRole(role); // 先换角色（名字 / 外观 / 出生点 / 特长），再按新出生点复位
   player.reset();
-  if (!apprentice) apprentice = new Ahdai({ scene, physics, particles, ui });
-  else apprentice.reset();
-  if (!sister) sister = new Ayan({ scene, physics, particles, ui });
-  else sister.reset();
+  for (const ally of teammates) removeHero(ally);
+  teammates = ROLE_ORDER.filter((id) => id !== role.id).map((id) => new Teammate({ scene, physics, particles, ui, role: ROLES[id] }));
   Hero.rules = 'combat';
   camYaw = THREE.MathUtils.degToRad(CAMERA.yawDeg); // 每局从同一视角开始
   player.aimPoint.set(player.body.pos.x, 0, player.body.pos.z + 3);
   battle = makeBattle();
   window.__huna && (window.__huna.battle = battle);
-  battleHeroes = [player, apprentice, sister];
+  battleHeroes = [player, ...teammates];
   for (const ally of allies()) {
     ally.player = player;
     ally.allies = battleHeroes.filter((hero) => hero !== ally);
@@ -229,9 +260,10 @@ function startMatch() {
   matchStarted = true;
   stats.elapsed = 0;
   stats.wave = 1;
+  stats.playerRole = role.id;
   setGameState('PLAYING');
   renderer.domElement.focus({ preventScroll: true });
-  ui.banner('第 1 波：开始！', '哥布林小分队 + 一头野猪');
+  ui.banner('第 1 波：开始！', WAVES[0].sub);
   audio.play('victory');
 }
 
@@ -270,13 +302,42 @@ const menuLook = new THREE.Vector3(0, 2.6, 0); // 看向岛上方：岛落在画
 camera.position.copy(camTarget).add(camOffset);
 camera.lookAt(camTarget);
 
+const menuFocus = new THREE.Vector3(), menuEye = new THREE.Vector3(), menuAim = new THREE.Vector3();
+// 凑近时的对焦点走临界阻尼弹簧：换人时镜头位置和视线一起平移过去，起步和停下都柔和，不会先甩头再追位置
+const focusS = new THREE.Vector3(), focusV = new THREE.Vector3(), springX = new THREE.Vector3(), springT = new THREE.Vector3(), aimTmp = new THREE.Vector3();
+let focusLive = false;
+const FOCUS_OMEGA = 7; // 约 0.6 秒到位
+function springFocus(target, dt) {
+  if (!focusLive || dt <= 0) { if (!focusLive) { focusS.copy(target); focusV.set(0, 0, 0); focusLive = true; } return focusS; }
+  const e = Math.exp(-FOCUS_OMEGA * dt);
+  springX.subVectors(focusS, target);
+  springT.copy(focusV).addScaledVector(springX, FOCUS_OMEGA).multiplyScalar(dt);
+  focusV.addScaledVector(springT, -FOCUS_OMEGA).multiplyScalar(e);
+  focusS.copy(target).add(springX.add(springT).multiplyScalar(e));
+  return focusS;
+}
 function updateMenuCamera(dt) {
-  menuT += dt;
+  menuZoom += (menuZoomT - menuZoom) * (1 - Math.exp(-8 * dt));
+  if (Math.abs(menuZoomT - menuZoom) < 1e-3) menuZoom = menuZoomT;
+  const z = menuZoom * menuZoom * (3 - 2 * menuZoom); // smoothstep，起止都柔和
+  menuT += dt * (1 - 0.85 * z); // 凑近时环绕放慢，方便看细节
   const a = menuT * 0.12;
   const r = 23 * ISLAND.scale * menuScale;
   const p = new THREE.Vector3(Math.sin(a) * r, (12 * ISLAND.scale + Math.sin(menuT * 0.35) * 1.2) * menuScale, Math.cos(a) * r);
-  camera.position.lerp(p, 1 - Math.exp(-2.2 * dt));
-  camera.lookAt(menuLook);
+  menuAim.copy(menuLook);
+  if (z > 0) {
+    // 先对准四人中心，越近越偏向选中的角色；镜头停在他正前方（环绕方向上），看向胸口高度
+    menuCast.focus(ui.role, menuFocus, Math.min(1, z * 1.5));
+    const fs = springFocus(menuFocus, dt);
+    const close = 3.4 * Math.min(menuScale, 1.6);
+    menuEye.set(fs.x + Math.sin(a) * close, PLAYER.height * 1.1 + 0.5, fs.z + Math.cos(a) * close);
+    p.lerp(menuEye, z);
+    menuAim.lerp(aimTmp.copy(fs).setY(PLAYER.height * 0.6), z);
+  } else focusLive = false; // 回到全景后重置，下次凑近不从旧位置弹过来
+  const rate = menuZoomT > 0 || z > 0.01 ? 9 : 2.2;
+  camera.position.lerp(p, 1 - Math.exp(-rate * dt));
+  camera.lookAt(menuAim);
+  if (Math.abs(menuZoom - menuZoomSent) > 1e-3) { menuZoomSent = menuZoom; ui.menuZoom(menuZoom); }
 }
 
 // 中键拖动转视角：在取准星射线和移动方向之前先转好朝向并摆好相机，保证两者都对应当前画面而不是上一帧。
@@ -326,7 +387,8 @@ function tick(dt) {
     // 菜单里由小剧场的三人演出，真正的师父先藏起来（进入战斗后 hero.update 会重新显示）
     player.visualRoot.visible = false;
     player.visual.aim.group.visible = false;
-    menuCast.update(h, simTime, camera.position);
+    // 站位方向跟环绕角度走（不用镜头实际朝向），凑近某一位时其他人才不会跟着转；缩放中冻结自动排位
+    menuCast.update(h, simTime, camera, { az: menuT * 0.12, frozen: menuZoom > 0.01 });
     particles.update(h);
     updateCamera(h);
     ui.update(h, camera);
@@ -377,7 +439,7 @@ function tick(dt) {
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);
-  ui.updateHUD({ player, ai: apprentice, ai2: sister, boss: battle?.boss, state,
+  ui.updateHUD({ player, allies: team, boss: battle?.boss, state,
     wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], buildings: world.buildings.list, waveBreakT });
   if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
   // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
@@ -446,7 +508,9 @@ window.addEventListener('resize', syncViewport);
 
 window.__huna = {
   scene, camera, renderer, physics, world, player, input, particles, ui, audio, battle,
-  get state() { return state; }, get apprentice() { return apprentice; }, get sister() { return sister; }, get stats() { return stats; },
+  get state() { return state; }, get teammates() { return teammates; }, get stats() { return stats; },
+  get apprentice() { return teammates.find((h) => h.statsId === 'ahdai') ?? null; },
+  get sister() { return teammates.find((h) => h.statsId === 'ayan') ?? null; },
   castSpell, overload, spellCtx, clearSpells,
   tick(seconds, dt = 1 / 60) { for (let s = 0; s < seconds - 1e-6; s += dt) tick(dt); renderer.render(scene, camera); },
   startMatch, resetSandbox,

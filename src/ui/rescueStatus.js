@@ -1,5 +1,5 @@
 // Read after finishReviveFrame: reviveHeld has already been cleared, progress has not.
-// allies: AI 队友列表（阿呆、阿焰）。师父倒地时提示谁在救 / 等谁；队友倒地时提示师父去拉最近的那位。
+// allies: 三位 AI 队友。玩家倒地时提示谁在救 / 等谁；队友倒地时提示玩家去拉最近的那位。
 const short = (hero) => hero?.shortName ?? '队友';
 const clamp01 = (v) => Math.min(1, Math.max(0, v ?? 0));
 function nearest(to, list) {

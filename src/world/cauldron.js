@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../config.js';
 import { clay, glowMaterial, canvasTexture, haloSprite, shadows, mergeStatic } from '../util.js';
 
-export const CAULDRON_POS = { x: -5.4, z: -12.45 }; // 原 (-3.6, -8.3) × 1.5
+export const CAULDRON_POS = { x: -7.0, z: -16.2 }; // 原 (-3.6, -8.3) × 1.95
 
 export function createCauldron(scene, physics, particles) {
   const g = new THREE.Group();

@@ -1,14 +1,15 @@
 // 只有正式考核期间计数；友伤次数包含推搡，伤害取实际扣血量（不把无敌帧或重复点火当成伤害）。
 import { spellCtx as ctx } from './spells.js';
+import { ROLE_ORDER } from './roles.js';
 
 const zero = () => ({ friendlyHits: 0, friendlyDamage: 0, selfHarmCount: 0, cliffKills: 0, barrelKills: 0, anvilSquashes: 0, sheepCount: 0, overloadCount: 0, revives: 0, selfDeaths: 0 });
-// 玩家没有 statsId，记作 master；AI 队友各自带 statsId（ahdai / ayan）
+// 每位角色各记一份（statsId = 角色 id：master / ahdai / ayan / ayuan），不管是玩家还是 AI 在操控
 const sideOf = (actor) => actor?.team === 'player' ? actor.statsId ?? 'master' : null;
 
 export function createGameStats(isActive = () => true) {
   const stats = {};
   const reset = () => Object.assign(stats, {
-    master: zero(), ahdai: zero(), ayan: zero(), elapsed: 0, wave: 0, friendlyFireCount: 0,
+    ...Object.fromEntries(ROLE_ORDER.map((id) => [id, zero()])), elapsed: 0, wave: 0, friendlyFireCount: 0,
     cliffKills: 0, selfDeaths: 0, reviveCount: 0, overloadCount: 0, barrelKills: 0,
   });
   reset();

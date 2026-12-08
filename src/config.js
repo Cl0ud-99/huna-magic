@@ -70,10 +70,10 @@ export const PHYSICS = {
   killY: -18,
 };
 
-// 浮空岛几何（八边形外接圆半径 19.5 = 原 13 × 1.5）。scale 只用于摆放与地形：中央喷泉、角色与法术尺寸不变
+// 浮空岛几何（八边形外接圆半径 25.35 = 原 13 × 1.95，四人小队后又放大 30%）。scale 只用于摆放与地形：中央喷泉、角色与法术尺寸不变
 export const ISLAND = {
-  scale: 1.5,
-  radius: 13 * 1.5,
+  scale: 1.95,
+  radius: 13 * 1.95,
   topY: 0,
   railEdges: [0, 1, 2, 3, 4, 5, 6, 7], // 一圈 8 条边都有护栏，每段挨一下就碎（src/world/fence.js）
   railHeight: 1.0,
@@ -82,7 +82,7 @@ export const ISLAND = {
   poolFloorY: -0.24,
   waterY: -0.06,
   rimY: 0.14,
-  spawn: { x: 3.4 * 1.5, z: 3.4 * 1.5 },
+  spawn: { x: 3.4 * 1.95, z: 3.4 * 1.95 },
   spawnHeight: 11,
 };
 
@@ -194,7 +194,8 @@ export const BUILDINGS = {
   tower: { name: '石塔', hp: 10, radius: 1.15, height: 4.7, armored: true },
   stall: { name: '药剂摊', hp: 3, radius: 1.05, height: 2.1, volatile: true },
   // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈
-  sites: [['shed', -9.6, -1.4, 1.43], ['tower', 9.6, -2.2, -1.35], ['stall', -1.6, 9.6, 2.97]],
+  sites: [['shed', -12.5, -1.8, 1.43], ['tower', 12.5, -2.85, -1.35], ['stall', -2.1, 12.5, 2.97],
+    ['tower', -12.3, 8.6, 2.18], ['shed', 0, -15, 0], ['stall', 13, 7.5, -2.09]],
   burnTime: 4, // 木棚着火持续秒数（再被点燃会续时）
   burnTick: 1.2, // 燃烧中每隔多少秒掉 1 点
   slamMin: 7, // 物体撞墙速度超过此值才算撞击伤害
@@ -212,8 +213,11 @@ export const COMBAT = {
   reviveHp: 3,
   respawnDelay: 1.0,
   waveBreak: 3,
-  maxMinions: 4,
+  maxMinions: 6,
 };
+
+// —— 大招能量（ultimates.js）：对敌人每 1 点伤害 +perDamage，救起队友 +perRevive；满 max 可放；放完 lockout 秒内不回能 ——
+export const ULT = { max: 10, perDamage: 1, perRevive: 3, lockout: 3, heal: 2 };
 
 // —— 第 3 轮：怪物 / Boss / 波次 ——
 export const ENEMIES = {
@@ -221,11 +225,11 @@ export const ENEMIES = {
   shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
   boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
   slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
-  boss: { name: '老院长', hp: 18, radius: 0.75, height: 2.4, mass: 6, speed: 1.6, castEvery: 3.5, telegraph: 0.9, summonEvery: 12, summonCount: 2, backfire: 0.2, sheepTime: 3, sheepScale: 2.1 },
+  boss: { name: '老院长', hp: 24, radius: 0.75, height: 2.4, mass: 6, speed: 1.6, castEvery: 3.5, telegraph: 0.9, summonEvery: 12, summonCount: 3, backfire: 0.2, sheepTime: 3, sheepScale: 2.1 },
 };
 
 export const WAVES = [
-  { title: '第 1 波', sub: '哥布林小分队 + 一头野猪', list: [['goblin', 4], ['boar', 1]] },
-  { title: '第 2 波', sub: '铁盾兵、油桶史莱姆和野猪', list: [['goblin', 3], ['shield', 2], ['slime', 2], ['boar', 1]] },
+  { title: '第 1 波', sub: '哥布林小分队 + 两头野猪', list: [['goblin', 5], ['boar', 2]] },
+  { title: '第 2 波', sub: '铁盾兵、油桶史莱姆和野猪', list: [['goblin', 4], ['shield', 3], ['slime', 3], ['boar', 1]] },
   { title: '第 3 波', sub: '老院长亲自考核！', list: [['boss', 1]], boss: true },
 ];

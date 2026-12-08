@@ -1,6 +1,9 @@
 // Controlled wave removals exercise the real match state machine, not a natural combat playthrough.
 // Run in the Vite page and reload afterwards to restore requestAnimationFrame.
 import { assertMuteControl } from './browser-helpers.js';
+import { WAVES } from '/src/config.js';
+
+const waveSize = (i) => WAVES[i].list.reduce((n, [, c]) => n + c, 0); // 跟着配置走，调平衡不用改测试
 
 export function runMatchRegression(h = window.__huna) {
   if (!h) throw new Error('Game did not initialize');
@@ -31,8 +34,7 @@ export function runMatchRegression(h = window.__huna) {
   };
   h.resetSandbox(); h.startMatch();
   const muteControl = document.querySelector('[data-act="mute"]');
-  h.apprentice.makeDecision = () => {};
-  h.sister.makeDecision = () => {};
+  for (const ai of h.teammates) ai.makeDecision = () => {};
   check('Held movement continues from the fight into intermission', () => {
     aim(); h.tick(1 / 60);
     moveKey(true);
@@ -66,7 +68,7 @@ export function runMatchRegression(h = window.__huna) {
     try {
       h.tick(0.2);
       assert(h.state === 'PLAYING' && h.battle.wave === 2, `state ${h.state}, wave ${h.battle.wave}`);
-      assert(h.battle.enemies.length === 8, `enemies ${h.battle.enemies.length}`);
+      assert(h.battle.enemies.length === waveSize(1), `enemies ${h.battle.enemies.length}, expected ${waveSize(1)}`);
       h.tick(1 / 60);
       assertHeldMovement();
     } finally { moveKey(false); }
@@ -75,7 +77,8 @@ export function runMatchRegression(h = window.__huna) {
     clearWave(); h.tick(3.1);
     assert(h.state === 'PLAYING' && h.battle.wave === 3 && h.battle.boss, 'Boss wave did not start');
     const meter = document.querySelector('.hm-bossbar [role="meter"]');
-    assert(!document.querySelector('.hm-bossbar').hidden && meter.getAttribute('aria-valuenow') === '18', 'Boss meter missing');
+    const max = String(h.battle.boss.maxHp);
+    assert(!document.querySelector('.hm-bossbar').hidden && meter.getAttribute('aria-valuenow') === max, `Boss meter missing (now ${meter.getAttribute('aria-valuenow')}, expected ${max})`);
   });
   check('Victory dispatches once and renders the fallback award branch', () => {
     const showAwards = h.ui.showAwards, play = h.audio.play;
@@ -96,9 +99,10 @@ export function runMatchRegression(h = window.__huna) {
     assert(document.querySelector('.hm-awards').hidden && document.querySelector('.hm-awards').inert, 'Hidden awards still interactive');
     assertMuteControl(h, '.hm-debug', muteControl);
   });
-  check('Both heroes down triggers defeat and the rescue award branch', () => {
+  check('Whole team down triggers defeat and the rescue award branch', () => {
     h.stats.master.revives = 2;
-    h.player.goDown(); h.apprentice.goDown(); h.sister.goDown(); h.tick(1 / 60);
+    for (const hero of [h.player, ...h.teammates]) hero.goDown();
+    h.tick(1 / 60);
     const awards = document.querySelector('.hm-awards');
     assert(h.state === 'DEFEAT' && !h.input.enabled, 'Defeat did not disable gameplay');
     assert(!awards.hidden && awards.textContent.includes('全员变成纸片！'), 'Defeat awards missing');

@@ -94,6 +94,7 @@ const suites = [
   ['rescue-regression.js', 'runRescueRegression'],
   ['match-regression.js', 'runMatchRegression'],
   ['buildings-regression.js', 'runBuildingsRegression'],
+  ['ult-regression.js', 'runUltRegression'],
 ];
 const plan = suites.map((s) => [...s, 1024, 768]);
 plan.push(['controls-regression.js', 'runControlsRegression', 320, 568]);

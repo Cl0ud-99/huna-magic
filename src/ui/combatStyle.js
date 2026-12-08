@@ -7,7 +7,7 @@ export const COMBAT_CSS = `
 .hm-hearts { display: grid; gap: 4px; }
 .hm-hearts [data-hero] { padding: 3px 8px; border-radius: 10px; color: var(--hm-ink); font-weight: 900; font-size: 11px; line-height: 16px;
   background: var(--hm-paper); box-shadow: var(--hm-line), 0 2px 0 2px var(--hm-ink); }
-.hm-hearts [data-hero="master"] { background: #ffe7a6; }
+.hm-hearts .me { background: #ffe7a6; }
 .hm-hearts span { float: right; color: #e5304d; letter-spacing: 0; font-size: 11px; text-shadow: 0 1px 0 var(--hm-ink); }
 .hm-hearts .down { background: #d8d0c3; color: #5b5364; }
 .hm-hearts .down span { color: #8a8094; text-shadow: none; }

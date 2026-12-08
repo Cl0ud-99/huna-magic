@@ -78,6 +78,8 @@ export function hit(body, h) {
   if (!body || body.userData.actor?.dead) return;
   if (body.userData.actor?.blocksHit?.(h)) return;
   const attacker = h.by?.userData?.actor;
+  // 角色特长：阿焰的火系伤害 +1（自伤不加）
+  if (h.fire && h.dmg > 0 && attacker?.perks?.fireBonus && h.by !== body) h = { ...h, dmg: h.dmg + attacker.perks.fireBonus };
   if (attacker && body.userData.actor && h.by !== body) {
     body.userData.lastBy = attacker;
     body.userData.lastByTime = ctx.physics.time;
