@@ -1,5 +1,7 @@
 // [Tab] 14 法术速查图鉴卡；打开时像卷轴一样从中间向上下滚开（样式见 bookStyle.js），隔离背景交互，并把键盘焦点保留在图鉴中。
-import { SPELL_BOOK, ELEMENTS } from '../config.js';
+import { SPELL_BOOK, ELEMENTS, ULT } from '../config.js';
+import { ROLES, ROLE_ORDER } from '../roles.js';
+import { label } from '../keybinds.js';
 
 const keyOf = (id) => ELEMENTS[id];
 let bookId = 0;
@@ -25,6 +27,18 @@ function row(key, i = 0) {
   </div>`;
 }
 
+// 角色便签：圆章（师 / 呆 / 焰 / 圆）+ 名字 + 特长 + 大招；大招键带 data-bind，改键后跟着变
+function heroRow(id, i = 0) {
+  const r = ROLES[id];
+  const mark = r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0];
+  return `<div class="hm-spell hm-hero" style="--sc:${r.color};--r:${TILT[(i + 3) % TILT.length]}deg">
+    <div class="hm-spell-k"><span class="hm-hero-mark" style="--c:${r.color}">${mark}</span></div>
+    <div class="hm-spell-b"><b>${r.name}</b><small>${r.trait}</small>
+      <p><em>特长</em>${r.blurb}</p>
+      <p><em>大招</em><kbd class="hm-hero-key" data-bind="ult">${label('ult')}</kbd> ${r.ult?.name ?? ''}：${r.ult?.desc ?? ''}</p></div>
+  </div>`;
+}
+
 export function createSpellbook(root, options = {}) {
   const keys = Object.keys(SPELL_BOOK);
   const singles = keys.filter((k) => !k.includes('+'));
@@ -44,6 +58,9 @@ export function createSpellbook(root, options = {}) {
     <div class="hm-book-paper" aria-hidden="true"></div>
     <div class="hm-book-scroll">
       <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、右键对自己放 · 塞第 3 颗会炸膛</span></div>
+      <h4>角色与大招</h4>
+      <p class="hm-hero-note">对敌人造成伤害、救起队友会攒大招能量（误伤不算），满 ${ULT.max} 点按 <kbd class="hm-hero-key" data-bind="ult">${label('ult')}</kbd> 释放；AI 队友攒满了会看准时机自己放。</p>
+      <div class="hm-book-grid">${ROLE_ORDER.map((id, i) => heroRow(id, i)).join('')}</div>
       <h4>单元素</h4><div class="hm-book-grid">${singles.map((k, i) => row(k, i)).join('')}</div>
       <h4>双元素组合</h4><div class="hm-book-grid">${combos.map((k, i) => row(k, i + singles.length)).join('')}</div>
       <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 油桶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>

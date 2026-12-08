@@ -25,7 +25,8 @@ export function runLayoutRegression(h = window.__huna) {
   check('Menu fits viewport', inside(rect('.hm-menu-card')), rect('.hm-menu-card').toJSON());
   document.querySelector('[data-act="book"]').click();
   check('Book fits viewport', inside(rect('.hm-book-card')), rect('.hm-book-card').toJSON());
-  check('All fourteen spell entries exist', document.querySelectorAll('.hm-spell').length === 14);
+  check('All fourteen spell entries exist', document.querySelectorAll('.hm-spell:not(.hm-hero)').length === 14);
+  check('All four hero entries exist', document.querySelectorAll('.hm-hero').length === 4);
   h.ui.book.set(false);
   h.startMatch();
   for (const e of h.battle.enemies) e.control = () => {};

@@ -18,9 +18,10 @@ const cjk = (s) => [...s].filter((c) => c.codePointAt(0) >= 0x2000).join('');
 
 const config = readFileSync('src/config.js', 'utf8');
 const book = readFileSync('src/ui/spellbook.js', 'utf8');
-const names = [...config.matchAll(/name:\s*['"`]([^'"`]+)['"`]/g)].map((m) => m[1]).join('');
-const handText = uniq('胡闹法术图鉴单元素双组合' + names + '0123456789').replace(/\s/g, '');
-const bodyText = uniq(ASCII + PUNCT + cjk(config) + cjk(book));
+const roles = readFileSync('src/roles.js', 'utf8'); // 角色名、特长、大招名 / 说明（图鉴「角色与大招」）
+const names = [...(config + roles).matchAll(/name:\s*['"`]([^'"`]+)['"`]/g)].map((m) => m[1]).join('');
+const handText = uniq('胡闹法术图鉴单元素双组合角色与大招师呆焰圆' + names + '0123456789').replace(/\s/g, '');
+const bodyText = uniq(ASCII + PUNCT + cjk(config) + cjk(book) + cjk(roles));
 mkdirSync('src/assets', { recursive: true });
 
 async function saveLicense(urls, out) {

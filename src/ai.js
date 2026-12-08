@@ -135,6 +135,7 @@ export class Teammate extends Hero {
     dt = Number.isFinite(dt) ? THREE.MathUtils.clamp(dt, 0, 0.1) : 0;
     this.speech = Math.max(0, this.speech - dt);
     this.cool = Math.max(0, this.cool - dt);
+    this.ultHeld = ultReady(this) ? (this.ultHeld ?? 0) + dt : 0; // 能量满了多久（aiUltAim 等太久会放宽条件）
     this.moveDir.set(0, 0, 0);
     const b = this.body;
     const lead = this.player?.state === 'alive' ? this.player : null;
@@ -262,7 +263,7 @@ export class Teammate extends Hero {
 
   reset() {
     super.reset();
-    this.cool = 0.3; this.speech = 0; this.target = null; this.rescuing = null;
+    this.cool = 0.3; this.speech = 0; this.target = null; this.rescuing = null; this.ultHeld = 0;
     this.moveDir.set(0, 0, 0);
   }
 

@@ -127,18 +127,27 @@ export function aiUltAim(h) {
   const id = h.role?.id, p = h.body.pos;
   const foes = (h.enemies?.length ? h.enemies : enemies()).filter(alive);
   const boss = foes.find((e) => e.kind === 'boss');
+  const patient = (h.ultHeld ?? 0) >= ULT.aiPatience; // 等太久了：降低要求
+  const crowdNeed = patient ? 1 : 2;
   if (id === 'ahdai') {
     const team = heroes();
-    const need = team.some((a) => a.state === 'downed') || team.filter((a) => a.state === 'alive' && a.hp <= 2).length >= 2 || h.hp <= 1;
+    const need = team.some((a) => a.state === 'downed') || team.filter((a) => a.state === 'alive' && a.hp <= 2).length >= 2 || h.hp <= 1
+      || (patient && team.some((a) => a.state === 'alive' && a.hp < a.maxHp));
     return need ? p : null;
   }
-  if (id === 'ayan') return near(foes, p, 5).length >= 3 || (boss && flat(boss.body.pos, p) <= 4) ? p : null;
-  if (id === 'ayuan') return near(foes, p, 12).length >= 3 || (boss && flat(boss.body.pos, p) <= 12) ? p : null;
-  // 师父：挑一个扎堆（或 Boss）而且附近没有队友的位置砸
+  if (id === 'ayan') {
+    // 外圈 6 个爆炸在 4.6 米处、半径 2.4，整圈能打到 7 米；等太久了就按整圈范围找目标
+    const reach = patient ? 7 : 5;
+    return near(foes, p, reach).length >= crowdNeed || (boss && flat(boss.body.pos, p) <= (patient ? 6 : 4)) ? p : null;
+  }
+  if (id === 'ayuan') return near(foes, p, 12).length >= crowdNeed || (boss && flat(boss.body.pos, p) <= 12) ? p : null;
+  // 师父：挑一个扎堆（或 Boss）而且附近没有队友的位置砸。
+  // 倒地的、正在救人的队友躲不开，始终留 2.6 米；其余队友等太久了只留 1.4 米（铁砧有 0.9 秒预警圈）
   const mates = heroes().filter((a) => a !== h && a.state !== 'falling');
+  const gap = (a) => (a.state === 'downed' || a.rescuing ? 2.6 : patient ? 1.4 : 2.6);
   for (const e of near(foes, p, 11)) {
     const crowd = near(foes, e.body.pos, 3.5).length;
-    if ((crowd >= 3 || e === boss) && !mates.some((a) => flat(a.body.pos, e.body.pos) < 2.6)) return e.body.pos;
+    if ((crowd >= crowdNeed || e === boss) && !mates.some((a) => flat(a.body.pos, e.body.pos) < gap(a))) return e.body.pos;
   }
   return null;
 }

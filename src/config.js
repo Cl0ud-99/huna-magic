@@ -217,7 +217,8 @@ export const COMBAT = {
 };
 
 // —— 大招能量（ultimates.js）：对敌人每 1 点伤害 +perDamage，救起队友 +perRevive；满 max 可放；放完 lockout 秒内不回能 ——
-export const ULT = { max: 10, perDamage: 1, perRevive: 3, lockout: 3, heal: 2 };
+// aiPatience：AI 能量满了超过这么多秒还没等到好时机，就放宽到“附近有 1 个目标就放”，免得攒着到局末
+export const ULT = { max: 8, perDamage: 1, perRevive: 3, lockout: 3, heal: 2, aiPatience: 6 };
 
 // —— 第 3 轮：怪物 / Boss / 波次 ——
 export const ENEMIES = {

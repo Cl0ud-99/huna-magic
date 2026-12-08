@@ -66,6 +66,14 @@ export const BOOK_CSS = `
   color: var(--bk-ink); background: linear-gradient(transparent 58%, rgba(244,196,82,.55) 58% 92%, transparent 92%); }
 .hm-ui .hm-book-grid { gap: 6px 26px; }
 
+/* 角色便签：彩色圆章代替元素键，大招键是一枚小木牌 */
+.hm-ui .hm-hero-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50% 46% 52% 48%;
+  font: 400 22px/1 var(--bk-hand); color: #fbf3de; background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: 0 0 0 1.5px var(--bk-ink), 0 2px 3px rgba(60,40,10,.3); }
+.hm-ui .hm-book kbd.hm-hero-key { display: inline-block; min-width: 22px; margin: 0 2px; padding: 1px 6px; border-radius: 5px; text-align: center;
+  font: 700 13px/1.3 var(--bk-body); color: var(--bk-ink); background: #f3e2b8; box-shadow: 0 0 0 1.2px var(--bk-ink), 0 2px 0 1.2px var(--bk-ink); }
+.hm-ui .hm-hero-note { margin: 2px 0 4px; color: var(--bk-ink2); font-size: 13px; }
+
 /* 每条法术 = 一张胶带贴着的便签 */
 .hm-ui .hm-spell { position: relative; gap: 12px; margin: 8px 2px; padding: 12px 12px 10px; border: 0; border-radius: 2px;
   background: rgba(255,253,244,.78); box-shadow: 0 1px 3px rgba(60,40,10,.28); transform: rotate(var(--r, 0deg)); }
