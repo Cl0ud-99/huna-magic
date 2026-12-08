@@ -48,14 +48,19 @@
 | 浏览器操作回归（1024×768） | 17 / 17 通过 | 文案改动后只跑完了这一项 |
 | 交互 / 救援 / 波次与结算 / 布局回归 | **文案改动后未跑完** | 回归脚本执行中会话被中断，下一轮第一件事就是补跑 |
 | 字体覆盖 | 界面汉字全覆盖 | 有 11 个符号和 emoji（⌨⌫⏸⚜💥🔇🔊🔪🥞🧯🧲）不在子集里，会回退到系统字体，属预期 |
-| 生产构建 | 推送前执行 `npm run build` | 结果以提交时的输出为准 |
+| 生产构建 | `npm run build` 通过 | index 323.53 kB（gzip 109.26 kB），three 596.28 kB（gzip 149.73 kB），字体 hm-book 174.92 kB / hm-hand 19.15 kB / hm-title 4.68 kB；构建输出末尾没有大包警告 |
+| 线上部署 | `e5cb682` 的 Deploy to GitHub Pages 成功（约 27 秒） | 线上 HTML 引用 `index-Ir-AI3Js.js`、`three-D2U6sOU0.js`，和本地构建一致，均返回 200；**还没在浏览器里实际打开游戏** |
 
 ## 仓库与部署
 
 - 远程名和上一轮记录不同，现在是：
   - `origin` = `YSJ-cli/huna-magic`。
   - `cl0ud` = `Cl0ud-99/huna-magic`（公开仓，推送 `main` 会触发 GitHub Pages 部署）。
-- 两个仓库的 `main` 推同一个提交。
+- 两个仓库的 `main` 推同一个提交，本轮功能提交 `e5cb682` 已同时推到 `origin` 和 `cl0ud`。
+- 推送账号：本机 gh 同时登录了 YSJ-cli（默认）和 Cl0ud-99。YSJ-cli 没有 Cl0ud-99 仓库的写权限，直接 `git push cl0ud main` 会 403。推 `cl0ud` 的做法：
+  1. `gh auth switch --hostname github.com --user Cl0ud-99`
+  2. `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push cl0ud main`
+  3. `gh auth switch --hostname github.com --user YSJ-cli`（推完切回）
 - 线上试玩地址：https://cl0ud-99.github.io/huna-magic/。
 
 ## 接下来的计划（按优先级）
@@ -66,7 +71,7 @@
    - 倒地次数。
    - 老院长狂怒阶段的压迫感。
    - 阿焰只有 4 心是否太脆。
-3. **核对线上部署**：确认 Pages 的 Actions 构建成功，线上字体、暂停窗和第 6 波老院长都能正常加载。
+3. **线上实机检查**：Actions 构建和资源加载已确认（见上表）；还剩在浏览器里打开线上页面，看字体、暂停窗和第 6 波老院长是否正常，并检查控制台有无报错。
 4. **补测试覆盖**：暂停窗（Esc 开关、暂停期间模拟冻结、回主菜单）、精英怪砸地预警、老院长狂怒切换、阿圆的 AI 出手间隔倍率。
 5. **处理上一轮遗留**：
    - 铁砧预警圈和实际冲击范围不一致。
