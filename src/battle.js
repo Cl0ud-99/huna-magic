@@ -1,4 +1,4 @@
-// 波次管理：紫色传送门召唤敌人、三波刷新（W1 哥布林+野猪，W2 混合怪，W3 老院长）、波次间补 4 桶 + 3 箱
+// 波次管理：紫色传送门召唤敌人、第一层 6 波（见 config.js 的 WAVES：第 3 波精英、第 6 波老院长）、波次间补 4 桶 + 3 箱
 import * as THREE from 'three';
 import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
@@ -37,6 +37,9 @@ export class Battle {
     this.spawnEnemy = this.spawnEnemy.bind(this);
   }
 
+  // 顶部大血条显示谁：老院长优先，其次活着的精英怪
+  get champion() { return this.boss ?? this.enemies.find((e) => e.elite && !e.dead && e.hp > 0) ?? null; }
+
   position(i, n) {
     const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random() * 0.35;
     const r = APOTHEM - 2.6 * ISLAND.scale; // 与岛同比例：刷新点离边缘的距离也放大
@@ -63,18 +66,19 @@ export class Battle {
     this.completed = false;
     const def = WAVES[index - 1];
     if (!def) return;
+    const lead = def.boss ? 1 : 0; // Boss 占第一个刷新点，护卫排在后面
+    const kinds = (def.list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind)).filter((k) => k !== 'boss');
     if (def.boss) {
-      const p = this.position(0, 1);
+      const p = this.position(0, kinds.length + 1);
       makePortal(this.scene, p.x, p.z);
       this.spawnEnemy('boss', p.x, p.z);
-    } else {
-      const kinds = def.list.flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
-      kinds.forEach((kind, i) => {
-        const p = this.position(i, kinds.length);
-        if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
-        this.spawnEnemy(kind, p.x, p.z);
-      });
     }
+    kinds.forEach((kind, i) => {
+      const p = this.position(i + lead, kinds.length + lead);
+      if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
+      const e = this.spawnEnemy(kind, p.x, p.z);
+      if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
+    });
   }
 
   clear() {

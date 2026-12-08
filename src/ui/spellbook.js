@@ -59,7 +59,7 @@ export function createSpellbook(root, options = {}) {
     <div class="hm-book-scroll">
       <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、右键对自己放 · 塞第 3 颗会炸膛</span></div>
       <h4>角色与大招</h4>
-      <p class="hm-hero-note">对敌人造成伤害、救起队友会攒大招能量（误伤不算），满 ${ULT.max} 点按 <kbd class="hm-hero-key" data-bind="ult">${label('ult')}</kbd> 释放；AI 队友攒满了会看准时机自己放。</p>
+      <p class="hm-hero-note">打中敌人、救起队友都能攒大招能量（打队友不算），攒满 ${ULT.max} 点按 <kbd class="hm-hero-key" data-bind="ult">${label('ult')}</kbd> 开大；队友攒满了也会自己找时机放。</p>
       <div class="hm-book-grid">${ROLE_ORDER.map((id, i) => heroRow(id, i)).join('')}</div>
       <h4>单元素</h4><div class="hm-book-grid">${singles.map((k, i) => row(k, i)).join('')}</div>
       <h4>双元素组合</h4><div class="hm-book-grid">${combos.map((k, i) => row(k, i + singles.length)).join('')}</div>

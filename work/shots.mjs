@@ -71,6 +71,19 @@ for (const [w, hgt] of SIZES) {
       + ' font=' + [...document.fonts].filter((f) => f.family.includes('HM Title')).map((f) => f.status).join(','); })()`));
   await sleep(700);
   await shot(`${tag}-1d-menu-hover`);
+  // 1e：滚轮放大到选中的角色，鼠标指着它，看属性卡
+  await ev(`(() => { window.__huna.setMenuZoom(1); return true; })()`);
+  await sleep(2500);
+  console.log('zoom card', await ev(`(() => { const h = window.__huna, m = h.menuCast.members.find((c) => c.id === h.ui.role) ?? h.menuCast.members[0];
+    const v = m.pos.clone(); v.y = 0.8; v.project(h.camera);
+    const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true }));
+    const c = document.querySelector('.hm-role-card'), r = c.getBoundingClientRect();
+    return m.id + ' at ' + Math.round(x) + ',' + Math.round(y) + ' show=' + c.classList.contains('show') + ' box=' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); })()`));
+  await sleep(500);
+  await shot(`${tag}-1e-zoom-role-card`);
+  await ev(`(() => { window.__huna.setMenuZoom(0); return true; })()`);
+  await sleep(1500);
   // 围栏：打碎一段，看段数和碰撞是否减少；开局后（world.reset）应全部复原
   console.log('fence', await ev(`(() => { const h = window.__huna, w = h.world.railings; if (!w) return 'no railings';
     const before = w.intact, segs = h.physics.segments.length, r = w.rails[3]; w.smashNear(r.mx, r.mz, 1.2, null);

@@ -1,0 +1,140 @@
+// 战斗 HUD 的羊皮纸手绘皮肤：沿用法术图鉴的纸色、墨线和手写体（HM Hand / HM Book，字形子集由 work/fetch-book-fonts.mjs 生成）。
+// 只改外观，DOM / 类名不变；由 ui.js 最后注入，压过 style.js / themeStyle.js 里的紫色石板风。
+// 宽屏（宽 > 820 且高 > 460）波次横幅挂在画面顶部正中；窄屏 / 矮屏仍放在左上队伍栏下面。
+const HEART = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.5C5 15.6 1 11.6 1 6.8 1 3.5 3.5 1 6.6 1c2.3 0 4.3 1.3 5.4 3.3C13.1 2.3 15.1 1 17.4 1 20.5 1 23 3.5 23 6.8c0 4.8-4 8.8-11 14.7Z'/%3E%3C/svg%3E") center / contain no-repeat`;
+
+export const HUD_CSS = `
+.hm-ui { --pp1: #fdf6e3; --pp2: #ecdcb2; --pp3: #d6bb80; --pk: #2a2238; --pk2: #6b5f70; --pac: #b5502a; --pgold: #e3a73a;
+  --hm-hand: 'HM Hand', 'HM Book', KaiTi, STKaiti, serif; --hm-body: 'HM Book', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --p-paper: radial-gradient(ellipse at 50% 30%, var(--pp1) 0 50%, var(--pp2) 100%);
+  --p-warm: radial-gradient(ellipse at 50% 30%, #fff4cf 0 50%, #f0d48a 100%);
+  --p-outline: drop-shadow(1.6px 0 0 var(--pk)) drop-shadow(-1.6px 0 0 var(--pk)) drop-shadow(0 1.6px 0 var(--pk)) drop-shadow(0 -1.6px 0 var(--pk)); }
+
+/* ---------- 左上队伍栏：圆章（外圈 = 大招能量）+ 名字 + 心形血格 ---------- */
+.hm-ui .hm-vitals { width: 156px; }
+.hm-ui .hm-hearts { gap: 6px; }
+.hm-ui .hm-hearts [data-hero] { position: relative; display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 3px;
+  border-radius: 24px 10px 12px 24px; background: var(--p-paper); color: var(--pk); font: 400 14px/1 var(--hm-hand);
+  box-shadow: 0 0 0 2px var(--pk), 0 3px 0 2px var(--pk); transform: rotate(-.6deg); }
+.hm-ui .hm-hearts [data-hero]:nth-child(even) { transform: rotate(.7deg); }
+.hm-ui .hm-hearts [data-hero].ult::after { content: none; }
+.hm-ui .hm-medal { position: relative; flex: 0 0 38px; width: 38px; height: 38px; padding: 3px; box-sizing: border-box; border-radius: 50%;
+  background: conic-gradient(var(--pgold) calc(var(--e, 0) * 1%), rgba(42,34,56,.16) 0); box-shadow: 0 0 0 2px var(--pk); }
+.hm-ui .hm-medal b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font: 400 19px/1 var(--hm-hand); color: #fdf6e3;
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 58%, color-mix(in srgb, var(--c) 62%, #000));
+  box-shadow: 0 0 0 1.5px var(--pk); -webkit-text-stroke: 3px var(--pk); paint-order: stroke fill; }
+.hm-ui .hm-hero-tag { display: grid; gap: 4px; min-width: 0; }
+.hm-ui .hm-hero-tag b { font: 400 16px/1 var(--hm-hand); letter-spacing: 1px; color: var(--pk); white-space: nowrap; }
+.hm-ui .hm-pips { display: flex; gap: 2px; font-style: normal; }
+.hm-ui .hm-pips i { position: relative; flex: 0 0 auto; width: 14px; height: 13px; background: var(--pk); -webkit-mask: ${HEART}; mask: ${HEART}; }
+.hm-ui .hm-pips i::before { content: ''; position: absolute; inset: 2px; background: var(--pp1); -webkit-mask: ${HEART}; mask: ${HEART}; }
+.hm-ui .hm-pips i.on::before { background: radial-gradient(circle at 35% 30%, #ff8d9b, #e0394f 55%, #a51e36); }
+.hm-ui .hm-hearts .me { background: var(--p-warm); box-shadow: 0 0 0 2px var(--pk), 0 3px 0 2px var(--pk), 0 0 0 5px rgba(227,167,58,.35); }
+.hm-ui .hm-hearts .me .hm-hero-tag b::after { content: ' 你'; font: 700 11px/1 var(--hm-body); color: var(--pac); letter-spacing: 0; }
+.hm-ui .hm-hearts .down { background: linear-gradient(#e6decd, #cfc4ad); color: var(--pk2); }
+.hm-ui .hm-hearts .down .hm-medal b { filter: grayscale(1) brightness(.85); }
+.hm-ui .hm-hearts .down .hm-medal::after { content: '倒'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 22px/1 var(--hm-hand);
+  color: #c23a2a; transform: rotate(-16deg); -webkit-text-stroke: 3px var(--pp1); paint-order: stroke fill; }
+.hm-ui .hm-hearts .ult .hm-medal { animation: hmMedalGlow .9s ease-in-out infinite alternate; }
+@keyframes hmMedalGlow { to { box-shadow: 0 0 0 2px var(--pk), 0 0 12px 4px rgba(255,200,80,.9); } }
+.hm-ui .hm-hearts .low:not(.down) .hm-pips i.on::before { animation: hmBlink .45s ease-in-out infinite alternate; }
+.hm-ui .hm-hearts .hurt { animation: hmHurtPaper .42s ease-out; }
+@keyframes hmHurtPaper { 0% { background: #ffb3a8; } 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 100% { transform: none; } }
+
+/* ---------- 波次横幅：纸丝带 + 两条折角尾巴（墨线用一组 drop-shadow 描出整体轮廓） ---------- */
+.hm-ui .hm-wave-status { position: relative; display: grid; justify-items: center; gap: 2px; margin: 10px 16px 0; padding: 5px 10px 6px;
+  border-radius: 2px; background: var(--p-paper); color: var(--pk); box-shadow: none;
+  filter: var(--p-outline) drop-shadow(0 3px 0 rgba(42,34,56,.6)); }
+.hm-ui .hm-wave-status::before, .hm-ui .hm-wave-status::after { content: ''; position: absolute; top: 7px; bottom: -6px; width: 16px; background: var(--pp3); }
+.hm-ui .hm-wave-status::before { left: -16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%); }
+.hm-ui .hm-wave-status::after { right: -16px; clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
+.hm-ui .hm-wave-status b { font: 400 19px/1 var(--hm-hand); color: var(--pac); letter-spacing: 2px; }
+.hm-ui .hm-wave-status small { font: 700 12px/1.2 var(--hm-body); color: var(--pk); font-variant-numeric: tabular-nums; }
+
+/* ---------- 开波大横幅 ---------- */
+.hm-ui .hm-wave { padding: 10px 34px 11px; border-radius: 3px; background: var(--p-paper); color: var(--pk); box-shadow: none;
+  filter: var(--p-outline) drop-shadow(0 4px 0 rgba(42,34,56,.6)); }
+.hm-ui .hm-wave::before, .hm-ui .hm-wave::after { content: ''; position: absolute; top: 10px; bottom: -8px; width: 24px; background: var(--pac); }
+.hm-ui .hm-wave::before { left: -24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
+.hm-ui .hm-wave::after { right: -24px; clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%); }
+.hm-ui .hm-wave b { font-family: var(--hm-hand); font-weight: 400; font-size: 30px; color: var(--pac); letter-spacing: 3px; -webkit-text-stroke: 0; }
+.hm-ui .hm-wave small { font: 700 14px/1.3 var(--hm-body); color: var(--pk); }
+
+/* ---------- Boss 条、救援提示 ---------- */
+.hm-ui .hm-bossbar { border-radius: 6px 12px 6px 12px; background: var(--p-paper); color: var(--pk); box-shadow: 0 0 0 2px var(--pk), 0 4px 0 2px var(--pk); }
+.hm-ui .hm-bossbar b { font: 400 18px/1.1 var(--hm-hand); color: #8f2630; letter-spacing: 3px; }
+.hm-ui .hm-bossbar [role="meter"] { background: #3b2b33; border-color: var(--pk); }
+.hm-ui .hm-bossbar i { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.2) 9px 10px), linear-gradient(180deg, #ea5566, #a8203a); }
+.hm-ui .hm-bossbar small { font: 700 11px/1.3 var(--hm-body); color: var(--pk2); }
+.hm-ui .hm-revive { border-radius: 8px 14px 8px 14px; background: linear-gradient(#fff3c4, #f2d679); color: var(--pk);
+  box-shadow: 0 0 0 2px var(--pk), 0 4px 0 2px var(--pk), 0 0 18px rgba(255,215,94,.5); }
+.hm-ui .hm-revive b { font: 700 15px/1.3 var(--hm-body); color: var(--pk); }
+.hm-ui .hm-revive-progress { background: rgba(42,34,56,.15); box-shadow: inset 0 0 0 1.5px var(--pk); }
+.hm-ui .hm-revive-progress i { background: linear-gradient(90deg, var(--pac), var(--pgold)); }
+
+/* ---------- 底部技能栏：纸条 + 元素宝石槽 + 大招圆章 ---------- */
+.hm-ui .hm-combo { border-radius: 20px 26px 18px 28px / 26px 18px 28px 20px; background: var(--p-paper); color: var(--pk);
+  box-shadow: 0 0 0 2.5px var(--pk), 0 5px 0 2.5px var(--pk); }
+.hm-ui .hm-combo.ready { background: var(--p-warm);
+  box-shadow: 0 0 0 2.5px var(--pk), 0 5px 0 2.5px var(--pk), 0 0 0 7px rgba(227,167,58,.4), 0 0 26px rgba(255,190,80,.45); }
+.hm-ui .hm-slot { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 45%, #fff) 0 16%, var(--c) 55%, color-mix(in srgb, var(--c) 62%, #000) 100%);
+  box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk); }
+.hm-ui .hm-slot b { font: 900 21px/1 var(--hm-body); color: #fff; -webkit-text-stroke: 5px var(--pk); paint-order: stroke fill; }
+.hm-ui .hm-slot i { background: var(--pp1); color: var(--pk); font: 400 13px/20px var(--hm-hand); box-shadow: 0 0 0 2px var(--pk); }
+.hm-ui .hm-slot.empty { background: rgba(42,34,56,.05); box-shadow: none; outline: 2px dashed rgba(42,34,56,.4); outline-offset: -2px; }
+.hm-ui .hm-slot.empty b { color: rgba(42,34,56,.35); -webkit-text-stroke: 0; }
+.hm-ui .hm-spell-now b { font: 400 22px/1.1 var(--hm-hand); color: var(--pk); letter-spacing: 1px; text-shadow: none; }
+.hm-ui .hm-combo.ready .hm-spell-now b { color: var(--pac); text-shadow: none; }
+.hm-ui .hm-spell-now small { font: 700 12px/1.3 var(--hm-body); color: var(--pk2); }
+.hm-ui .hm-spell-now em { color: var(--pk); background: var(--pp2); border-radius: 5px; box-shadow: 0 0 0 1.2px var(--pk); }
+.hm-ui .hm-ult { background: conic-gradient(var(--pgold) calc(var(--p, 0) * 1%), rgba(42,34,56,.16) 0); box-shadow: 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk); }
+.hm-ui .hm-ult i { background: radial-gradient(circle at 40% 35%, #fffaf0, var(--pp2)); box-shadow: 0 0 0 1.5px var(--pk); }
+.hm-ui .hm-ult b { font: 900 17px/1 var(--hm-body); color: var(--pk); -webkit-text-stroke: 0; }
+.hm-ui .hm-ult::after { font: 400 11px/14px var(--hm-hand); color: var(--pk); background: var(--pp2); box-shadow: 0 0 0 1.5px var(--pk); }
+.hm-ui .hm-ult.ready { animation: hmUltPulsePaper .9s ease-in-out infinite alternate; }
+.hm-ui .hm-ult.ready i { background: radial-gradient(circle at 40% 35%, #fff3b8, #f2b640); }
+.hm-ui .hm-ult.ready::after { background: var(--pgold); }
+@keyframes hmUltPulsePaper { from { box-shadow: 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk), 0 0 0 0 rgba(255,200,80,0); }
+  to { box-shadow: 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk), 0 0 14px 5px rgba(255,200,80,.85); } }
+
+/* ---------- 开局操作提示：纸便签，到时间慢慢淡出（按 H 随时叫回） ---------- */
+.hm-ui .hm-keys { border-radius: 6px 12px 8px 14px; background: var(--p-paper); color: var(--pk); font-family: var(--hm-body);
+  box-shadow: 0 0 0 2px var(--pk), 0 4px 0 2px var(--pk); transition: opacity .6s ease, visibility 0s linear .6s; }
+.hm-ui .hm-keys:not(.off) { transition: opacity .25s ease; }
+.hm-ui .hm-keys .hm-dim { color: var(--pk2); }
+.hm-ui .hm-keys kbd { background: #fffaf0; }
+.hm-ui .hm-keys kbd.el { background: var(--c); }
+
+/* ---------- 宽屏：波次横幅挂到顶部正中，Boss 条和开波横幅往下让 ---------- */
+@media (min-width: 821px) and (min-height: 461px) {
+  .hm-ui .hm-wave-status { position: absolute; top: -4px; left: calc(50vw - 14px); transform: translateX(-50%); width: max-content; min-width: 150px;
+    margin: 0; padding: 6px 26px 7px; }
+  .hm-ui .hm-wave-status b { font-size: 22px; }
+  .hm-ui .hm-wave-status small { font-size: 13px; }
+  .hm-ui .hm-bossbar { top: 72px; }
+  .hm-ui.hm-has-boss .hm-wave { top: 142px; }
+}
+/* ---------- 窄屏 / 矮屏：队伍栏缩小，开波横幅避开它 ---------- */
+@media (max-width: 820px), (max-height: 460px) {
+  .hm-ui .hm-vitals { width: 136px; }
+  .hm-ui .hm-hearts { gap: 5px; }
+  .hm-ui .hm-hearts [data-hero] { gap: 5px; padding: 2px 8px 2px 2px; }
+  .hm-ui .hm-medal { flex-basis: 30px; width: 30px; height: 30px; padding: 2.5px; }
+  .hm-ui .hm-medal b { font-size: 15px; -webkit-text-stroke-width: 2.5px; }
+  .hm-ui .hm-hearts .down .hm-medal::after { font-size: 18px; }
+  .hm-ui .hm-hero-tag { gap: 3px; }
+  .hm-ui .hm-hero-tag b { font-size: 13px; }
+  .hm-ui .hm-pips i { width: 11px; height: 10px; }
+  .hm-ui .hm-pips i::before { inset: 1.6px; }
+  .hm-ui .hm-wave-status b { font-size: 16px; }
+  .hm-ui .hm-spell-now b { font-size: 17px; }
+  .hm-ui .hm-spell-now small { font-size: 11px; }
+}
+@media (max-width: 820px) and (min-height: 461px) { .hm-ui .hm-wave { top: 234px; } }
+@media (max-width: 620px), (max-height: 460px) {
+  .hm-ui .hm-wave { padding: 8px 16px; }
+  .hm-ui .hm-wave b { font-size: 21px; letter-spacing: 1px; }
+  .hm-ui .hm-wave::before, .hm-ui .hm-wave::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-ui .hm-hearts [data-hero] { transform: none; } }
+`;

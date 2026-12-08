@@ -1,10 +1,12 @@
-// 老院长：每 3.5 秒施放 RR / QR / 慢转 QE / FF；12 秒召 2 只哥布林（最多 4 只）；手滑变巨羊 3 秒
+// 老院长：边走边打，和最近的英雄保持 4.5 米左右并绕着走；每 2.6 秒施放 RR / QR / 慢转 QE / FF；有人贴脸就跺脚震开；
+// 开场 3 秒后召第一波勤杂工，之后每 9 秒一次（哥布林 / 史莱姆，狂怒后换野猪）；半血狂怒，各项更快；手滑变巨羊 3 秒
 import * as THREE from 'three';
 import { ENEMIES, COMBAT, ELEMENTS } from '../config.js';
 import { createBody, octagonExtent, APOTHEM } from '../physics.js';
 import { WizardVisual } from './wizard.js';
 import { sheepDrive } from './sheep.js';
-import { spellCtx as ctx, castSpell } from '../spells.js';
+import { spellCtx as ctx, castSpell, hit } from '../spells.js';
+import { edgeSafe } from './enemy.js';
 import { groundTarget } from '../spells/aim.js';
 import { warningRing } from '../spells/models.js';
 
@@ -17,6 +19,7 @@ const SPELLS = [
   { el: [ELEMENTS.water, ELEMENTS.water], name: '零摩擦滑冰场', radius: 3.8, range: 10 },
 ];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const W = new THREE.Vector3(), PUSH = new THREE.Vector3();
 
 export class Headmaster {
   constructor(env, x = 0, z = -5) {
@@ -39,7 +42,12 @@ export class Headmaster {
     this.cooldowns = {};
     this.telegraph = THREE.MathUtils.clamp(this.cfg.telegraph, 0.1, this.cfg.castEvery);
     this.castT = this.cfg.castEvery - this.telegraph;
-    this.summonT = this.cfg.summonEvery;
+    this.summonT = this.cfg.firstSummon ?? this.cfg.summonEvery;
+    this.stomp = null;
+    this.stompCd = 1.5;
+    this.enraged = false;
+    this.strafe = 1;
+    this.strafeT = 0;
     this.wind = null;
     this.channelT = 0;
     this.t = this.burnT = 0;
@@ -49,6 +57,9 @@ export class Headmaster {
     this.warningLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: '#ff6352', transparent: true, opacity: 0.8, depthWrite: false }));
     this.warning.visible = this.warningLine.visible = false;
     env.scene.add(this.warning, this.warningLine);
+    this.stompRing = warningRing(1);
+    this.stompRing.visible = false;
+    env.scene.add(this.stompRing);
     ctx.events.emit('bossSpawn', { boss: this });
   }
 
@@ -97,24 +108,35 @@ export class Headmaster {
     } else this.burnT = 0;
     if (this.pendingDeath) { this.die(this.lastBy); return; }
     this.syncSheep();
+    if (!this.enraged && this.hp <= this.maxHp * (this.cfg.enrageAt ?? 0)) this.enrage();
     if (s.shock > 0 || s.squashed > 0 || s.sheep > 0 || b.stun > 0) {
-      this.cancelWind(); this.channelT = 0;
+      this.cancelWind(); this.cancelStomp(); this.channelT = 0;
       this.castT = Math.max(this.castT, this.telegraph);
       if (s.sheep > 0 && s.shock <= 0 && s.squashed <= 0 && b.stun <= 0) sheepDrive(b, dt, 3.2);
       return;
     }
-    if (this.channelT > 0) { this.channelT = Math.max(0, this.channelT - dt); this.aim(heroes, dt * 0.55); }
     this.summonT -= dt;
-    if (this.summonT <= 0) { this.summon(); this.summonT += this.cfg.summonEvery; }
-    // 蓄力也计入 3.5 秒周期，不能在每次预警后再额外等待 3.5 秒。
+    if (this.summonT <= 0) { this.summon(); this.summonT += this.cfg.summonEvery * this.mul('summon'); }
+    this.stompCd -= dt;
+    // 跺脚蓄力中：站定，到点后震开身边的人
+    if (this.stomp) {
+      this.stomp.t -= dt;
+      if (this.stomp.t <= 1e-6) this.doStomp(heroes);
+      return;
+    }
+    if (this.channelT > 0) { this.channelT = Math.max(0, this.channelT - dt); this.aim(heroes, dt * 0.55); }
+    // 蓄力也计入施法周期，不能在每次预警后再额外等待一整轮。
     this.castT -= dt;
     if (this.wind) {
       this.wind.t -= dt;
       if (this.wind.t <= 1e-6) this.cast(this.wind.spell);
       return;
     }
+    const near = this.nearest(heroes);
+    if (near && near.d < this.cfg.stompRadius * 0.85 && this.stompCd <= 0 && this.channelT <= 0) { this.startStomp(); return; }
+    if (this.channelT <= 0) this.walk(near, dt, heroes);
     if (this.castT > 1e-6 || !this.aim(heroes)) return;
-    this.castT += this.cfg.castEvery;
+    this.castT += this.cfg.castEvery * this.mul('cast');
     if (Math.random() < this.cfg.backfire) {
       s.sheep = Math.max(s.sheep, this.cfg.sheepTime);
       this.syncSheep();
@@ -132,13 +154,89 @@ export class Headmaster {
     const cap = THREE.MathUtils.clamp(Math.floor(COMBAT.maxMinions), 0, 8);
     const alive = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss').length;
     const n = Math.min(this.cfg.summonCount, Math.max(0, cap - alive));
+    const kinds = this.enraged ? ['goblin', 'boar', 'slime'] : ['goblin', 'goblin', 'slime'];
+    const face = Math.atan2(this.aimDir.x, this.aimDir.z), limit = APOTHEM - 1.2;
     for (let i = 0; i < n; i++) {
-      let x = this.body.pos.x + (i ? 1.4 : -1.4), z = this.body.pos.z - 1.2;
-      const extent = octagonExtent(x, z), limit = APOTHEM - 1.2;
+      // 在身前排成一个扇面，朝着英雄冲过去
+      const a = face + (i - (n - 1) / 2) * 1.0;
+      let x = this.body.pos.x + Math.sin(a) * 2.2, z = this.body.pos.z + Math.cos(a) * 2.2;
+      const extent = octagonExtent(x, z);
       if (extent > limit) { x *= limit / extent; z *= limit / extent; }
-      this.env.spawnEnemy('goblin', x, z);
+      this.env.spawnEnemy(kinds[i % kinds.length], x, z);
+      this.env.particles.emit('burst', V().set(x, 0.6, z), { color: '#a55bff', count: 18, size: 0.14 });
     }
-    if (n > 0) this.bubble('院长召唤了勤杂工！');
+    if (n > 0) {
+      this.bubble(this.enraged ? '全院勤杂工，给我上！' : '院长召唤了勤杂工！');
+      ctx.sfx('portal', this.body.pos);
+      this.visual.kick('nova');
+    }
+  }
+
+  // 狂怒后的倍率：cast / summon / stomp 乘在间隔上（< 1 更勤），speed 乘在移速上
+  mul(key) { return this.enraged ? (this.cfg.enrage?.[key] ?? 1) : 1; }
+
+  nearest(heroes) {
+    let h = null, d = Infinity;
+    for (const x of heroes) {
+      if (x?.state !== 'alive' || x.body.fallen || x.body.offIsland) continue;
+      const dd = Math.hypot(x.body.pos.x - this.body.pos.x, x.body.pos.z - this.body.pos.z);
+      if (dd < d) { h = x; d = dd; }
+    }
+    return h ? { h, d } : null;
+  }
+
+  // 走位：远了靠近、近了后撤，中间绕着目标横移（每 2～4 秒换个方向）；不走下悬崖
+  walk(near, dt, heroes) {
+    if (!near) return;
+    const b = this.body, c = this.cfg, d = near.d || 1;
+    const ux = (near.h.body.pos.x - b.pos.x) / d, uz = (near.h.body.pos.z - b.pos.z) / d;
+    const radial = d > c.keep + 1 ? 1 : d < c.keep - 1.2 ? -0.8 : 0;
+    if (this.t > this.strafeT) { this.strafeT = this.t + 2 + Math.random() * 2; this.strafe = Math.random() < 0.5 ? -1 : 1; }
+    W.set(ux * radial - uz * this.strafe * 0.6, 0, uz * radial + ux * this.strafe * 0.6);
+    if (W.lengthSq() < 1e-4) return;
+    W.normalize();
+    edgeSafe(b.pos, W, 1.6);
+    const sp = c.speed * this.mul('speed');
+    b.drive.set(W.x * sp, 0, W.z * sp);
+    this.aim(heroes, dt * 3);
+  }
+
+  startStomp() {
+    this.stomp = { t: this.cfg.stompWindup };
+    ctx.say(this.body, '跺脚！', '#ff6352');
+    this.visual.kick('recoil');
+  }
+
+  cancelStomp() {
+    this.stomp = null;
+    if (this.stompRing) this.stompRing.visible = false;
+  }
+
+  doStomp(heroes) {
+    this.cancelStomp();
+    this.stompCd = this.cfg.stompCd * this.mul('stomp');
+    const b = this.body, R = this.cfg.stompRadius;
+    for (const h of heroes) {
+      if (h?.state !== 'alive' || h.body.fallen) continue;
+      const dx = h.body.pos.x - b.pos.x, dz = h.body.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+      if (d > R + h.body.radius || Math.abs(h.body.pos.y - b.pos.y) > 1.5) continue;
+      const k = 1 / (d || 1);
+      hit(h.body, { by: b, dmg: 1, heavy: true, impulse: PUSH.set(dx * k * 11, 6, dz * k * 11), stun: 0.6, spell: 'boss-stomp' });
+    }
+    this.env.particles.emit('dust', b.pos);
+    this.env.particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.2, b.pos.z), { color: '#c9a36a', count: 30, size: 0.16 });
+    this.visual.kick('land', 6);
+    ctx.shake(0.5);
+    ctx.sfx('bonk', b.pos);
+  }
+
+  enrage() {
+    this.enraged = true;
+    this.bubble('老夫要动真格了！');
+    this.visual.kick('nova');
+    ctx.shake(0.4);
+    this.env.particles.emit('burst', V().set(this.body.pos.x, this.body.pos.y + 1.2, this.body.pos.z), { color: '#ff5a4a', count: 40, size: 0.18 });
+    this.summonT = Math.min(this.summonT, 0.8); // 一进狂怒马上再召一波
   }
 
   aim(heroes, turn = Infinity) {
@@ -175,11 +273,11 @@ export class Headmaster {
     this.cancelWind(); this.body.drive.set(0, 0, 0);
     this.env.physics.remove(this.body);
     this.visualRoot.removeFromParent(); this.visual.aim.group.removeFromParent();
-    this.warning.removeFromParent(); this.warningLine.removeFromParent();
+    this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();
     if (this.disposed) return;
     this.disposed = true;
     const mats = new Set();
-    this.warning.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });
+    for (const g of [this.warning, this.stompRing]) g.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });
     for (const m of mats) m.dispose();
     this.warningLine.geometry.dispose(); this.warningLine.material.dispose();
   }
@@ -197,6 +295,13 @@ export class Headmaster {
     if (this.dead) return;
     this.env.physics.interpolate(this.body, this.renderPos);
     this.visual.update(dt, time, { pos: this.renderPos, vel: this.body.vel, grounded: this.body.grounded, aimPoint: this.aimPoint, aimY: 0, statuses: this.body.statuses, falling: false, inWater: this.body.inWater, downed: false });
+    this.stompRing.visible = !!this.stomp;
+    if (this.stomp) {
+      const g = this.env.physics.groundAt(this.renderPos.x, this.renderPos.z);
+      this.stompRing.position.set(this.renderPos.x, Number.isFinite(g) ? g + 0.06 : 0.06, this.renderPos.z);
+      this.stompRing.scale.setScalar(this.cfg.stompRadius);
+      this.stompRing.userData.mat.opacity = 0.6 + Math.sin(this.t * 28) * 0.3;
+    }
     const spell = this.wind?.spell;
     this.warning.visible = !!spell?.radius;
     this.warningLine.visible = !!spell && !spell.radius;

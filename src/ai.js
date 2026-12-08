@@ -234,6 +234,7 @@ export class Teammate extends Hero {
     const d = flat(target.body.pos, this.body.pos);
     if (d > (this.role.range ?? 11)) { this.cool = 0.25; return; }
     (BRAINS[this.role.id] ?? BRAINS.ahdai).call(this, target, d);
+    this.cool *= this.perks?.cdMul ?? 1; // 冷却缩减（阿圆）同样缩短 AI 的出手间隔
   }
 
   cast(elements, mode, target) {

@@ -30,5 +30,5 @@ export function rescueStatus(player, allies = []) {
     return { label: !by || by === player ? `正在拉起${name}` : `${short(by)}正在拉起${name}`, progress };
   }
   if (!player.canAct?.()) return { label: '暂时无法救援', progress };
-  return { label: `靠近${name}即可拉起`, progress };
+  return { label: `走到${name}身边就能拉起`, progress };
 }

@@ -59,6 +59,22 @@ export function runPreviewRegression(h = window.__huna) {
     key('Escape');
     assert(!h.ui.book.open && book.hidden, 'Escape did not close book');
   });
+  check('Zoomed menu role card shows real stats and stays on screen', () => {
+    const card = document.querySelector('.hm-role-card');
+    h.ui.roleCard('ayan', 200, 200);
+    assert(card.classList.contains('show'), 'Role card did not show');
+    assert(card.textContent.includes('火系伤害 +2') && card.textContent.includes('烈焰环'), 'Role card is missing perk / ultimate');
+    assert(card.querySelectorAll('.hm-rc-hp i').length === 6 && card.querySelectorAll('.hm-rc-hp i.on').length === 4, 'Role card hp bar should light 4 of 6');
+    const inside = (r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+    assert(inside(card.getBoundingClientRect()), 'Role card overflows the viewport');
+    h.ui.roleCard('ahdai', 200, 200);
+    assert(card.textContent.includes('救人速度 +25%'), 'Role card is missing ahdai revive perk');
+    h.ui.roleCard('ayuan', innerWidth - 4, innerHeight - 4);
+    assert(card.textContent.includes('冷却 −20%'), 'Role card did not switch roles');
+    assert(inside(card.getBoundingClientRect()), 'Role card overflows near the corner');
+    h.ui.menuZoom(0);
+    assert(!card.classList.contains('show'), 'Role card stayed after zooming out');
+  });
   document.querySelector('[data-act="start"]').click();
   check('Starting a match activates gameplay only', () => {
     assert(h.state === 'PLAYING' && h.input.enabled, 'Match did not start');
@@ -136,6 +152,23 @@ export function runPreviewRegression(h = window.__huna) {
     assert(atCast.direction.distanceTo(direction) < 1e-6, 'Spell direction missed the new click');
     assert(atCast.elevation === (ground === -Infinity ? 0 : Math.max(ground, ISLAND.waterY)), 'Cast entered with stale target elevation');
     assert(h.input.slots.list.length === 0, 'Recipe was not consumed');
+  });
+  check('Escape pauses the match, resumes, and can return to the menu', () => {
+    h.startMatch(); h.tick(1 / 60);
+    canvas.focus();
+    key('Escape');
+    const pause = document.querySelector('.hm-pause');
+    assert(pause && !pause.hidden && h.ui.paused && !h.input.enabled, 'Escape did not pause');
+    assert(pause.contains(document.activeElement), 'Focus is outside the pause dialog');
+    const before = frozen(); h.tick(1);
+    assert(frozen() === before, 'Simulation advanced while paused');
+    key('Escape');
+    assert(pause.hidden && h.input.enabled && h.state === 'PLAYING', 'Escape did not resume');
+    assert(document.activeElement === canvas, 'Canvas focus was not restored');
+    key('Escape');
+    pause.querySelector('[data-pause="exit"]').click();
+    assert(h.state === 'MENU' && pause.hidden && !h.input.enabled, 'Exit did not return to the menu');
+    assert(!document.querySelector('.hm-menu').inert, 'Menu stayed inert after exit');
   });
   h.resetSandbox();
   check('Reset returns to a clean inactive menu', () => {

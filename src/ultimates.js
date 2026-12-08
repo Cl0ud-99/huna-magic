@@ -108,7 +108,7 @@ export function tryUlt(h) {
   const u = ULTS[h.role?.id];
   if (!u) return false;
   const player = h.body.type === 'player';
-  if (!ultReady(h)) { if (player) ctx.say(h.body, `大招能量 ${Math.floor(h.energy ?? 0)} / ${ULT.max}`, '#cccccc'); return false; }
+  if (!ultReady(h)) { if (player) ctx.say(h.body, `大招还没攒满 ${Math.floor(h.energy ?? 0)} / ${ULT.max}`, '#cccccc'); return false; }
   if (u.ready && !u.ready(h)) { if (player) ctx.say(h.body, u.noTarget ?? '没有目标', '#cccccc'); return false; }
   h.energy = 0;
   h.ultLock = ULT.lockout;

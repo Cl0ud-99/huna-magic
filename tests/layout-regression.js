@@ -11,13 +11,19 @@ export function runLayoutRegression(h = window.__huna) {
   };
   const inside = r => r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
   const overlaps = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-  const panels = ['.hm-vitals', '.hm-title', '.hm-debug', '.hm-bossbar', '.hm-wave', '.hm-combo', '.hm-keys'];
+  const panels = ['.hm-vitals', '.hm-wave-status', '.hm-title', '.hm-debug', '.hm-bossbar', '.hm-wave', '.hm-combo', '.hm-keys'];
+  // 波次横幅在窄屏时排在队伍栏里面（父子关系且落在父框内）就不算重叠；宽屏挂到顶部正中时照常检查
+  const within = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+  const nested = (a, b) => {
+    const x = document.querySelector(a), y = document.querySelector(b);
+    return (x.contains(y) && within(rect(b), rect(a))) || (y.contains(x) && within(rect(a), rect(b)));
+  };
   function inspect(mode) {
     for (const selector of panels.filter(shown)) check(`${mode} ${selector} fits`, inside(rect(selector)), [...Object.values(rect(selector).toJSON())]);
     for (let i = 0; i < panels.length; i++) {
       for (let j = i + 1; j < panels.length; j++) {
         const a = panels[i], b = panels[j];
-        if (shown(a) && shown(b)) check(`${mode} ${a} / ${b} no overlap`, !overlaps(rect(a), rect(b)), { a: rect(a).toJSON(), b: rect(b).toJSON() });
+        if (shown(a) && shown(b) && !nested(a, b)) check(`${mode} ${a} / ${b} no overlap`, !overlaps(rect(a), rect(b)), { a: rect(a).toJSON(), b: rect(b).toJSON() });
       }
     }
   }

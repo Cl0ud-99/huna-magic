@@ -1,9 +1,16 @@
 import { text, attr, flag, visible, width } from './hudDom.js';
 import { rescueStatus } from './rescueStatus.js';
 import { ROLES, ROLE_ORDER } from '../roles.js';
+import { ULT } from '../config.js';
 
-// 四人血条：玩家操控的那位排第一并高亮（.me），其余按角色表顺序
-const heartRow = (id) => `<div data-hero="${id}" role="meter" aria-label="${ROLES[id].shortName}生命值" aria-valuemin="0">${ROLES[id].shortName} <span aria-hidden="true"></span></div>`;
+// 四人队伍栏：圆章（外圈是大招能量环）+ 名字 + 一排心形血格。玩家操控的那位排第一并高亮（.me），其余按角色表顺序
+const mark = (r) => (r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0]);
+const heartRow = (id) => {
+  const r = ROLES[id];
+  return `<div data-hero="${id}" role="meter" aria-label="${r.shortName}生命值" aria-valuemin="0" style="--c:${r.color}">`
+    + `<i class="hm-medal" aria-hidden="true"><b>${mark(r)}</b></i>`
+    + `<div class="hm-hero-tag" aria-hidden="true"><b>${r.shortName}</b><em class="hm-pips"></em></div></div>`;
+};
 
 export const COMBAT_HUD = `
   <div class="hm-vitals">
@@ -23,7 +30,13 @@ function health(row, hero) {
   if (!hero) return;
   const max = Math.max(0, hero.maxHp), hp = Math.min(max, Math.max(0, hero.hp));
   const filled = Math.ceil(hp);
-  text(row.querySelector('span'), '♥'.repeat(filled) + '♡'.repeat(Math.max(0, Math.ceil(max) - filled)));
+  const total = Math.ceil(max), pips = row.querySelector('.hm-pips'), key = `${filled}/${total}`;
+  if (pips.dataset.k !== key) {
+    pips.dataset.k = key;
+    pips.innerHTML = '<i class="on"></i>'.repeat(filled) + '<i></i>'.repeat(Math.max(0, total - filled));
+  }
+  const e = String(Math.round(Math.min(1, Math.max(0, (hero.energy ?? 0) / ULT.max)) * 100));
+  if (row.style.getPropertyValue('--e') !== e) row.style.setProperty('--e', e);
   flag(row, 'down', hero.downed);
   attr(row, 'aria-valuemax', max);
   attr(row, 'aria-valuenow', hp);
@@ -36,6 +49,7 @@ export function createCombatHUD(hud, root) {
   const badge = find('.hm-wave-status'), badgeTitle = badge.querySelector('b'), badgeSub = badge.querySelector('small');
   const boss = find('.hm-bossbar'), bossMeter = boss.querySelector('[role="meter"]');
   const bossFill = boss.querySelector('i'), bossValue = boss.querySelector('small');
+  const bossName = boss.querySelector('b');
   const revive = find('.hm-revive'), reviveText = revive.querySelector('b');
   const progress = revive.querySelector('[role="progressbar"]'), progressFill = progress.querySelector('i');
   const hearts = find('.hm-hearts');
@@ -93,11 +107,13 @@ export function createCombatHUD(hud, root) {
     text(badgeTitle, `第 ${d.wave ?? 1} 波`);
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
-      : `剩余 ${Math.max(0, Math.trunc(d.enemyCount ?? 0))} 名敌人`);
+      : `还剩 ${Math.max(0, Math.trunc(d.enemyCount ?? 0))} 只怪`);
     const hasBoss = !!d.boss;
     show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);
     if (hasBoss) {
       const max = Math.max(0, d.boss.maxHp), hp = Math.min(max, Math.max(0, d.boss.hp));
+      const name = d.boss.name ?? '老院长'; // 精英怪也用这条大血条
+      text(bossName, name); attr(bossMeter, 'aria-label', `${name}生命值`);
       width(bossFill, max > 0 ? Math.round(hp / max * 10000) / 100 : 0);
       text(bossValue, `${hp} / ${max}`);
       attr(bossMeter, 'aria-valuemax', max); attr(bossMeter, 'aria-valuenow', hp);

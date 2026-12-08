@@ -56,6 +56,7 @@ export class Hero {
   applyRole(role, { aimRing = true } = {}) {
     this.role = role;
     Object.assign(this, { name: role.name, shortName: role.shortName, voice: role.voice, statsId: role.statsId, perks: role.perks ?? {} });
+    this.hp = this.maxHp = role.hp ?? COMBAT.heroHp; // 每个角色生命上限不同（roles.js 的 hp）
     if (role.spawn) this.spawn = role.spawn;
     if (this.visualKey !== role.id) this.setVisual(role.id, { ...role.visual, aimRing });
   }
@@ -151,12 +152,12 @@ export class Hero {
     return this.downed && !!by?.canAct?.() && this.body.pos.distanceTo(by.body.pos) <= COMBAT.reviveRadius;
   }
 
-  // 能行动的队友站在 2.6 米内即自动拉人：每帧推进，满 1.4 秒复活；走开或被控当帧中断
+  // 能行动的队友站在 2.6 米内即自动拉人：每帧推进，满 1.4 秒复活（救人者有 reviveMul 特长时按倍率加速）；走开或被控当帧中断
   reviveTick(by, dt) {
     if (!this.canRevive(by)) return false;
     this.reviveHeld = true;
     this.reviveBy = by;
-    this.reviveProgress = Math.min(1, this.reviveProgress + dt / COMBAT.reviveTime);
+    this.reviveProgress = Math.min(1, this.reviveProgress + (dt * (by.perks?.reviveMul ?? 1)) / COMBAT.reviveTime);
     ctx.sfx('harp', this.body.pos, { progress: this.reviveProgress });
     if (this.reviveProgress >= 1) this.revive(by);
     return true;
@@ -165,7 +166,7 @@ export class Hero {
   revive(by) {
     const b = this.body;
     this.state = 'alive';
-    this.hp = COMBAT.reviveHp;
+    this.hp = Math.min(this.maxHp, COMBAT.reviveHp);
     this.invuln = 1.5;
     this.reviveProgress = 0;
     for (const k of ['burn', 'shock', 'squashed', 'sheep']) b.statuses[k] = 0;
@@ -177,7 +178,7 @@ export class Hero {
     this.particles.emit('ring', b.pos, { color: '#ffd24a' });
     this.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 0.8, b.pos.z), { color: '#ffe27a', count: 30, size: 0.14 });
     this.visual.kick('nova');
-    ctx.say(b, '满血复活！（3 颗心）', '#ffd24a');
+    ctx.say(b, `复活！（${this.hp} 颗心）`, '#ffd24a');
     ctx.sfx('ding', b.pos);
     ctx.events.emit('revive', { hero: this, by });
   }

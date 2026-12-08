@@ -3,6 +3,9 @@
 import { ELEMENT_LIST, SPELL_BOOK, ULT } from './config.js';
 import { CSS } from './ui/style.js';
 import { ULT_CSS } from './ui/ultStyle.js';
+import { HUD_CSS } from './ui/hudStyle.js';
+import { MENU_PAPER_CSS } from './ui/menuPaperStyle.js';
+import { createPausePanel } from './ui/pausePanel.js';
 import { KEYBIND_CSS, createKeybindPanel } from './ui/keybindPanel.js';
 import { applyLabels, onBindsChange, label } from './keybinds.js';
 import { ultReady } from './ultimates.js';
@@ -37,7 +40,7 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModalChange }) {
+export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
   style.textContent = CSS + ULT_CSS + KEYBIND_CSS;
   document.head.appendChild(style);
@@ -55,10 +58,11 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
       <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
-      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 靠近倒地队友自动拉起</span></div>
+      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 站到倒地队友身边就能拉起</span></div>
     </div>
     <div class="hm-combo" aria-label="已装填元素"></div>
     <div class="hm-debug">
+      <button type="button" data-act="pause" title="暂停（Esc）" aria-label="暂停（Esc）">⏸ 暂停</button>
       <button type="button" data-act="reset">重置沙盘 <kbd class="w">⌫</kbd></button>
       <button type="button" data-act="squash">测试压扁 <kbd>T</kbd></button>
     </div>`;
@@ -70,11 +74,14 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   };
   bind('reset', onReset);
   bind('squash', onSquash);
+  bind('pause', () => pause.open());
 
   const floaters = createFloaters(root);
   const bars = createWorldBars(root);
   const edges = createEdgeArrows(root);
   const book = createSpellbook(root, { onChange: (open) => onModalChange?.(open) });
+  // Esc 暂停窗：和图鉴一样是模态，打开期间 main 不推进模拟
+  const pause = createPausePanel(root, { onChange: (open) => onModalChange?.(open), onExit: () => onExit?.() });
   const screens = createScreens(root, {
     onStart: () => { warp(); onStart?.(); },
     onRestart: () => { warp(); onRestart?.(); },
@@ -91,6 +98,10 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   kbBtn.textContent = '⌨ 改键'; kbBtn.title = '自定义按键'; kbBtn.setAttribute('aria-haspopup', 'dialog');
   kbBtn.addEventListener('click', () => keybinds.open());
   screens.menu.querySelector('.hm-menu-options')?.prepend(kbBtn);
+  // 战斗 HUD 的羊皮纸皮肤：放在所有样式（含 screens 注入的主题）之后
+  const hudStyle = document.createElement('style');
+  hudStyle.textContent = HUD_CSS + MENU_PAPER_CSS;
+  document.head.appendChild(hudStyle);
   // 开始考核：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
   function warp() { replay(root.querySelector('.hm-warp'), 'go'); }
 
@@ -129,6 +140,7 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     flag(root, 'hm-dev', dev);
     const hide = currentState === 'MENU' || !dev;
     for (const act of ['reset', 'squash']) root.querySelector(`[data-act="${act}"]`).style.display = hide ? 'none' : '';
+    root.querySelector('[data-act="pause"]').style.display = playing(currentState) ? '' : 'none';
   }
 
   window.addEventListener('keydown', (e) => {
@@ -138,6 +150,13 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     if (focus !== document.body && focus?.tagName !== 'CANVAS') return;
     e.preventDefault();
     if (!e.repeat) book.set(true);
+  });
+  // 战斗中按 Esc：暂停并询问是否回主菜单（图鉴 / 暂停窗打开时 Esc 由它们自己处理）
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.defaultPrevented || e.repeat || book.open || pause.isOpen) return;
+    if (!playing(currentState)) return;
+    e.preventDefault();
+    pause.open();
   });
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.repeat || book.open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -151,6 +170,7 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     const was = currentState;
     currentState = s;
     book.set(false);
+    pause.close(false);
     screens.state(s);
     const inGame = playing(s);
     flag(root, 'hm-in-game', inGame);
@@ -187,6 +207,9 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     bubble: floaters.bubble,
     setSlots,
     book,
+    pause,
+    get paused() { return pause.isOpen; },
+    get modalOpen() { return book.open || pause.isOpen; },
     onDamage,
     update(dt, camera) {
       floaters.update(dt, camera);
@@ -224,6 +247,7 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     menuLayout: screens.menuLayout,
     placePlates: screens.placePlates,
     menuZoom: screens.menuZoom,
+    roleCard: screens.roleCard,
     get role() { return screens.role; },
   };
 }

@@ -28,7 +28,7 @@ export function runRescueRegression(h = window.__huna) {
   h.sister.control = function (dt, t) { baseControl.call(this, dt, t); };
   check('Far downed apprentice asks the player to approach', () => {
     h.player.placeAt(-4, 0, 4); ai.goDown(); h.tick(1 / 60);
-    assert(label() === '靠近阿呆即可拉起' && ai.reviveProgress === 0, label());
+    assert(label() === '走到阿呆身边就能拉起' && ai.reviveProgress === 0, label());
   });
   check('Standing near a downed apprentice rescues automatically, no key needed', () => {
     h.player.placeAt(4, 0, 4); h.tick(0.4);
@@ -39,7 +39,7 @@ export function runRescueRegression(h = window.__huna) {
   });
   check('Walking away interrupts progress on the next tick', () => {
     h.player.placeAt(-4, 0, 4); h.tick(1 / 60);
-    assert(ai.reviveProgress === 0 && label() === '靠近阿呆即可拉起', label());
+    assert(ai.reviveProgress === 0 && label() === '走到阿呆身边就能拉起', label());
   });
   check('Controlled helper cannot rescue', () => {
     h.player.placeAt(4, 0, 4); h.player.body.statuses.shock = 0.8; h.tick(0.1);
@@ -55,6 +55,24 @@ export function runRescueRegression(h = window.__huna) {
     ai.placeAt(5.5, 0, 4); ai.goDown(); h.tick(1.45);
     assert(!ai.downed && ai.hp === 3, `state ${ai.state}, HP ${ai.hp}`);
     assert(document.querySelector('[data-hero="ahdai"]').getAttribute('aria-valuenow') === '3', 'Health meter not refreshed');
+  });
+  check('A rescuer with reviveMul 1.25 finishes in 1.12 seconds instead of 1.4', () => {
+    // 直接逐帧调 reviveTick，不跑 h.tick：避免其他 AI 队友走过来一起拉、干扰计时
+    const saved = h.player.perks;
+    const frames = (perks, n) => {
+      h.player.perks = perks;
+      h.player.placeAt(4, 0, 4); ai.placeAt(5.5, 0, 4); ai.goDown(); ai.reviveProgress = 0;
+      for (let i = 0; i < n && ai.downed; i++) ai.reviveTick(h.player, 1 / 60);
+      return { downed: ai.downed, p: ai.reviveProgress };
+    };
+    try {
+      const base = frames(saved, 72); // 默认 1.4 秒：1.2 秒时还没拉起
+      assert(base.downed && base.p > 0.8, `baseline: downed ${base.downed}, progress ${base.p}`);
+      const fast1 = frames({ ...saved, reviveMul: 1.25 }, 60); // 1.0 秒：快拉完但还没起
+      assert(fast1.downed && fast1.p > 0.85, `reviveMul at 1.0 s: downed ${fast1.downed}, progress ${fast1.p}`);
+      const fast2 = frames({ ...saved, reviveMul: 1.25 }, 72); // 1.2 秒：已经拉起
+      assert(!fast2.downed, `reviveMul still downed after 1.2 s, progress ${fast2.p}`);
+    } finally { h.player.perks = saved; }
   });
   check('Off-screen downed teammate gets an edge arrow inside the viewport; it clears after the rescue', () => {
     const V3 = h.camera.position.constructor;

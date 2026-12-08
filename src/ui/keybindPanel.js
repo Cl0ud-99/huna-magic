@@ -41,7 +41,7 @@ export function createKeybindPanel(root) {
   el.setAttribute('aria-labelledby', 'hm-kb-title');
   el.innerHTML = `<div class="hm-kb-card">
     <h2 id="hm-kb-title">改键</h2>
-    <p class="hm-kb-tip">点一个按键，再按下新键（Esc 取消）。和别的操作冲突时两者互换；方向键始终可以移动。</p>
+    <p class="hm-kb-tip">点一下想改的键，再按新键（Esc 取消）。撞键了就两边互换；方向键永远能走路。</p>
     <div class="hm-kb-list">${ACTIONS.map(([id, name]) => `<div class="hm-kb-row"><span>${name}</span><button type="button" data-kb="${id}"></button></div>`).join('')}</div>
     <p class="hm-kb-msg" role="status" aria-live="polite"></p>
     <div class="hm-kb-foot"><button type="button" data-kb-act="reset">恢复默认</button><button type="button" class="primary" data-kb-act="done">完成</button></div>
@@ -75,7 +75,7 @@ export function createKeybindPanel(root) {
     const id = capturing;
     if (e.code === 'Escape') { capturing = null; say('已取消'); render(); btnOf(id)?.focus(); return; }
     const r = setBinding(id, e.code);
-    if (!r.ok) { say(`「${keyLabel(e.code)}」是系统按键，不能占用，换一个吧`); return; }
+    if (!r.ok) { say(`「${keyLabel(e.code)}」是系统按键，占不了，换一个吧`); return; }
     capturing = null;
     const now = getBinds();
     say(r.swapped

@@ -1,7 +1,7 @@
 // Controlled wave removals exercise the real match state machine, not a natural combat playthrough.
 // Run in the Vite page and reload afterwards to restore requestAnimationFrame.
 import { assertMuteControl } from './browser-helpers.js';
-import { WAVES } from '/src/config.js';
+import { WAVES, ENEMIES } from '/src/config.js';
 
 const waveSize = (i) => WAVES[i].list.reduce((n, [, c]) => n + c, 0); // 跟着配置走，调平衡不用改测试
 
@@ -73,12 +73,44 @@ export function runMatchRegression(h = window.__huna) {
       assertHeldMovement();
     } finally { moveKey(false); }
   });
-  check('Third wave shows the actual boss meter', () => {
+  check('Third wave brings an elite on the top meter', () => {
     clearWave(); h.tick(3.1);
-    assert(h.state === 'PLAYING' && h.battle.wave === 3 && h.battle.boss, 'Boss wave did not start');
+    assert(h.state === 'PLAYING' && h.battle.wave === 3, `state ${h.state}, wave ${h.battle.wave}`);
+    const elite = h.battle.enemies.find((e) => e.elite);
+    assert(elite && h.battle.champion === elite, 'Elite missing on wave 3');
+    h.tick(1 / 60);
+    const bar = document.querySelector('.hm-bossbar');
+    assert(!bar.hidden && bar.querySelector('b').textContent === elite.name, `Elite meter missing (${bar.querySelector('b').textContent})`);
+  });
+  check('Fifth wave enemies are tougher', () => {
+    clearWave(); h.tick(3.1); clearWave(); h.tick(3.1);
+    assert(h.state === 'PLAYING' && h.battle.wave === 5, `state ${h.state}, wave ${h.battle.wave}`);
+    const soft = h.battle.enemies.filter((e) => e.maxHp !== ENEMIES[e.kind].hp + WAVES[4].hpUp);
+    assert(h.battle.enemies.length > 0 && soft.length === 0, `${soft.length} enemies without the hp bonus`);
+  });
+  check('Final wave shows the actual boss meter', () => {
+    clearWave(); h.tick(3.1);
+    assert(h.state === 'PLAYING' && h.battle.wave === WAVES.length && h.battle.boss, 'Boss wave did not start');
     const meter = document.querySelector('.hm-bossbar [role="meter"]');
     const max = String(h.battle.boss.maxHp);
     assert(!document.querySelector('.hm-bossbar').hidden && meter.getAttribute('aria-valuenow') === max, `Boss meter missing (now ${meter.getAttribute('aria-valuenow')}, expected ${max})`);
+  });
+  check('Boss walks, summons, stomps neighbours and enrages', () => {
+    const boss = h.battle.boss;
+    const start = boss.body.pos.clone();
+    h.tick(0.8);
+    assert(boss.body.pos.distanceTo(start) > 0.3, `Boss did not move (${boss.body.pos.distanceTo(start).toFixed(2)} m)`);
+    const before = h.battle.enemies.length;
+    boss.summonT = 0; h.tick(1 / 60);
+    assert(h.battle.enemies.length > before, 'Boss did not summon minions');
+    boss.cancelWind(); boss.channelT = 0; boss.castT = 99; boss.stompCd = 0;
+    h.player.placeAt(boss.body.pos.x + 1.25, 0, boss.body.pos.z);
+    h.tick(1 / 60);
+    assert(boss.stomp, 'Boss did not start a stomp next to a hero');
+    h.tick(0.7);
+    assert(!boss.stomp && boss.stompCd > 0, 'Stomp did not resolve');
+    boss.hp = Math.floor(boss.maxHp * 0.5); h.tick(1 / 60);
+    assert(boss.enraged, 'Boss did not enrage at half health');
   });
   check('Victory dispatches once and renders the fallback award branch', () => {
     const showAwards = h.ui.showAwards, play = h.audio.play;

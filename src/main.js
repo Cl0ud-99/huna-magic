@@ -73,8 +73,9 @@ let player;
 let ui;
 const inGame = (phase = state) => phase === 'PLAYING' || phase === 'WAVE_CLEAR';
 
-function syncInput(bookOpen = ui?.book.open ?? false) {
-  input.setEnabled(inGame() && !bookOpen);
+// 图鉴或暂停窗打开时停用游戏输入
+function syncInput() {
+  input.setEnabled(inGame() && !(ui?.modalOpen ?? false));
   if (!input.enabled) player?.moveDir.set(0, 0, 0);
 }
 
@@ -140,6 +141,7 @@ ui = createUI({
   onRestart: () => { resetSandbox(); startMatch(); startFx(); },
   onMute: () => ui.mute(audio.toggleMute()),
   onModalChange: syncInput,
+  onExit: resetSandbox, // 暂停窗「回主菜单」
 });
 ui.mute(audio.muted);
 setGameState('MENU');
@@ -150,12 +152,20 @@ menuCast = createMenuCast({
   getLayout: () => ui.menuLayout(), placePlates: (list) => ui.placePlates(list),
   onSpeak: (c) => { try { audio.play('gibberish', c.pos, { voice: c.voice, n: 3 + Math.floor(Math.random() * 3) }); } catch {} },
 });
-// 菜单层盖住了画布，所以在 window 上听鼠标移动，自己按屏幕坐标判断有没有指到三人
-window.addEventListener('pointermove', (e) => {
-  if (state !== 'MENU' || ui.book.open) return;
-  const hit = menuCast.hover(e.clientX, e.clientY, camera);
+// 菜单层盖住了画布，所以在 window 上听鼠标移动，自己按屏幕坐标判断有没有指到角色。
+// 镜头凑近（滚轮放大）后，指着谁就在鼠标旁弹出谁的属性卡；缩放过程中鼠标不动也按最后的位置重新判断。
+let lastPointer = null;
+function peekRole() {
+  if (!lastPointer || state !== 'MENU' || ui.book.open) return;
+  const hit = menuCast.hover(lastPointer.x, lastPointer.y, camera);
   const menuEl = document.querySelector('.hm-menu');
   if (menuEl) menuEl.style.cursor = hit ? 'pointer' : '';
+  ui.roleCard(hit && menuZoom > 0.45 ? hit.id : null, lastPointer.x, lastPointer.y);
+}
+window.addEventListener('pointermove', (e) => {
+  if (state !== 'MENU' || ui.book.open) return;
+  lastPointer = { x: e.clientX, y: e.clientY };
+  peekRole();
 });
 // 菜单里直接点露台上的角色也能选人（点到按钮等控件时不算）
 window.addEventListener('click', (e) => {
@@ -184,7 +194,7 @@ initSpells({ scene, physics, particles, world, shake, say: ui.say, sfx: audio.pl
 initUltimates();
 // 掉血反馈：受击角色头顶飘伤害数字（误伤 / 自伤 / 敌伤分色），玩家受伤时屏幕边缘泛红
 spellCtx.events.on('damage', (e) => { if (inGame()) ui.onDamage(e, e.victim === player); });
-stats = createGameStats(() => inGame() && !ui.book.open);
+stats = createGameStats(() => inGame() && !ui.modalOpen);
 input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
@@ -337,7 +347,7 @@ function updateMenuCamera(dt) {
   const rate = menuZoomT > 0 || z > 0.01 ? 9 : 2.2;
   camera.position.lerp(p, 1 - Math.exp(-rate * dt));
   camera.lookAt(menuAim);
-  if (Math.abs(menuZoom - menuZoomSent) > 1e-3) { menuZoomSent = menuZoom; ui.menuZoom(menuZoom); }
+  if (Math.abs(menuZoom - menuZoomSent) > 1e-3) { menuZoomSent = menuZoom; ui.menuZoom(menuZoom); peekRole(); }
 }
 
 // 中键拖动转视角：在取准星射线和移动方向之前先转好朝向并摆好相机，保证两者都对应当前画面而不是上一帧。
@@ -378,8 +388,8 @@ function updateCamera(dt) {
 
 function tick(dt) {
   const h = Math.min(Math.max(dt, 0), 0.1);
-  // 图鉴是真正的模态暂停：先返回，连 simTime / hitStop / 波间计时也不推进。
-  if (ui.book.open) return;
+  // 图鉴和 Esc 暂停窗都是真正的模态暂停：先返回，连 simTime / hitStop / 波间计时也不推进。
+  if (ui.modalOpen) return;
   simTime += h;
   if (state === 'MENU') {
     world.update(h, simTime);
@@ -439,7 +449,7 @@ function tick(dt) {
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);
-  ui.updateHUD({ player, allies: team, boss: battle?.boss, state,
+  ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
     wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], buildings: world.buildings.list, waveBreakT });
   if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
   // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
@@ -514,5 +524,6 @@ window.__huna = {
   castSpell, overload, spellCtx, clearSpells,
   tick(seconds, dt = 1 / 60) { for (let s = 0; s < seconds - 1e-6; s += dt) tick(dt); renderer.render(scene, camera); },
   startMatch, resetSandbox,
+  setMenuZoom(v) { menuZoomT = THREE.MathUtils.clamp(v, 0, 1); }, // 测试 / 截图用
   get menuCast() { return menuCast; },
 };

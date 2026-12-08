@@ -226,11 +226,21 @@ export const ENEMIES = {
   shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
   boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
   slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
-  boss: { name: '老院长', hp: 24, radius: 0.75, height: 2.4, mass: 6, speed: 1.6, castEvery: 3.5, telegraph: 0.9, summonEvery: 12, summonCount: 3, backfire: 0.2, sheepTime: 3, sheepScale: 2.1 },
+  // 精英「哥布林头目」：抬手 windup 秒（脚下红圈预警）后原地猛砸，slamRadius 内的英雄全挨 dmg 并被震开；半血时喊来 rallyCount 只哥布林
+  elite: { name: '哥布林头目', hp: 12, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 2.4, windup: 0.7, slamRadius: 2.4, rallyCount: 2 },
+  // 老院长：边走边打，和最近的英雄保持 keep 米左右并绕着走；有人贴脸就跺脚（stompRadius，预警 stompWindup 秒）；
+  // 开场 firstSummon 秒后第一次召怪，之后每 summonEvery 秒一次；血量 ≤ enrageAt 进入狂怒：施法 / 召怪 / 跺脚更勤、走得更快
+  boss: { name: '老院长', hp: 42, radius: 0.75, height: 2.4, mass: 6, speed: 2.4, keep: 4.5, castEvery: 2.6, telegraph: 0.8,
+    summonEvery: 9, firstSummon: 3, summonCount: 3, stompRadius: 2.8, stompWindup: 0.55, stompCd: 3.2,
+    enrageAt: 0.5, enrage: { cast: 0.7, summon: 0.65, speed: 1.3, stomp: 0.75 }, backfire: 0.1, sheepTime: 3, sheepScale: 2.1 },
 };
 
+// 第一层：6 波，逐波变难。第 3 波来一个精英怪；第 5 波每只怪多 hpUp 点血；第 6 波老院长，带两个铁盾兵护卫
 export const WAVES = [
-  { title: '第 1 波', sub: '哥布林小分队 + 两头野猪', list: [['goblin', 5], ['boar', 2]] },
-  { title: '第 2 波', sub: '铁盾兵、油桶史莱姆和野猪', list: [['goblin', 4], ['shield', 3], ['slime', 3], ['boar', 1]] },
-  { title: '第 3 波', sub: '老院长亲自考核！', list: [['boss', 1]], boss: true },
+  { title: '第 1 波', sub: '热身：哥布林小分队', list: [['goblin', 4], ['boar', 1]] },
+  { title: '第 2 波', sub: '野猪和铁盾兵来了', list: [['goblin', 5], ['boar', 2], ['shield', 1]] },
+  { title: '第 3 波', sub: '精英来袭：哥布林头目！', list: [['elite', 1], ['goblin', 4], ['slime', 2]] },
+  { title: '第 4 波', sub: '铁盾兵方阵 + 油桶史莱姆', list: [['goblin', 4], ['shield', 3], ['slime', 3], ['boar', 1]] },
+  { title: '第 5 波', sub: '全员加厚：每只怪多 1 点血', list: [['goblin', 5], ['shield', 3], ['slime', 3], ['boar', 3]], hpUp: 1 },
+  { title: '第 6 波', sub: '老院长亲自考核！', list: [['shield', 2]], boss: true },
 ];

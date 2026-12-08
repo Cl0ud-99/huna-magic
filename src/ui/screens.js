@@ -4,6 +4,8 @@ import { renderAwards } from './awards.js';
 import { text, attr, flag, screenVisible } from './hudDom.js';
 import { ROLES, ROLE_ORDER } from '../roles.js';
 import { ROLE_CSS } from './roleStyle.js';
+import { COMBAT, ULT } from '../config.js';
+import { label } from '../keybinds.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
 function savedRole() {
@@ -12,14 +14,47 @@ function savedRole() {
 // 选角名牌：跟着露台上的角色走（位置由 menuCast 每帧算好），完整介绍放在 title 和读屏播报里
 const roleButton = (id) => `<button type="button" role="radio" data-role="${id}" aria-checked="false" tabindex="-1" title="${ROLES[id].name}：${ROLES[id].blurb}" style="--c:${ROLES[id].color}"><b>${ROLES[id].shortName}</b><small>${ROLES[id].trait}</small></button>`;
 
+// 主菜单放大后，鼠标指着角色时弹出的属性卡。特长 / 生命 / 大招 / 充能都读真实配置，评分和 AI 习惯读 roles.js 的 card
+const RATES = ['火力', '控制', '救援', '手速'];
+// 生命条：格数 = 所有角色里最高的生命上限，亮几格就是几颗心
+const HP_MAX = Math.max(...ROLE_ORDER.map((id) => ROLES[id].hp ?? COMBAT.heroHp));
+const markOf = (r) => (r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0]);
+function perkText(r) {
+  const p = r.perks ?? {}, out = [];
+  if (p.fireBonus) out.push(`火系伤害 +${p.fireBonus}`);
+  if (p.cdMul) out.push(`所有法术冷却 −${Math.round((1 - p.cdMul) * 100)}%`);
+  if (p.reviveMul) out.push(`救人速度 +${Math.round((p.reviveMul - 1) * 100)}%`);
+  return out.length ? out.join('，') : '没有特长，全凭经验';
+}
+function roleCardHtml(id) {
+  const r = ROLES[id], c = r.card ?? {};
+  const hp = r.hp ?? COMBAT.heroHp;
+  const hpBar = Array.from({ length: HP_MAX }, (_, i) => `<i${i < hp ? ' class="on"' : ''}></i>`).join('');
+  const rates = RATES.map((name, i) => {
+    const v = c.rates?.[i] ?? 0;
+    return `<div class="hm-rc-rate"><span>${name}</span><span class="hm-rc-bar">${[1, 2, 3, 4, 5].map((n) => `<i${n <= v ? ' class="on"' : ''}></i>`).join('')}</span></div>`;
+  }).join('');
+  return `<div class="hm-rc-head"><span class="hm-rc-mark">${markOf(r)}</span><div><b>${r.name}</b><span class="hm-rc-tags"><em>${c.role ?? ''}</em><em>${r.trait}</em></span></div></div>
+    <div class="hm-rc-blurb">${r.blurb}</div>
+    <div class="hm-rc-rates">${rates}</div>
+    <div class="hm-rc-facts">
+      <div class="hm-rc-life"><em>生命</em><span class="hm-rc-bar hm-rc-hp" data-hp="${hp}">${hpBar}</span><b>${hp}</b></div>
+      <div><em>特长</em>${perkText(r)}</div>
+      <div><em>大招</em><kbd>${label('ult')}</kbd> ${r.ult?.name ?? ''}：${r.ult?.desc ?? ''}</div>
+      <div class="hm-rc-more"><em>充能</em>打怪每点伤害 +${ULT.perDamage}，救起队友 +${ULT.perRevive}，攒满 ${ULT.max} 点就能开大</div>
+      <div class="hm-rc-more"><em>习惯</em>${c.habit ?? ''}</div>
+    </div>`;
+}
+
 export function createScreens(root, callbacks) {
   const layer = document.createElement('div');
   layer.className = 'hm-screens';
   layer.innerHTML = `
     <section class="hm-menu" aria-label="主菜单" aria-hidden="false">
       <div class="hm-menu-options" aria-label="设置"></div>
-      <div class="hm-role-plates" role="radiogroup" aria-label="选择你要操控的角色（方向键切换），其余三位由 AI 操控">${ROLE_ORDER.map(roleButton).join('')}</div>
+      <div class="hm-role-plates" role="radiogroup" aria-label="挑一位出战（方向键切换），另外三位会自动跟你并肩作战">${ROLE_ORDER.map(roleButton).join('')}</div>
       <span class="hm-role-blurb hm-sr" aria-live="polite"></span>
+      <aside class="hm-role-card" aria-hidden="true"></aside>
       <div class="hm-menu-card">
         <div class="hm-menu-title">
           <i class="hm-dust" aria-hidden="true" style="--x:2%;--y:18%;--d:0s;--s:18px">✦</i>
@@ -39,7 +74,7 @@ export function createScreens(root, callbacks) {
         <span><kbd class="w" data-bind="move">WASD</kbd>移动</span><span><kbd class="w" data-bind="dash">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
         <span><kbd class="el" style="--c:#ff5a2a" data-bind="fire">Q</kbd><kbd class="el" style="--c:#29c7ff" data-bind="water">F</kbd><kbd class="el" style="--c:#ffe135" data-bind="lightning">E</kbd><kbd class="el" style="--c:#b5895a" data-bind="rock">R</kbd>装填元素</span>
         <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放</span><span><kbd class="w" data-bind="ult">G</kbd>大招</span><span><kbd class="w">Tab</kbd>图鉴</span>
-        <span class="hm-zoom-tip"><kbd class="w">滚轮</kbd><i class="in">放大看角色</i><i class="out">拉远回菜单</i></span>
+        <span class="hm-zoom-tip"><kbd class="w">滚轮</kbd><i class="in">放大看角色</i><i class="out">拉远回菜单 · 指向角色看属性</i></span>
       </div>
     </section>
     <section class="hm-combat-hud" aria-label="战斗状态" aria-hidden="true" hidden inert>${COMBAT_HUD}</section>
@@ -120,11 +155,35 @@ export function createScreens(root, callbacks) {
   function menuZoom(z) {
     menu.style.setProperty('--hm-zoom', z.toFixed(3));
     flag(menu, 'zoomed', z > 0.45);
+    if (z <= 0.45) roleCard(null);
+  }
+
+  // 属性卡贴在鼠标右侧，放不下就翻到左侧，上下夹在屏幕内；id 为空时收起
+  const card = layer.querySelector('.hm-role-card');
+  let cardId = null;
+  function roleCard(id, x = 0, y = 0) {
+    if (!ROLES[id] || currentState !== 'MENU') {
+      if (cardId) { cardId = null; flag(card, 'show', false); }
+      return;
+    }
+    if (id !== cardId) {
+      cardId = id;
+      card.innerHTML = roleCardHtml(id);
+      card.style.setProperty('--c', ROLES[id].color);
+    }
+    flag(card, 'show', true);
+    const w = card.offsetWidth, h = card.offsetHeight, pad = 10, gap = 22;
+    let left = x + gap;
+    if (left + w > innerWidth - pad) left = x - gap - w;
+    left = Math.max(pad, Math.min(left, innerWidth - w - pad));
+    const top = Math.max(pad, Math.min(y - h * 0.35, innerHeight - h - pad));
+    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) rotate(-.6deg)`;
   }
 
   function state(s) {
     if (s === currentState) return;
     currentState = s;
+    roleCard(null);
     const playing = s === 'PLAYING' || s === 'WAVE_CLEAR';
     screenVisible(menu, s === 'MENU');
     flag(menu, 'hide', s !== 'MENU');
@@ -170,5 +229,5 @@ export function createScreens(root, callbacks) {
   }
 
   state('MENU');
-  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud, pickRole, menuLayout, placePlates, menuZoom, get role() { return role; } };
+  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud, pickRole, menuLayout, placePlates, menuZoom, roleCard, get role() { return role; } };
 }
