@@ -97,7 +97,10 @@ export class PhysicsWorld {
     if (i >= 0) this.bodies.splice(i, 1);
   }
   setGround(fn) { this.groundAt = fn; }
-  addSegment(s) { this.segments.push({ thickness: 0.2, height: 1, restitution: 0.35, ...s }); }
+  addSegment(s) { const o = { thickness: 0.2, height: 1, restitution: 0.35, ...s }; this.segments.push(o); return o; }
+  // 换成新数组而不是原地删：碰撞循环里打碎护栏时不会跳过下一段
+  removeSegment(s) { if (this.segments.includes(s)) this.segments = this.segments.filter((x) => x !== s); }
+  restoreSegment(s) { if (!this.segments.includes(s)) this.segments = [...this.segments, s]; }
   addCircle(c) { const o = { y0: -1, height: 2, restitution: 0.3, ...c }; this.circles.push(o); return o; }
   addPad(p) { const pad = { power: 15, push: 2.2, ...p }; this.pads.push(pad); return pad; }
   addWater(w) { this.waters.push(w); }

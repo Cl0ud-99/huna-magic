@@ -1,11 +1,12 @@
 // 天空渐变穹顶、灯光（暖金太阳 + 冷色半球光 + 轮廓补光）、岛下漂浮云海
 import * as THREE from 'three';
-import { PALETTE } from '../config.js';
+import { PALETTE, ISLAND } from '../config.js';
 import { mulberry32, range } from '../util.js';
 
 export function createSky(scene) {
   scene.background = new THREE.Color(PALETTE.skyHorizon);
-  scene.fog = new THREE.Fog(PALETTE.fog, 42, 130);
+  const S = ISLAND.scale;
+  scene.fog = new THREE.Fog(PALETTE.fog, 42 * S, 130 * S);
 
   // 镜头俯角 48°，画面里能看到的"天空"其实是岛下方的深空，因此渐变按视线俯角映射
   const dome = new THREE.Mesh(
@@ -53,8 +54,9 @@ export function createSky(scene) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
-  sc.left = -17; sc.right = 17; sc.top = 17; sc.bottom = -17;
-  sc.near = 2; sc.far = 60;
+  const span = 17 * S; // 阴影范围覆盖放大后的整座岛
+  sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
+  sc.near = 2; sc.far = 60 * S;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.025;
   sun.shadow.radius = 3; // PCF 软化半径
@@ -105,8 +107,8 @@ export function createSky(scene) {
     }
     const far = i >= 22;
     const ang = r() * Math.PI * 2;
-    const rad = far ? range(42, 70, r) : range(6, 40, r);
-    const baseY = far ? range(-16, -11, r) : range(-10, -3, r);
+    const rad = (far ? range(42, 70, r) : range(6, 40, r)) * S;
+    const baseY = (far ? range(-16, -11, r) : range(-10, -3, r)) * S;
     const pos = new THREE.Vector3(Math.sin(ang) * rad, baseY, Math.cos(ang) * rad);
     const scale = far ? range(2.2, 3.4, r) : range(0.9, 2.1, r);
     const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * Math.PI);

@@ -9,7 +9,7 @@ const PRESETS = {
 };
 const MAX_VOICES = 48, MASTER_VOLUME = 0.68;
 const VOICES = {
-  player:{base:185,rate:1,f1:760,f2:1450}, ahdai:{base:265,rate:0.78,f1:980,f2:2050}, dean:{base:128,rate:1.22,f1:590,f2:1180},
+  player:{base:185,rate:1,f1:760,f2:1450}, ahdai:{base:265,rate:0.78,f1:980,f2:2050}, ayan:{base:225,rate:1.18,f1:900,f2:1820}, dean:{base:128,rate:1.22,f1:590,f2:1180},
   sheep:{base:145,rate:1,f1:690,f2:1120}, chicken:{base:330,rate:0.82,f1:1050,f2:2250},
 };
 const VOWELS = [[0.78,1.42],[1.08,0.86],[1.38,1.14],[0.92,1.72],[1.22,1.32],[0.68,0.96]];

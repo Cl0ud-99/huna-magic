@@ -53,6 +53,7 @@ export function fire(caster, dir, mode) {
           seen.add(body);
           hit(body, { by: b, dmg: 1, fire: true, impulse: V().set(d.x * 2.6, 1.3, d.z * 2.6), stun: 0.25, spell: 'fire' });
         }
+        ctx.events.emit('fireCone', { origin: o, dir: d, range: 4.6, halfAngle: 0.42, by: b }); // 建筑：喷火点燃木棚
       }
       if (t > 0.45) this.dispose();
     },
@@ -80,6 +81,7 @@ export function water(caster, dir, mode) {
   new Projectile({
     pos: o, vel: V().copy(dir).multiplyScalar(24), radius: 0.36, gravity: -1.5, life: 0.62, caster: b, immune: 0.15,
     object: slug, light: '#29c7ff', lightPower: 4, pierce: true,
+    buildingHit: { dmg: 0, water: true },
     onStep(p) { p.object.lookAt(V().copy(p.pos).add(p.vel)); },
     onBody(body, p) {
       hit(body, { by: b, dmg: 0, water: true, impulse: V().set(dir.x * 17, 4.5, dir.z * 17), stun: 0.7, spell: 'water' });
@@ -120,6 +122,7 @@ export function lightning(caster, dir, mode) {
   const first = hits[0]?.body;
   const end = first ? chest(first, V()) : V().copy(from).addScaledVector(dir, length);
   if (!first) { const g = physics.groundAt(end.x, end.z); end.y = g === -Infinity ? b.pos.y : Math.max(g, -0.06); }
+  if (!first && length < 10 - 1e-6) ctx.events.emit('boltWall', { pos: V().copy(end), by: b }); // 雷电被墙截断：打在建筑上
   arcs.zap(from, end, { width: 0.08, life: 0.22 });
   flash(end, '#ffe135', 20, 0.25);
   particles.emit('spark', end, { color: '#fff6a8', count: 10 });
@@ -146,6 +149,7 @@ export function rock(caster, dir, mode) {
   new Projectile({
     pos: originOf(caster, V()), vel: V().set(dir.x * 13, 5.5, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
     object: rockMesh(0.4), ground: 'bounce', maxBounces: 1, groundE: 0.45,
+    buildingHit: { dmg: 2, heavy: true },
     onStep(p, dt) { p.object.rotation.x += dt * 8; p.object.rotation.z += dt * 5; },
     onBounce(p) { particles.emit('land', V().copy(p.pos).setY(p.pos.y - 0.4), { radius: 0.4, strength: 6 }); ctx.shake(0.08); },
     onBody(body, p) { hit(body, { by: b, dmg: 2, heavy: true, impulse: V().set(p.vel.x * 0.75, 5, p.vel.z * 0.75), stun: 0.6, spell: 'rock' }); },

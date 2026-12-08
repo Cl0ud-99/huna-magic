@@ -1,10 +1,37 @@
-// HUD 组装：标题微标、键位、法术图鉴、漂浮字、动态菜单、血量/波次/Boss HUD 与背锅颁奖页
+// HUD 组装：开局操作提示、底部技能栏、受伤泛红、法术图鉴、漂浮字、菜单、血量 / 波次 / Boss HUD 与颁奖页
+// 调试按钮（重置沙盘 / 测试压扁）默认隐藏：按 ` 键或在地址后加 ?debug 显示；快捷键 Backspace / T 一直有效。
 import { ELEMENT_LIST, SPELL_BOOK } from './config.js';
 import { CSS } from './ui/style.js';
 import { createFloaters } from './ui/floaters.js';
 import { createSpellbook } from './ui/spellbook.js';
 import { createScreens } from './ui/screens.js';
+import { createWorldBars } from './ui/worldBars.js';
+import { createEdgeArrows } from './ui/edgeArrows.js';
+import { flag } from './ui/hudDom.js';
 import { comboKey } from './spells.js';
+
+const HELP_TIME = 9; // 开局操作提示停留的秒数；按 H 可随时显示 / 收起
+const LOW_HP = 2; // 玩家血量 ≤ 2 时屏幕边缘持续泛红、心形闪烁
+const DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
+const playing = (s) => s === 'PLAYING' || s === 'WAVE_CLEAR';
+const DAMAGE = {
+  self: { label: '自伤 ', color: '#d7a2ff' },
+  friendly: { label: '误伤 ', color: '#ffa630' },
+  enemy: { label: '', color: '#ff4d61' },
+};
+
+function slot(e) {
+  if (!e) return '<span class="hm-slot empty"><b>+</b></span>';
+  return `<span class="hm-slot" style="--c:${e.color}"><b>${e.key}</b><i>${e.name ?? ''}</i></span>`;
+}
+
+// 重播一次性 CSS 动画：去掉类、强制回流、再加回去
+function replay(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
 
 export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModalChange }) {
   const style = document.createElement('style');
@@ -12,19 +39,21 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   document.head.appendChild(style);
 
   const elementKeys = ELEMENT_LIST.map((e) =>
-    `<kbd class="el" style="--c:${e.color};--t:#191530">${e.key}</kbd><span>${e.name}</span>`
+    `<kbd class="el" style="--c:${e.color}">${e.key}</kbd><span>${e.name}</span>`
   ).join('');
 
   const root = document.createElement('div');
   root.className = 'hm-ui';
   root.innerHTML = `
-    <div class="hm-title hm-glass"><span class="hm-badge">✦</span><b>胡闹魔法</b><i>浮空炼金露台</i></div>
-    <div class="hm-keys hm-glass">
-      <div><kbd class="w">右键</kbd><span>按住移动</span><kbd class="w">Shift</kbd><span>冲刺</span><kbd class="w">鼠标靠边</kbd><span>转视角</span></div>
-      <div>${elementKeys}<span class="hm-dim">装填 ≤ 2</span></div>
-      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">中键</kbd><span>自放</span><kbd class="w">Tab</kbd><span>法术图鉴</span></div>
+    <div class="hm-vignette" aria-hidden="true"></div>
+    <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
+    <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>胡闹魔法</b><i>浮空炼金露台</i></div>
+    <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
+      <div><kbd class="w">WASD</kbd><span>移动</span><kbd class="w">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
+      <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
+      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 靠近倒地队友自动拉起</span></div>
     </div>
-    <div class="hm-combo hm-glass"></div>
+    <div class="hm-combo" aria-label="已装填元素"></div>
     <div class="hm-debug">
       <button type="button" data-act="reset">重置沙盘 <kbd class="w">⌫</kbd></button>
       <button type="button" data-act="squash">测试压扁 <kbd>T</kbd></button>
@@ -39,47 +68,92 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   bind('squash', onSquash);
 
   const floaters = createFloaters(root);
+  const bars = createWorldBars(root);
+  const edges = createEdgeArrows(root);
   const book = createSpellbook(root, { onChange: (open) => onModalChange?.(open) });
   const screens = createScreens(root, {
-    onStart,
-    onRestart,
+    onStart: () => { warp(); onStart?.(); },
+    onRestart: () => { warp(); onRestart?.(); },
     onBook: () => book.set(true),
     onMute: () => onMute?.(),
   });
   const comboEl = root.querySelector('.hm-combo');
-  const title = root.querySelector('.hm-title');
   const keys = root.querySelector('.hm-keys');
+  const vignette = root.querySelector('.hm-vignette');
+  // 开始考核：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
+  function warp() { replay(root.querySelector('.hm-warp'), 'go'); }
 
-  function setSlots(list) {
-    if (!list.length) { comboEl.classList.remove('on'); return; }
-    const s = SPELL_BOOK[comboKey(list)];
-    const keycaps = list.map((e) => `<span style="color:${e.color}">${e.key}</span>`).join(' + ');
-    comboEl.innerHTML = `${keycaps}　${s ? s.name : ''}<small>${list.length < 2 ? '再装一颗可组合' : '左键前放 · 中键自放'}</small>`;
-    comboEl.style.color = '#2a2550';
-    comboEl.classList.add('on');
+  // 底部技能栏：两个元素槽 + 当前法术名 + 施放方式
+  let lastCount = 0;
+  function setSlots(list = []) {
+    const spell = list.length ? SPELL_BOOK[comboKey(list)] : null;
+    const name = list.length ? spell?.name ?? '？？？' : '空手';
+    const cast = '<em>左键</em>前放 <em>右键</em>自放';
+    const hint = list.length === 0 ? '按 Q / F / E / R 装填元素' : list.length === 1 ? `${cast} · 可再装一颗` : cast;
+    comboEl.innerHTML = `${slot(list[0])}${slot(list[1])}<span class="hm-spell-now"><b>${name}</b><small>${hint}</small></span>`;
+    flag(comboEl, 'ready', list.length >= 2);
+    if (list.length > lastCount) replay(comboEl, 'pop');
+    lastCount = list.length;
   }
 
-  let currentState = 'MENU';
+  let currentState = null, helpT = 0, dev = DEV;
+  function showHelp(on) {
+    helpT = 0;
+    keys.style.opacity = on ? '1' : '0';
+    flag(keys, 'off', !on);
+  }
+  function applyDebug() {
+    flag(root, 'hm-dev', dev);
+    const hide = currentState === 'MENU' || !dev;
+    for (const act of ['reset', 'squash']) root.querySelector(`[data-act="${act}"]`).style.display = hide ? 'none' : '';
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Tab' || e.defaultPrevented || book.open || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!['PLAYING', 'WAVE_CLEAR'].includes(currentState)) return;
+    if (!playing(currentState)) return;
     const focus = document.activeElement;
     if (focus !== document.body && focus?.tagName !== 'CANVAS') return;
     e.preventDefault();
     if (!e.repeat) book.set(true);
   });
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.repeat || book.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    const focus = document.activeElement;
+    if (focus !== document.body && focus?.tagName !== 'CANVAS') return;
+    if (e.code === 'Backquote') { dev = !dev; applyDebug(); }
+    else if (e.code === 'KeyH' && playing(currentState)) showHelp(keys.classList.contains('off'));
+  });
 
   function state(s) {
+    const was = currentState;
     currentState = s;
     book.set(false);
     screens.state(s);
-    const inMenu = s === 'MENU';
-    title.style.opacity = inMenu ? '0' : '1';
-    keys.style.opacity = inMenu ? '0' : '1';
-    root.querySelector('[data-act="reset"]').style.display = inMenu ? 'none' : '';
-    root.querySelector('[data-act="squash"]').style.display = inMenu ? 'none' : '';
+    const inGame = playing(s);
+    flag(root, 'hm-in-game', inGame);
+    if (s === 'PLAYING' && !playing(was)) { showHelp(true); helpT = HELP_TIME; }
+    else if (!inGame) {
+      showHelp(false);
+      bars.clear();
+      edges.clear();
+      flag(vignette, 'low', false);
+      vignette.classList.remove('hit');
+    }
+    applyDebug();
   }
 
+  // 掉血反馈：误伤橙色、自伤紫色、敌人伤害红色；玩家自己受伤时屏幕边缘闪红
+  function onDamage({ victim, by, dmg } = {}, isPlayer = false) {
+    if (!victim?.body || !(dmg > 0)) return;
+    const from = by?.userData?.actor;
+    const kind = from === victim ? 'self' : from && from.team === victim.team ? 'friendly' : 'enemy';
+    const { label, color } = DAMAGE[kind];
+    floaters.say(victim.body, `${label}-${dmg}`, color, { big: isPlayer || dmg >= 2 });
+    if (victim.team === 'player') replay(root.querySelector(`[data-hero="${victim.statsId ?? 'master'}"]`), 'hurt');
+    if (isPlayer) replay(vignette, 'hit');
+  }
+
+  setSlots([]);
   state('MENU');
 
   return {
@@ -88,14 +162,30 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
     bubble: floaters.bubble,
     setSlots,
     book,
+    onDamage,
     update(dt, camera) {
       floaters.update(dt, camera);
+      bars.update(camera, dt);
+      edges.update(camera);
       screens.update(dt);
+      if (helpT > 0 && playing(currentState)) {
+        helpT -= Math.max(0, dt || 0);
+        if (helpT <= 0) showHelp(false);
+      }
     },
     clearFloaters: floaters.clear,
     setState: state,
     banner: screens.banner,
-    updateHUD: screens.updateHUD,
+    updateHUD(d) {
+      screens.updateHUD(d);
+      bars.sync(playing(currentState) ? [d.player, d.ai, d.ai2, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);
+      if (playing(currentState)) edges.sync(d.player, [d.ai, d.ai2]); else edges.clear();
+      const p = d.player;
+      const low = playing(currentState) && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
+      flag(vignette, 'low', low);
+      const row = root.querySelector('[data-hero="master"]');
+      if (row) flag(row, 'low', low);
+    },
     showAwards: screens.showAwards,
     mute: screens.mute,
   };

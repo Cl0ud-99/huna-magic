@@ -51,6 +51,8 @@ export function createFloaters(root) {
     }
     b.el.textContent = text;
     b.el.classList.toggle('dean', o.style === 'dean');
+    b.below = !!o.below; // 气泡放在脚下（主菜单：头顶上方是按钮）
+    b.el.classList.toggle('below', b.below);
     b.t = 0;
     b.life = o.life ?? 2;
     b.el.style.display = 'block';
@@ -71,7 +73,7 @@ export function createFloaters(root) {
       const p = project(f.fixed ?? anchorOf(f.target, v), camera, w, h);
       const k = f.t / f.life;
       const pop = f.t < 0.12 ? 0.6 + (f.t / 0.12) * 0.6 : 1.2 - Math.min(0.2, (f.t - 0.12) * 1.2);
-      const rise = 18 + f.stack * 22 + k * 46;
+      const rise = 34 + f.stack * 22 + k * 46; // 起点让开头顶血条
       f.el.style.opacity = p.ok ? String(Math.min(1, (1 - k) * 3)) : '0';
       f.el.style.transform = `translate(${p.x + f.dx * k}px, ${p.y - rise}px) translate(-50%, -50%) scale(${pop})`;
     }
@@ -79,10 +81,13 @@ export function createFloaters(root) {
       if (b.el.style.display === 'none') continue;
       b.t += dt;
       if (b.t >= b.life) { b.el.style.display = 'none'; continue; }
-      const p = project(anchorOf(target, v).setY(v.y + 0.55), camera, w, h);
+      const base = target.isVector3 ? target : target.pos;
+      const p = b.below ? project(v.copy(base), camera, w, h) : project(anchorOf(target, v).setY(v.y + 0.55), camera, w, h);
       const s = b.t < 0.15 ? 0.5 + (b.t / 0.15) * 0.5 : 1;
       b.el.style.opacity = p.ok ? String(Math.min(1, (b.life - b.t) * 4)) : '0';
-      b.el.style.transform = `translate(${p.x}px, ${p.y - 40}px) translate(-50%, -100%) scale(${s})`;
+      b.el.style.transform = b.below
+        ? `translate(${p.x}px, ${p.y + 16}px) translate(-50%, 0) scale(${s})`
+        : `translate(${p.x}px, ${p.y - 56}px) translate(-50%, -100%) scale(${s})`;
     }
   }
 

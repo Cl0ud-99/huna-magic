@@ -1,5 +1,5 @@
-// 输入：移动鼠标到屏幕左右边缘转动视角、按住右键朝准星移动、左键前放、中键自放、
-//       Shift 冲刺、W/A/S/D 装填元素（Q/F/E/R 旧键位别名；2 槽，第 3 个触发过载）
+// 输入：W/A/S/D（或方向键）按镜头朝向移动、鼠标只负责瞄准、左键前放、右键自放、
+//       按住中键拖动转视角、Shift 冲刺、Q/F/E/R 装填元素（2 槽，第 3 个触发过载）
 import * as THREE from 'three';
 import { KEYS, ELEMENT_LIST, ELEMENT_ALIASES, PLAYER, CAMERA } from './config.js';
 
@@ -53,6 +53,8 @@ const interactive = [
   '[role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="treeitem"]',
 ].join(', ');
 const isControl = (target) => target instanceof Element && (target.isContentEditable || target.closest(interactive));
+const UP = new THREE.Vector3(0, 1, 0);
+const MOVE_CODES = new Set(Object.values(KEYS.move).flat());
 
 export class Input extends Emitter {
   constructor(dom, camera) {
@@ -69,22 +71,22 @@ export class Input extends Emitter {
     this.moveDir = new THREE.Vector3();
     this.byCode = new Map(ELEMENT_LIST.map((e) => [e.code, e]));
     for (const [code, id] of Object.entries(ELEMENT_ALIASES)) this.byCode.set(code, ELEMENT_LIST.find((e) => e.id === id));
-    this.walkHeld = false; // 右键按住：朝准星移动
-    this.overControl = false; // 光标悬在界面按钮上：游戏不接管鼠标
-    this.inside = true; // 光标是否在窗口内
+    this.dragHeld = false; // 中键按住：左右拖动转视角
+    this.dragX = 0; // 上一次拖动时的光标横坐标
+    this.turnDelta = 0; // 已拖出、尚未被镜头取走的转角（弧度）
+    this.forward = new THREE.Vector3(); // 镜头在地面上的前方，移动方向以它为准
+    this.right = new THREE.Vector3();
 
     dom.tabIndex = 0;
-    dom.setAttribute('aria-label', '胡闹魔法游戏画布：鼠标移到屏幕左右边缘转动视角，按住右键朝准星移动，Shift 冲刺，W 火、A 水、S 雷、D 石装填，左键前放、中键自放，Tab 查看法术图鉴。');
+    dom.setAttribute('aria-label', '胡闹魔法游戏画布：W/A/S/D 或方向键移动，鼠标瞄准，左键前放、右键自放，按住中键拖动转视角，Shift 冲刺，Q 火、F 水、E 雷、R 石装填，Tab 查看法术图鉴。');
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => this.clearPressed());
     window.addEventListener('focusin', (e) => { if (isControl(e.target)) this.clearPressed(); });
-    // 指针位置在 window 上跟踪：光标滑到 HUD 按钮上时才知道它停在哪，避免视角按旧位置一直转。
+    // 指针位置在 window 上跟踪：拖动转视角时光标离开画布也能继续转。
     window.addEventListener('pointermove', (e) => this.onPointer(e));
-    // 光标移出窗口：不能按最后一个位置一直转视角
-    document.documentElement.addEventListener('pointerleave', () => { this.inside = false; });
-    // 按键用 mouse 事件而不是 pointer 事件：按住右键时再按左键，pointer 只会发 pointermove，
-    // 而 mousedown / mouseup 对每个键的按下与松开都会单独触发，边走边放才有效。
+    // 按键用 mouse 事件而不是 pointer 事件：已按住一个键时再按另一个，pointer 只会发 pointermove，
+    // 而 mousedown / mouseup 对每个键的按下与松开都会单独触发，边拖视角边施法才有效。
     dom.addEventListener('mousedown', (e) => this.onMouseDown(e));
     window.addEventListener('mouseup', (e) => this.onMouseUp(e));
     dom.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
@@ -92,7 +94,8 @@ export class Input extends Emitter {
 
   clearPressed() {
     this.keys.clear();
-    this.walkHeld = false;
+    this.dragHeld = false;
+    this.turnDelta = 0;
     this.moveDir.set(0, 0, 0);
   }
 
@@ -111,6 +114,11 @@ export class Input extends Emitter {
     // 模态窗关闭后，旧按键的自动重复不能重新生效；需重新按下。
     if (e.repeat && !this.keys.has(e.code)) return;
     this.keys.add(e.code);
+    // 移动键只记录按住状态，由 update() 每帧换算成方向；方向键默认会滚动页面。
+    if (MOVE_CODES.has(e.code)) {
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      return;
+    }
     if (e.code === KEYS.reset) {
       e.preventDefault();
       if (!e.repeat) this.emit('reset');
@@ -137,49 +145,50 @@ export class Input extends Emitter {
     // 中键默认会触发浏览器自动滚动，右键会弹出菜单
     if (e.button === 1 || e.button === 2) e.preventDefault();
     if (e.button === 0) this.emit('cast', { mode: 'bolt' });
-    else if (e.button === 1) this.emit('cast', { mode: 'nova' });
-    else if (e.button === 2) this.walkHeld = true;
+    else if (e.button === 2) this.emit('cast', { mode: 'nova' });
+    else if (e.button === 1) { this.dragHeld = true; this.dragX = e.clientX; }
   }
 
   onMouseUp(e) {
-    if (e.button === 2) this.walkHeld = false;
+    if (e.button === 1) this.dragHeld = false;
   }
 
   onPointer(e) {
+    // 向右拖 = 视角向右看（与原先右边缘转向一致）
+    if (this.dragHeld) {
+      this.turnDelta -= (e.clientX - this.dragX) * CAMERA.dragTurn;
+      this.dragX = e.clientX;
+    }
     // 禁用期间也记录位置：恢复时准星直接对应当前光标，而不是停在上次的位置。
     const r = this.dom.getBoundingClientRect();
     if (!r.width || !r.height) return; // 画布尚未拿到尺寸，比例会算出 NaN
     this.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    this.overControl = isControl(e.target);
-    this.inside = true;
   }
 
   pressed(codes) { return this.enabled && codes.some((c) => this.keys.has(c)); }
 
-  // 当前视角转速（弧度/秒，带符号）；随光标位置即时计算，没有滞后状态
-  get turnRate() { return this.enabled ? this.edgeTurn() : 0; }
-
-  // 屏幕左右边缘：越靠边转得越快，边缘带内平滑加速
-  edgeTurn() {
-    if (this.overControl || !this.inside) return 0;
-    const edge = CAMERA.turnEdge * 2;
-    const off = Math.abs(this.ndc.x) - (1 - edge);
-    if (off <= 0) return 0;
-    const k = Math.min(1, off / edge);
-    return -Math.sign(this.ndc.x) * k * k * CAMERA.turnSpeed;
+  // 镜头每帧取走累计的拖动转角（弧度，带符号）
+  consumeTurn() {
+    const d = this.enabled ? this.turnDelta : 0;
+    this.turnDelta = 0;
+    return d;
   }
 
-  // 每帧调用：准星射线 → 地面瞄准点；右键按住 → 朝准星移动
+  // 每帧调用：准星射线 → 地面瞄准点；W/A/S/D → 以镜头朝向为准的移动方向（与准星无关，可以边退边打）
   update(origin, groundY = 0) {
     if (!this.enabled) { this.clearPressed(); return; }
     this.plane.constant = -groundY;
     this.raycaster.setFromCamera(this.ndc, this.camera);
     this.raycaster.ray.intersectPlane(this.plane, this.aimPoint);
     this.moveDir.set(0, 0, 0);
-    if (this.walkHeld) {
-      this.moveDir.set(this.aimPoint.x - origin.x, 0, this.aimPoint.z - origin.z);
-      if (this.moveDir.lengthSq() > 0.25) this.moveDir.normalize();
-      else this.moveDir.set(0, 0, 0); // 准星落在脚下时不乱动
-    }
+    const m = KEYS.move;
+    const x = Number(this.pressed(m.right)) - Number(this.pressed(m.left));
+    const z = Number(this.pressed(m.up)) - Number(this.pressed(m.down));
+    if (!x && !z) return;
+    this.camera.getWorldDirection(this.forward).setY(0);
+    if (this.forward.lengthSq() < 1e-8) this.forward.set(0, 0, -1);
+    this.forward.normalize();
+    this.right.crossVectors(this.forward, UP);
+    this.moveDir.copy(this.forward).multiplyScalar(z).addScaledVector(this.right, x).normalize();
   }
 }

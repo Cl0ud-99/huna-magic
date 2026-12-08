@@ -70,18 +70,19 @@ export const PHYSICS = {
   killY: -18,
 };
 
-// 浮空岛几何（八边形外接圆半径 13）
+// 浮空岛几何（八边形外接圆半径 19.5 = 原 13 × 1.5）。scale 只用于摆放与地形：中央喷泉、角色与法术尺寸不变
 export const ISLAND = {
-  radius: 13,
+  scale: 1.5,
+  radius: 13 * 1.5,
   topY: 0,
-  railEdges: [4, 5, 6], // 有护栏的 3 条边（远离镜头一侧），其余 5 条敞开
+  railEdges: [0, 1, 2, 3, 4, 5, 6, 7], // 一圈 8 条边都有护栏，每段挨一下就碎（src/world/fence.js）
   railHeight: 1.0,
   poolRadius: 2.6,
   rimOuter: 2.98,
   poolFloorY: -0.24,
   waterY: -0.06,
   rimY: 0.14,
-  spawn: { x: 3.4, z: 3.4 },
+  spawn: { x: 3.4 * 1.5, z: 3.4 * 1.5 },
   spawnHeight: 11,
 };
 
@@ -101,37 +102,39 @@ export const PLAYER = {
   dashStun: 0.16, // 冲刺期间忽略常规移动输入
 };
 
-// 四元素：W 火 / A 水 / S 雷 / D 石；Q/F/E/R 保留为旧键位别名
+// 四元素：Q 火 / F 水 / E 雷 / R 石（左手停在 W/A/S/D 上也能够到）
 export const ELEMENTS = {
-  fire: { id: 'fire', name: '火', key: 'W', code: 'KeyW', color: '#ff5a2a' },
-  water: { id: 'water', name: '水', key: 'A', code: 'KeyA', color: '#29c7ff' },
-  lightning: { id: 'lightning', name: '雷', key: 'S', code: 'KeyS', color: '#ffe135' },
-  rock: { id: 'rock', name: '石', key: 'D', code: 'KeyD', color: '#b5895a' },
+  fire: { id: 'fire', name: '火', key: 'Q', code: 'KeyQ', color: '#ff5a2a' },
+  water: { id: 'water', name: '水', key: 'F', code: 'KeyF', color: '#29c7ff' },
+  lightning: { id: 'lightning', name: '雷', key: 'E', code: 'KeyE', color: '#ffe135' },
+  rock: { id: 'rock', name: '石', key: 'R', code: 'KeyR', color: '#b5895a' },
 };
 export const ELEMENT_LIST = Object.values(ELEMENTS);
-// 备用键位：Q/F/E/R 是旧键位，方向键与 WASD 一一对应；上方的 code 才是按键显示与法术表里的正式键位
-export const ELEMENT_ALIASES = {
-  KeyQ: 'fire', KeyF: 'water', KeyE: 'lightning', KeyR: 'rock',
-  ArrowUp: 'fire', ArrowLeft: 'water', ArrowDown: 'lightning', ArrowRight: 'rock',
-};
+// 备用装填键（code → 元素 id）；W/A/S/D 与方向键负责移动，不能出现在这里
+export const ELEMENT_ALIASES = {};
 
 export const KEYS = {
   reset: 'Backspace',
   squash: 'KeyT',
-  revive: ['Space'],
   dash: ['ShiftLeft', 'ShiftRight'],
+  // 移动：以镜头朝向为准，方向键与 W/A/S/D 等价
+  move: {
+    up: ['KeyW', 'ArrowUp'],
+    down: ['KeyS', 'ArrowDown'],
+    left: ['KeyA', 'ArrowLeft'],
+    right: ['KeyD', 'ArrowRight'],
+  },
 };
 
 export const CAMERA = {
   fov: 34,
   pitchDeg: 48,
   yawDeg: 45, // 初始朝向：从 +X+Z 方向俯瞰
-  distance: 22,
+  distance: 25, // 岛放大后稍微拉远，看得到更多周围
   followDamping: 5,
   aimOffset: 2.0,
   fallFollowMinY: -6,
-  turnEdge: 0.2, // 光标进入屏幕左右 20% 区域开始转动视角
-  turnSpeed: 2.1, // 边缘处的最大转速（弧度/秒）
+  dragTurn: 0.005, // 按住中键左右拖动：每像素转动的弧度（拖 400 像素约 115°）
 };
 
 export const SPELLS = {
@@ -147,23 +150,23 @@ export const SPELLS = {
   novaLift: 13,
 };
 
-// —— 第 2 轮：14 种法术元数据（组合键与元素顺序无关；键名按本项目键位 W火 A水 S雷 D石）——
+// —— 第 2 轮：14 种法术元数据（组合键与元素顺序无关；键名按本项目键位 Q火 F水 E雷 R石）——
 // key：元素 id 按 fire < water < lightning < rock 排序后用 '+' 连接
 export const SPELL_BOOK = {
-  fire: { combo: 'W', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
-  water: { combo: 'A', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
-  lightning: { combo: 'S', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
-  rock: { combo: 'D', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
-  'fire+fire': { combo: 'W+W', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
-  'water+water': { combo: 'A+A', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
-  'lightning+lightning': { combo: 'S+S', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
-  'rock+rock': { combo: 'D+D', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
-  'fire+water': { combo: 'W+A', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
-  'fire+lightning': { combo: 'W+S', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
-  'fire+rock': { combo: 'W+D', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
-  'water+lightning': { combo: 'A+S', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
-  'water+rock': { combo: 'A+D', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
-  'lightning+rock': { combo: 'S+D', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
+  fire: { combo: 'Q', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
+  water: { combo: 'F', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
+  lightning: { combo: 'E', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
+  rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
+  'fire+fire': { combo: 'Q+Q', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
+  'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
+  'lightning+lightning': { combo: 'E+E', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
+  'rock+rock': { combo: 'R+R', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
+  'fire+water': { combo: 'Q+F', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
+  'fire+lightning': { combo: 'Q+E', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
+  'fire+rock': { combo: 'Q+R', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
+  'water+lightning': { combo: 'F+E', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
+  'water+rock': { combo: 'F+R', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
+  'lightning+rock': { combo: 'E+R', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
 };
 export const ELEMENT_ORDER = ['fire', 'water', 'lightning', 'rock'];
 
@@ -184,12 +187,26 @@ export const PROPS_FX = {
   shardLife: 2,
 };
 
+// —— 可破坏建筑（world/buildings.js）——
+// shed 木棚：怕火，着火后持续掉血；tower 石塔：只吃重击（石头 / 爆炸 / 铁砧 / 高速撞击）；stall 药剂摊：很脆，塌了会殉爆
+export const BUILDINGS = {
+  shed: { name: '木棚', hp: 6, radius: 1.3, height: 2.7, flammable: true },
+  tower: { name: '石塔', hp: 10, radius: 1.15, height: 4.7, armored: true },
+  stall: { name: '药剂摊', hp: 3, radius: 1.05, height: 2.1, volatile: true },
+  // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈
+  sites: [['shed', -9.6, -1.4, 1.43], ['tower', 9.6, -2.2, -1.35], ['stall', -1.6, 9.6, 2.97]],
+  burnTime: 4, // 木棚着火持续秒数（再被点燃会续时）
+  burnTick: 1.2, // 燃烧中每隔多少秒掉 1 点
+  slamMin: 7, // 物体撞墙速度超过此值才算撞击伤害
+};
+
 export const OVERLOAD = { sheepRadius: 5, sheepTime: 3, chickens: 4 };
 
 // —— 第 3 轮：战斗参数 ——
 export const COMBAT = {
   heroHp: 5,
   invuln: 0.7,
+  friendlyFireScale: 0.5, // 队友误伤倍率（向上取整）：1 = 全额，0.5 = 减半，0 = 不掉血
   reviveRadius: 2.6,
   reviveTime: 1.4,
   reviveHp: 3,

@@ -36,14 +36,16 @@ export function runPreviewRegression(h = window.__huna) {
     assertMuteControl(h, '.hm-menu', muteControl);
     canvas.focus();
   });
-  check('Menu ignores element, debug and mouse input', () => {
-    key('KeyW'); key('KeyA'); key('KeyS'); key('KeyD'); key('KeyT');
+  check('Menu ignores element, movement, debug and mouse input', () => {
+    key('KeyQ'); key('KeyF'); key('KeyE'); key('KeyR'); key('KeyW'); key('KeyT');
     mouse('mousedown', 0); mouse('mousedown', 1); mouse('mousedown', 2);
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 700, clientY: 300 }));
     h.tick(0.1);
-    mouse('mouseup', 2);
+    mouse('mouseup', 1); mouse('mouseup', 2); key('KeyW', false);
     assert(h.state === 'MENU' && h.input.slots.list.length === 0, 'Menu accepted a gameplay key');
     assert(h.player.body.statuses.squashed <= 0, 'Menu accepted squash');
-    assert(!h.input.walkHeld && h.player.moveDir.lengthSq() === 0, 'Menu accepted walking');
+    assert(!h.input.dragHeld && h.input.turnDelta === 0, 'Menu accepted a camera drag');
+    assert(h.player.moveDir.lengthSq() === 0, 'Menu accepted walking');
   });
   check('Menu book action opens the topmost named modal', () => {
     document.querySelector('[data-act="book"]').click();
@@ -67,20 +69,20 @@ export function runPreviewRegression(h = window.__huna) {
     assertMuteControl(h, '.hm-debug', muteControl);
   });
   canvas.focus();
+  key('KeyQ');
+  check('Gameplay element key loads a slot', () => assert(h.input.slots.list[0]?.id === 'fire', 'Q did not load fire'));
   key('KeyW');
-  check('Gameplay element key loads a slot', () => assert(h.input.slots.list[0]?.id === 'fire', 'W did not load fire'));
-  mouse('mousedown', 2);
   key('Tab');
   check('Combat book freezes all simulation and clears held movement', () => {
     assert(h.ui.book.open && !h.input.enabled, 'Gameplay was not disabled');
-    assert(!h.input.walkHeld && h.player.moveDir.lengthSq() === 0, 'Held right button leaked into the modal');
+    assert(!h.input.pressed(['KeyW']) && h.player.moveDir.lengthSq() === 0, 'Held W leaked into the modal');
     const before = frozen();
-    key('KeyA'); key('KeyS'); key('KeyT'); key('Backspace'); h.tick(3);
+    key('KeyF'); key('KeyE'); key('KeyD'); key('KeyT'); key('Backspace'); h.tick(3);
     assert(frozen() === before, 'Simulation advanced while reading');
     assert(h.input.slots.list.length === 1 && h.input.slots.list[0].id === 'fire', 'Modal changed loaded recipe');
     assert(h.input.keys.size === 0 && h.input.moveDir.lengthSq() === 0, 'Held movement leaked');
     assert(h.state === 'PLAYING', 'Modal reset the match');
-    mouse('mouseup', 2); // released while the modal is open
+    key('KeyW', false); key('KeyD', false); // released while the modal is open
   });
   check('Dialog traps Tab and Escape restores canvas focus', () => {
     const book = document.querySelector('.hm-book');
@@ -89,7 +91,8 @@ export function runPreviewRegression(h = window.__huna) {
     key('Escape');
     assert(!h.ui.book.open && h.input.enabled, 'Gameplay did not resume');
     assert(document.activeElement === canvas, 'Canvas focus was not restored');
-    assert(!h.input.walkHeld, 'Right button stayed held after the modal');
+    h.tick(1 / 60);
+    assert(h.input.keys.size === 0 && h.input.moveDir.lengthSq() === 0, 'Movement stayed held after the modal');
     key('KeyW', true, { repeat: true });
     assert(!h.input.pressed(['KeyW']), 'Old key repeat was accepted without a fresh press');
     key('KeyW', false);
@@ -99,7 +102,7 @@ export function runPreviewRegression(h = window.__huna) {
     assert(!document.querySelector('.hm-wave').classList.contains('show'), 'Wave banner did not expire');
   });
   h.input.slots.clear();
-  key('KeyW');
+  key('KeyQ');
   check('Left button casting consumes the loaded element', () => {
     mouse('mousedown', 0);
     assert(h.input.slots.list.length === 0, 'Cast did not consume recipe');
@@ -124,7 +127,7 @@ export function runPreviewRegression(h = window.__huna) {
       return atCast.result;
     };
     try {
-      key('KeyS');
+      key('KeyE');
       canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }));
     } finally { h.player.tryCast = originalCast; }
     assert(h.physics.time === before, 'Test accidentally advanced the simulation');
@@ -138,7 +141,7 @@ export function runPreviewRegression(h = window.__huna) {
   check('Reset returns to a clean inactive menu', () => {
     assert(h.state === 'MENU' && !h.ui.book.open && !h.input.enabled, 'Reset left gameplay active');
     assert(h.input.slots.list.length === 0 && h.input.keys.size === 0, 'Reset left input state');
-    assert(!h.input.walkHeld && h.input.turnRate === 0, 'Reset left the mouse engaged');
+    assert(!h.input.dragHeld && h.input.turnDelta === 0, 'Reset left the mouse engaged');
     assert(!document.querySelector('.hm-menu').inert, 'Menu remained inert');
     assertMuteControl(h, '.hm-menu', muteControl);
   });

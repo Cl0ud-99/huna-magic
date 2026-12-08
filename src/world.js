@@ -6,9 +6,10 @@ import { createSky } from './world/sky.js';
 import { createIslandTop } from './world/island.js';
 import { createIslandBase } from './world/islandBase.js';
 import { createFountain } from './world/fountain.js';
-import { createRailings } from './world/railings.js';
+import { createRailings } from './world/fence.js';
 import { createProps } from './world/props.js';
 import { createCauldron } from './world/cauldron.js';
+import { createBuildings } from './world/buildings.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -27,9 +28,10 @@ export function createWorld({ scene, physics, particles }) {
   createIslandTop(scene);
   const base = createIslandBase(scene);
   const fountain = createFountain(scene, physics, particles);
-  createRailings(scene, physics);
+  const railings = createRailings(scene, physics, particles);
   const cauldron = createCauldron(scene, physics, particles);
   const props = createProps(scene, physics, particles);
+  const buildings = createBuildings(scene, physics, particles);
 
   const v = new THREE.Vector3();
 
@@ -54,6 +56,7 @@ export function createWorld({ scene, physics, particles }) {
     fountain.update(dt, t);
     cauldron.update(dt, t);
     props.update(dt);
+    buildings.update(dt);
     for (const b of physics.bodies) {
       const ud = b.userData;
       // 穿过云海时喷出一团云雾
@@ -75,5 +78,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => props.reset(), sun: sky.sun, props, fountain, groundAt };
+  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt };
 }

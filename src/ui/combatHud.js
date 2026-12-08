@@ -6,6 +6,7 @@ export const COMBAT_HUD = `
     <div class="hm-hearts">
       <div data-hero="master" role="meter" aria-label="师父生命值" aria-valuemin="0">师父 <span aria-hidden="true"></span></div>
       <div data-hero="ahdai" role="meter" aria-label="阿呆生命值" aria-valuemin="0">阿呆 <span aria-hidden="true"></span></div>
+      <div data-hero="ayan" role="meter" aria-label="阿焰生命值" aria-valuemin="0">阿焰 <span aria-hidden="true"></span></div>
     </div>
     <div class="hm-wave-status" role="status" aria-live="polite" aria-atomic="true"><b></b><small></small></div>
   </div>
@@ -37,7 +38,7 @@ export function createCombatHUD(hud, root) {
   const bossFill = boss.querySelector('i'), bossValue = boss.querySelector('small');
   const revive = find('.hm-revive'), reviveText = revive.querySelector('b');
   const progress = revive.querySelector('[role="progressbar"]'), progressFill = progress.querySelector('i');
-  const rows = [find('[data-hero="master"]'), find('[data-hero="ahdai"]')];
+  const rows = [find('[data-hero="master"]'), find('[data-hero="ahdai"]'), find('[data-hero="ayan"]')];
   let phase = 'MENU', bannerT = 0;
 
   function show(el, shown) { visible(el, shown); flag(el, 'show', shown); }
@@ -75,7 +76,7 @@ export function createCombatHUD(hud, root) {
 
   function updateHUD(d) {
     if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR') return;
-    health(rows[0], d.player); health(rows[1], d.ai);
+    health(rows[0], d.player); health(rows[1], d.ai); health(rows[2], d.ai2);
     text(badgeTitle, `第 ${d.wave ?? 1} 波`);
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
@@ -89,7 +90,7 @@ export function createCombatHUD(hud, root) {
       attr(bossMeter, 'aria-valuemax', max); attr(bossMeter, 'aria-valuenow', hp);
       attr(bossMeter, 'aria-valuetext', `${hp} / ${max}`);
     }
-    const status = rescueStatus(d.player, d.ai);
+    const status = rescueStatus(d.player, [d.ai, d.ai2]);
     show(revive, !!status); flag(root, 'hm-has-rescue', !!status);
     if (status) {
       const percent = Math.round(status.progress * 100);

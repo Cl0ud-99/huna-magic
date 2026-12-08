@@ -35,6 +35,7 @@ export function bowling(caster, dir, mode) {
     pos: originOf(caster, V()), vel: V().set(dir.x * 12, 2, dir.z * 12), radius: 0.5, gravity: -26, life: 4.5,
     caster: b, immune: 0.35, object: g, light: '#ff7a2a', lightPower: 7,
     ground: 'roll', groundE: 0.55, wall: 'bounce', wallE: 0.95, pierce: true,
+    buildingHit: { dmg: 2, heavy: true, fire: true },
     onStep(p, dt) {
       const f = Math.exp(-0.3 * dt);
       p.vel.x *= f; p.vel.z *= f;

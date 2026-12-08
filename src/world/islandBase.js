@@ -8,12 +8,15 @@ import { mulberry32, range, clay, jitterGeometry, mergeStatic } from '../util.js
 export function createIslandBase(scene) {
   const r = mulberry32(4242);
   const R = ISLAND.radius;
+  const S = ISLAND.scale;
   const cTop = new THREE.Color(PALETTE.cliffTop);
   const cMid = new THREE.Color(PALETTE.cliffMid);
   const cDeep = new THREE.Color(PALETTE.cliffDeep);
 
   // 层叠倒锥
-  const layers = [[R * 0.99, 11.0, 1.4], [11.3, 8.6, 1.7], [8.9, 5.9, 2.0], [6.2, 3.1, 2.2], [3.3, 0.35, 2.6]];
+  // 半径与厚度随岛一起放大，倒锥比例不变
+  const layers = [[R * 0.99, 11.0, 1.4], [11.3, 8.6, 1.7], [8.9, 5.9, 2.0], [6.2, 3.1, 2.2], [3.3, 0.35, 2.6]]
+    .map(([rt, rb, h], i) => [i === 0 ? rt : rt * S, rb * S, h * S]);
   let y = -0.82;
   layers.forEach(([rt, rb, h], i) => {
     const segs = i === 0 ? 8 : 8 + Math.floor(r() * 3);
@@ -31,14 +34,14 @@ export function createIslandBase(scene) {
   // 钟乳垂石
   const stalMat = clay(PALETTE.cliffDeep, { roughness: 0.95, flatShading: true });
   const stalGroup = new THREE.Group();
-  for (let i = 0; i < 10; i++) {
-    const h = range(1.2, 3.2, r);
+  for (let i = 0; i < Math.round(10 * S); i++) {
+    const h = range(1.2, 3.2, r) * S;
     const geo = new THREE.ConeGeometry(range(0.35, 0.8, r), h, 5);
     jitterGeometry(geo, 0.08, { r });
     geo.rotateX(Math.PI);
     const ang = r() * Math.PI * 2;
-    const rad = range(2.5, 9.5, r);
-    const surfaceY = -0.82 - ((12.9 - rad) / 12.55) * 8.7;
+    const rad = range(2.5, 9.5, r) * S;
+    const surfaceY = -0.82 - ((12.9 * S - rad) / (12.55 * S)) * 8.7 * S;
     const m = new THREE.Mesh(geo, stalMat);
     m.position.set(Math.sin(ang) * rad, surfaceY + 0.35 - h / 2, Math.cos(ang) * rad);
     stalGroup.add(m);
@@ -50,14 +53,14 @@ export function createIslandBase(scene) {
   const leafBase = new THREE.SphereGeometry(0.13, 6, 4);
   leafBase.scale(1, 0.32, 0.7);
   const vines = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < Math.round(18 * S); i++) {
     const k = Math.floor(r() * 8);
     const e = octagonEdge(k, -0.04);
     const t = range(0.08, 0.92, r);
     const ox = -e.nx, oz = -e.nz; // 向外
     const tx = e.bx - e.ax, tz = e.bz - e.az;
     const tl = Math.hypot(tx, tz);
-    const len = range(1.4, 4.4, r);
+    const len = range(1.4, 4.4, r) * S;
     const ph = r() * 6.28;
     const pts = [];
     for (let j = 0; j <= 5; j++) {
@@ -88,7 +91,8 @@ export function createIslandBase(scene) {
   const mossCap = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
   const mossMat = clay(PALETTE.moss, { roughness: 0.95, flatShading: true });
   const rocks = [];
-  for (let i = 0; i < 7; i++) {
+  const ROCKS = Math.round(7 * S);
+  for (let i = 0; i < ROCKS; i++) {
     const g = new THREE.Group();
     const s = range(0.45, 1.15, r);
     const mat = clay(i % 2 ? PALETTE.cliffTop : PALETTE.cliffMid, { flatShading: true, roughness: 0.95 });
@@ -105,8 +109,8 @@ export function createIslandBase(scene) {
       g.add(cap);
     }
     mergeStatic(g);
-    const ang = (i / 7) * Math.PI * 2 + range(-0.3, 0.3, r);
-    const rad = range(15, 19.5, r);
+    const ang = (i / ROCKS) * Math.PI * 2 + range(-0.3, 0.3, r);
+    const rad = range(15, 19.5, r) * S;
     const baseY = range(-2.6, 1.2, r);
     g.position.set(Math.sin(ang) * rad, baseY, Math.cos(ang) * rad);
     g.rotation.y = r() * 6.28;

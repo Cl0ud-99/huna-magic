@@ -5,6 +5,13 @@ dist/
 artifacts/
 *.local
 *.log
+# work/ 下只保留可复用的脚本；截图、日志、性能探针和草稿不进仓库
+work/*
+!work/fetch-book-fonts.mjs
+!work/fetch-title-font.mjs
+!work/run-regressions.mjs
+!work/shots.mjs
+!work/book-shots.mjs
 .env
 .env.*
 .DS_Store

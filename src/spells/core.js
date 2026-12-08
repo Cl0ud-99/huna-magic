@@ -135,7 +135,7 @@ export function explode(pos, o = {}) {
     hit(body, { by: o.by ?? null, dmg: Math.max(1, Math.round((o.dmg ?? 2) * falloff + 0.3)), fire: o.fire ?? true, blast: o.ignite ?? true, heavy: true, spell: o.spell ?? 'explosion' });
   }
   ctx.world.fountain?.ripple(pos.x, pos.z, 1.5);
-  ctx.events.emit('explode', { pos: pos.clone(), by: o.by ?? null, hits });
+  ctx.events.emit('explode', { pos: pos.clone(), by: o.by ?? null, hits, radius, dmg: o.dmg ?? 2, fire: o.fire ?? true, spell: o.spell ?? 'explosion' });
   return hits;
 }
 

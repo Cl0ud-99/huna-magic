@@ -124,9 +124,10 @@ export function buildWizard(o = {}) {
   const crystalHalo = haloSprite(SPELLS.neutralColor, 0.75, 0.6);
   crystalHalo.position.y = 0.97;
   staff.add(crystalHalo);
-  const crystalLight = new THREE.PointLight(SPELLS.neutralColor, 1.6, 4, 2);
-  crystalLight.position.y = 0.97;
-  staff.add(crystalLight);
+  // 不再给每根法杖挂真实点光源：场景里灯的数量一变（队友登场、Boss 出场、受伤闪烁、变羊隐藏），
+  // three.js 就要把所有材质的着色器重编译一遍，造成 0.3~1.9 秒的卡顿。晶体发光由光晕精灵负责；
+  // 这里保留同名接口（color / intensity），调用方无需改动。
+  const crystalLight = { color: new THREE.Color(SPELLS.neutralColor), intensity: 1.6 };
 
   // 环绕元素球（世界朝向，挂在 root 上）
   const orbs = [0, 1].map(() => {

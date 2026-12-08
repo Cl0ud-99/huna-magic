@@ -4,9 +4,10 @@ import { createBody } from '../physics.js';
 import { buildBarrel, buildCrate, buildMushroom } from './propModels.js';
 import { createPropFx } from './propFx.js';
 
-const BARRELS = [[8.4, 0.6], [9.3, 1.5], [8.6, 2.5], [-4.6, 6.4], [-5.5, 7.2], [3.6, -7.6]];
-const CRATES = [[5.0, 7.2, 0], [5.95, 7.6, 0], [5.4, 7.35, 0.8], [-1.6, -6.4, 0], [-2.5, -5.7, 0], [-7.4, -4.6, 0]];
-const MUSHROOMS = [[-7.2, 2.0], [7.4, -4.2], [1.4, 8.6]];
+// 岛放大 1.5 倍：每堆道具的中心按比例外移，堆内相对位置不变（木箱叠放才不会散）
+const BARRELS = [[12.8, 1.4], [13.7, 2.3], [13.0, 3.3], [-7.15, 9.8], [-8.05, 10.6], [5.4, -11.4]];
+const CRATES = [[7.75, 10.9, 0], [8.7, 11.3, 0], [8.15, 11.05, 0.8], [-2.65, -9.45, 0], [-3.55, -8.75, 0], [-11.1, -6.9, 0]];
+const MUSHROOMS = [[-10.8, 3.0], [11.1, -6.3], [2.1, 12.9]];
 
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpV = new THREE.Vector3();

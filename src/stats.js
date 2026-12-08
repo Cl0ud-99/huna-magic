@@ -2,12 +2,13 @@
 import { spellCtx as ctx } from './spells.js';
 
 const zero = () => ({ friendlyHits: 0, friendlyDamage: 0, selfHarmCount: 0, cliffKills: 0, barrelKills: 0, anvilSquashes: 0, sheepCount: 0, overloadCount: 0, revives: 0, selfDeaths: 0 });
-const sideOf = (actor) => actor?.team === 'player' ? actor.voice === 'ahdai' ? 'ahdai' : 'master' : null;
+// 玩家没有 statsId，记作 master；AI 队友各自带 statsId（ahdai / ayan）
+const sideOf = (actor) => actor?.team === 'player' ? actor.statsId ?? 'master' : null;
 
 export function createGameStats(isActive = () => true) {
   const stats = {};
   const reset = () => Object.assign(stats, {
-    master: zero(), ahdai: zero(), elapsed: 0, wave: 0, friendlyFireCount: 0,
+    master: zero(), ahdai: zero(), ayan: zero(), elapsed: 0, wave: 0, friendlyFireCount: 0,
     cliffKills: 0, selfDeaths: 0, reviveCount: 0, overloadCount: 0, barrelKills: 0,
   });
   reset();

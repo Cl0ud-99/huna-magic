@@ -94,6 +94,7 @@ export function dropAnvil(pos, o = {}) {
     particles.emit('smoke', c, { count: 18, size: 0.42, speed: 3, colors: ['#e6dcc8', '#cfc2a8'] });
     particles.emit('burst', c, { color: '#9b7b5c', count: 20, size: 0.12 });
     flash(c, '#ffe0b0', 14, 0.3);
+    ctx.events.emit('anvilImpact', { pos: V().copy(pos), radius: R, by: o.by ?? null, dmg: 4 }); // 建筑：铁砧砸中
     ctx.world.fountain?.ripple(pos.x, pos.z, 2);
     ctx.shake(o.label ? 1 : 0.75);
     if (hitActor) ctx.hitStop(0.065);

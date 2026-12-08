@@ -7,6 +7,7 @@ const tmpC = new THREE.Color();
 const ZERO = new THREE.Vector3();
 const P = new THREE.Vector3();
 const V = new THREE.Vector3();
+const U = new THREE.Vector3(); // 速度里的附加偏移专用：不能复用 P，否则会覆盖已经算好的生成位置
 const rnd = (a, b) => a + (b - a) * Math.random();
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const DUST = ['#e9dfc8', '#dccfb4', '#f2eadb'];
@@ -129,8 +130,25 @@ const PRESETS = {
       if (i % 2) ps.spawn({ pos: P, vel: V.set(Math.cos(a) * 7, rnd(1, 3), Math.sin(a) * 7), life: 0.35, size: 0.09, sizeEnd: 0.02, color: o.color ?? '#ffffff', drag: 3, glow: true });
     }
   },
+  // 开局魔法阵：内外两圈金紫光点反向旋出 + 六个顶点升起光柱。
+  // 圈上的光点走不透明层：加色发光叠在浅色石板上会过曝成白色，看不出金紫。
+  magicCircle(ps, pos, o) {
+    const cols = o.colors ?? ['#ffc12e', '#9b5cff', '#ffa514', '#7a3cff'];
+    for (const [r, n, spin] of [[1.1, 36, 1], [1.9, 48, -1]]) {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        ps.spawn({ pos: P.set(pos.x + c * r, pos.y + 0.06, pos.z + s * r), vel: V.set(c * 0.9 - s * spin * 1.6, 0.05, s * 0.9 + c * spin * 1.6),
+          life: rnd(0.8, 1.1), size: 0.11, sizeEnd: 0.03, color: cols[i % cols.length], drag: 1.2 });
+      }
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      for (let j = 0; j < 4; j++) ps.spawn({ pos: P.set(pos.x + Math.cos(a) * 1.5, pos.y + 0.1, pos.z + Math.sin(a) * 1.5), vel: V.set(0, rnd(2, 4.5), 0),
+        life: rnd(0.6, 0.9), size: 0.09, sizeEnd: 0.02, color: j % 2 ? '#d98a00' : '#7a3cff', drag: 1, glow: true });
+    }
+  },
   cloud(ps, pos) {
-    for (let i = 0; i < 14; i++) ps.spawn({ pos: P.copy(pos).add(sphereDir(V, 0.6)), vel: sphereDir(V, 1.4).add(P.set(0, 0.8, 0)), life: rnd(1, 1.5), size: 0.4, sizeEnd: 1.1, color: pick(['#ffffff', '#ece6ff']), drag: 1.5 });
+    for (let i = 0; i < 14; i++) ps.spawn({ pos: P.copy(pos).add(sphereDir(V, 0.6)), vel: sphereDir(V, 1.4).add(U.set(0, 0.8, 0)), life: rnd(1, 1.5), size: 0.4, sizeEnd: 1.1, color: pick(['#ffffff', '#ece6ff']), drag: 1.5 });
   },
   bubble(ps, pos, o) {
     ps.spawn({ pos, vel: V.set(rnd(-0.15, 0.15), rnd(0.5, 1.1), rnd(-0.15, 0.15)), life: rnd(0.9, 1.5), size: 0.05, sizeEnd: 0.12, color: o.color, gravity: 0.3, drag: 0.5, glow: true });
@@ -148,7 +166,7 @@ const PRESETS = {
     for (let i = 0; i < (o.count ?? 14); i++) ps.spawn({ pos, vel: sphereDir(V, rnd(2, 6)).add(P.set(0, 2, 0)), life: rnd(0.25, 0.5), size: 0.06, sizeEnd: 0.01, color: o.color ?? pick(['#ffcf4a', '#ff7a2a', '#ff3b2a']), gravity: -12, glow: true });
   },
   smoke(ps, pos, o) {
-    for (let i = 0; i < (o.count ?? 10); i++) ps.spawn({ pos: P.copy(pos).add(sphereDir(V, 0.25)), vel: sphereDir(V, o.speed ?? 1.2).add(P.set(0, rnd(0.8, 1.6), 0)), life: rnd(0.8, 1.3), size: o.size ?? 0.18, sizeEnd: (o.size ?? 0.18) * 3, color: pick(o.colors ?? ['#2b2530', '#3c3540', '#1d1a22']), drag: 1.6 });
+    for (let i = 0; i < (o.count ?? 10); i++) ps.spawn({ pos: P.copy(pos).add(sphereDir(V, 0.25)), vel: sphereDir(V, o.speed ?? 1.2).add(U.set(0, rnd(0.8, 1.6), 0)), life: rnd(0.8, 1.3), size: o.size ?? 0.18, sizeEnd: (o.size ?? 0.18) * 3, color: pick(o.colors ?? ['#2b2530', '#3c3540', '#1d1a22']), drag: 1.6 });
   },
   drip(ps, pos) {
     ps.spawn({ pos, vel: V.set(rnd(-0.3, 0.3), -0.5, rnd(-0.3, 0.3)), life: 0.45, size: 0.05, sizeEnd: 0.03, color: '#8fe6ff', gravity: -12 });

@@ -8,14 +8,26 @@ export function createScreens(root, callbacks) {
   layer.className = 'hm-screens';
   layer.innerHTML = `
     <section class="hm-menu" aria-label="主菜单" aria-hidden="false">
+      <div class="hm-menu-options" aria-label="声音设置"></div>
       <div class="hm-menu-card">
-        <div class="hm-menu-spark">✦　✧　✦</div>
-        <h1>胡闹魔法</h1>
+        <div class="hm-menu-title">
+          <i class="hm-dust" aria-hidden="true" style="--x:2%;--y:18%;--d:0s;--s:18px">✦</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:12%;--y:78%;--d:.5s">✧</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:30%;--y:-6%;--d:1.1s;--s:12px">✦</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:62%;--y:-4%;--d:.3s">✧</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:84%;--y:12%;--d:.8s;--s:20px">✦</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:94%;--y:70%;--d:1.4s;--s:12px">✧</i>
+          <i class="hm-dust" aria-hidden="true" style="--x:48%;--y:92%;--d:.6s;--s:11px">✦</i>
+          <h1>胡闹魔法</h1>
+        </div>
         <p>一场注定误伤队友的炼金学院考核</p>
-        <div class="hm-menu-buttons"><button type="button" data-act="start">开始考核</button><button type="button" data-act="book">法术图鉴</button></div>
-        <div class="hm-menu-options" aria-label="声音设置"></div>
-        <small>右键按住移动　|　Shift 冲刺　|　鼠标靠边转视角<br>W/A/S/D 装填元素（最多 2 颗）　|　左键前放　|　中键自放　|　Tab 法术图鉴</small>
+        <div class="hm-menu-buttons"><button type="button" data-act="start" data-rune="✶">开始考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button></div>
         <div class="hm-menu-island">✦　浮空炼金露台　✦</div>
+      </div>
+      <div class="hm-menu-hint" role="note" aria-label="操作说明">
+        <span><kbd class="w">WASD</kbd>移动</span><span><kbd class="w">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
+        <span><kbd class="el" style="--c:#ff5a2a">Q</kbd><kbd class="el" style="--c:#29c7ff">F</kbd><kbd class="el" style="--c:#ffe135">E</kbd><kbd class="el" style="--c:#b5895a">R</kbd>装填元素</span>
+        <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放</span><span><kbd class="w">Tab</kbd>图鉴</span>
       </div>
     </section>
     <section class="hm-combat-hud" aria-label="战斗状态" aria-hidden="true" hidden inert>${COMBAT_HUD}</section>
@@ -73,7 +85,7 @@ export function createScreens(root, callbacks) {
       b.addEventListener('click', () => callbacks.onMute?.());
     }
     placeMute();
-    text(b, isMuted ? '声音：关' : '声音：开');
+    text(b, isMuted ? '🔇 关' : '🔊 开');
     attr(b, 'title', isMuted ? '打开声音' : '静音');
     attr(b, 'aria-label', isMuted ? '打开声音' : '静音');
     attr(b, 'aria-pressed', !!isMuted);

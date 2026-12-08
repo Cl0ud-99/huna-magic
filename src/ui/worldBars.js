@@ -1,0 +1,109 @@
+// 角色 / 建筑头顶血条。屏幕投影 DOM，节点按对象复用；Boss 用顶部大血条，这里不画。
+// 队友血条常驻；小怪与建筑只在掉血后显示 3 秒（再挨打会续时），避免满屏都是血条。
+// 倒地的队友改为显示金色救援进度（靠近自动拉起时逐渐填满）。
+import * as THREE from 'three';
+import { text, flag, width } from './hudDom.js';
+
+const v = new THREE.Vector3();
+const LOW = 0.4; // 队友血量比例 ≤ 40% 时血条闪烁
+const SHOW = 3; // 小怪 / 建筑掉血后血条停留秒数
+const FADE = 0.4; // 最后这段时间淡出
+
+export function createWorldBars(root) {
+  const layer = document.createElement('div');
+  layer.className = 'hm-hpbars';
+  layer.setAttribute('aria-hidden', 'true');
+  root.appendChild(layer);
+  const bars = new Map();
+  const memo = new Map(); // 非队友：上次看到的血量与剩余显示时间
+  let actors = [];
+
+  function make(a) {
+    const hero = a.team === 'player';
+    const kind = hero ? 'ally' : a.body?.type === 'building' ? 'bld' : 'foe';
+    const el = document.createElement('div');
+    el.className = `hm-hpbar ${kind}${a.body?.type === 'player' ? ' me' : ''}`;
+    el.innerHTML = '<b></b><div class="hm-hpbar-track"><i></i></div>';
+    layer.appendChild(el);
+    const bar = { el, kind, label: el.querySelector('b'), fill: el.querySelector('i'), track: el.querySelector('.hm-hpbar-track'), n: -1, shown: false };
+    bars.set(a, bar);
+    return bar;
+  }
+
+  function hide(bar) { if (bar.shown) { bar.el.style.display = 'none'; bar.shown = false; } }
+
+  function sync(list) {
+    actors = list.filter(Boolean);
+    const keep = new Set(actors);
+    for (const [a, bar] of bars) if (!keep.has(a)) { bar.el.remove(); bars.delete(a); }
+    for (const a of [...memo.keys()]) if (!keep.has(a)) memo.delete(a);
+  }
+
+  // 非队友只在最近掉过血时显示；返回透明度（0 = 不显示）
+  function recent(a, dt) {
+    let m = memo.get(a);
+    if (!m) { m = { hp: a.hp, t: 0 }; memo.set(a, m); }
+    if (a.hp < m.hp) m.t = SHOW;
+    else m.t = Math.max(0, m.t - dt);
+    m.hp = a.hp;
+    return Math.min(1, m.t / FADE);
+  }
+
+  function update(camera, dt = 0) {
+    const step = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    const w = window.innerWidth, h = window.innerHeight;
+    const seen = new Set();
+    const placed = [];
+    for (const a of actors) {
+      const body = a.body;
+      if (!body || a.kind === 'boss') continue;
+      const hero = a.team === 'player';
+      const max = a.maxHp ?? a.cfg?.hp;
+      if (!(max > 0) || !Number.isFinite(a.hp)) continue;
+      if (!hero && (a.dead || a.hp <= 0)) continue;
+      const alpha = hero ? 1 : recent(a, step);
+      if (alpha <= 0) continue;
+      if (hero && a.state === 'falling') continue;
+      const p = a.visualRoot?.position ?? body.pos;
+      v.set(p.x, p.y + body.height + 0.3, p.z).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.15) continue;
+      seen.add(a);
+      const bar = bars.get(a) ?? make(a);
+      if (bar.n !== max) { bar.n = max; bar.track.style.setProperty('--n', String(Math.min(12, Math.ceil(max)))); }
+      const me = body.type === 'player';
+      const down = hero && !!a.downed;
+      const hp = Math.min(max, Math.max(0, a.hp));
+      const rescue = Math.min(1, Math.max(0, a.reviveProgress ?? 0));
+      width(bar.fill, Math.round((down ? rescue : hp / max) * 1000) / 10);
+      text(bar.label, down ? (rescue > 0 ? '拉起中…' : '倒地 · 快来拉我')
+        : hero && !me ? a.shortName ?? a.name ?? '' : bar.kind === 'bld' ? a.name ?? '' : '');
+      flag(bar.el, 'down', down);
+      flag(bar.el, 'low', hero && !down && hp / max <= LOW);
+      const op = alpha >= 1 ? '' : alpha.toFixed(2);
+      if (bar.el.style.opacity !== op) bar.el.style.opacity = op;
+      placed.push({ bar, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h,
+        w: down ? 60 : me ? 64 : hero ? 50 : bar.kind === 'bld' ? 58 : 38, hgt: bar.label.textContent ? 27 : 14 });
+    }
+    // 屏幕空间避让：挨得近时，靠上的血条往上错开，不叠在一起
+    placed.sort((p, q) => q.y - p.y);
+    for (let i = 0; i < placed.length; i++) {
+      const p = placed[i];
+      for (let guard = 0; guard < placed.length; guard++) {
+        let moved = false;
+        for (let j = 0; j < i; j++) {
+          const q = placed[j];
+          if (Math.abs(p.x - q.x) >= (p.w + q.w) / 2 + 2) continue;
+          if (p.y <= q.y - q.hgt || p.y - p.hgt >= q.y) continue;
+          p.y = q.y - q.hgt - 2;
+          moved = true;
+        }
+        if (!moved) break;
+      }
+      p.bar.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (!p.bar.shown) { p.bar.el.style.display = 'block'; p.bar.shown = true; }
+    }
+    for (const [a, bar] of bars) if (!seen.has(a)) hide(bar);
+  }
+
+  return { sync, update, clear: () => sync([]) };
+}

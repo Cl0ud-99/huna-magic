@@ -1,4 +1,7 @@
 // Controlled fixtures inside the real running game; pass window.__huna and reload afterwards.
+// 救援规则：活着且能行动的队友站在 2.6 米内（完整 3D 距离）自动推进拉人，不需要按键；走开或被控即中断。
+import { edgePlacement } from '/src/ui/edgeArrows.js';
+
 export function runRescueRegression(h = window.__huna) {
   if (!h) throw new Error('Game did not initialize');
   window.requestAnimationFrame = () => 0;
@@ -8,9 +11,6 @@ export function runRescueRegression(h = window.__huna) {
     try { fn(); results.push({ name, pass: true }); }
     catch (error) { results.push({ name, pass: false, error: error.message }); }
   };
-  const key = (down) => document.querySelector('canvas').dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
-    code: 'Space', key: ' ', bubbles: true, cancelable: true,
-  }));
   const label = () => document.querySelector('.hm-revive b').textContent;
   const setup = () => {
     h.startMatch();
@@ -18,34 +18,33 @@ export function runRescueRegression(h = window.__huna) {
     h.player.placeAt(4, 0, 4);
     h.apprentice.placeAt(5.5, 0, 4);
     h.apprentice.makeDecision = () => {};
+    h.sister.placeAt(0, 0, -14); // 第二位队友停在远处，不参与这些受控救援夹具
     return h.apprentice;
   };
   const ai = setup();
   const originalControl = ai.control;
   const baseControl = Object.getPrototypeOf(Object.getPrototypeOf(ai)).control;
   ai.control = function (dt, t) { baseControl.call(this, dt, t); };
+  h.sister.control = function (dt, t) { baseControl.call(this, dt, t); };
   check('Far downed apprentice asks the player to approach', () => {
     h.player.placeAt(-4, 0, 4); ai.goDown(); h.tick(1 / 60);
-    assert(label() === '靠近阿呆', label());
+    assert(label() === '靠近阿呆即可拉起' && ai.reviveProgress === 0, label());
   });
-  check('Nearby downed apprentice asks for Space, not fake progress', () => {
-    h.player.placeAt(4, 0, 4); h.tick(1 / 60);
-    assert(label() === '按住空格拉起阿呆' && ai.reviveProgress === 0, label());
-  });
-  check('Holding Space advances real rescue and semantic progress', () => {
-    key(true); h.tick(0.4);
+  check('Standing near a downed apprentice rescues automatically, no key needed', () => {
+    h.player.placeAt(4, 0, 4); h.tick(0.4);
+    assert(h.input.keys.size === 0, 'Fixture is holding a key');
     assert(ai.reviveProgress > 0.2 && ai.reviveProgress < 0.5, `progress ${ai.reviveProgress}`);
     assert(label() === '正在拉起阿呆', label());
     assert(Number(document.querySelector('.hm-revive [role="progressbar"]').getAttribute('aria-valuenow')) > 20, 'HUD progress missing');
   });
-  check('Releasing Space interrupts progress on the next tick', () => {
-    key(false); h.tick(1 / 60);
-    assert(ai.reviveProgress === 0 && label() === '按住空格拉起阿呆', label());
+  check('Walking away interrupts progress on the next tick', () => {
+    h.player.placeAt(-4, 0, 4); h.tick(1 / 60);
+    assert(ai.reviveProgress === 0 && label() === '靠近阿呆即可拉起', label());
   });
   check('Controlled helper cannot rescue', () => {
-    h.player.body.statuses.shock = 0.8; key(true); h.tick(0.1);
+    h.player.placeAt(4, 0, 4); h.player.body.statuses.shock = 0.8; h.tick(0.1);
     assert(ai.reviveProgress === 0 && label() === '暂时无法救援', label());
-    key(false); h.player.body.statuses.shock = 0;
+    h.player.body.statuses.shock = 0;
   });
   check('Full 3D distance rejects a misleading horizontal near miss', () => {
     h.player.placeAt(4, 0, 4); ai.placeAt(6, 2, 4); ai.goDown();
@@ -53,11 +52,33 @@ export function runRescueRegression(h = window.__huna) {
     assert(!ai.reviveTick(h.player, 0.1) && ai.reviveProgress === 0, 'High target rescued');
   });
   check('A complete 1.4 second rescue restores three hearts', () => {
-    ai.placeAt(5.5, 0, 4); ai.goDown(); key(true); h.tick(1.45); key(false);
+    ai.placeAt(5.5, 0, 4); ai.goDown(); h.tick(1.45);
     assert(!ai.downed && ai.hp === 3, `state ${ai.state}, HP ${ai.hp}`);
     assert(document.querySelector('[data-hero="ahdai"]').getAttribute('aria-valuenow') === '3', 'Health meter not refreshed');
   });
-  check('Downed master waits for AI without asking for Space', () => {
+  check('Off-screen downed teammate gets an edge arrow inside the viewport; it clears after the rescue', () => {
+    const V3 = h.camera.position.constructor;
+    const arrow = () => [...document.querySelectorAll('.hm-edge')].find((el) => el.style.display === 'block');
+    let found = false;
+    for (const [px, pz] of [[12, 12], [-12, -12], [12, -12], [-12, 12]]) {
+      h.player.placeAt(px, 0, pz); ai.placeAt(-px, 0, -pz); ai.goDown(); h.tick(1.5);
+      const p = new V3().copy(ai.body.pos).setY(ai.body.pos.y + ai.body.height * 0.6).project(h.camera);
+      const off = edgePlacement(p.x, p.y, p.z > 1, innerWidth, innerHeight);
+      const el = arrow();
+      assert(!!off === !!el, `arrow ${el ? 'shown' : 'hidden'} while teammate is ${off ? 'off' : 'on'} screen`);
+      if (!off) continue;
+      found = true;
+      const r = el.querySelector('.hm-edge-tag').getBoundingClientRect();
+      assert(r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, `arrow outside viewport ${JSON.stringify(r)}`);
+      assert(el.textContent.includes('阿呆') && el.textContent.includes('米'), el.textContent);
+      break;
+    }
+    assert(found, 'No fixture put the teammate off screen');
+    h.player.placeAt(ai.body.pos.x + 1.2, 0, ai.body.pos.z); h.tick(1.6);
+    assert(!ai.downed && !arrow(), `teammate ${ai.state}, arrow ${!!arrow()}`);
+    h.player.placeAt(4, 0, 4); ai.placeAt(5.5, 0, 4); h.tick(1 / 60);
+  });
+  check('Downed master waits for AI without asking for a key', () => {
     ai.control = originalControl; ai.placeAt(-4, 0, 4); h.player.goDown(); h.tick(1 / 60);
     assert(label() === '等待阿呆靠近' && !label().includes('空格'), label());
   });

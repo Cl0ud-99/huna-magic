@@ -16,22 +16,23 @@ export function runMatchRegression(h = window.__huna) {
     for (const enemy of [...h.battle.enemies]) enemy.remove();
     h.tick(1 / 60);
   };
-  // Movement is "hold the right mouse button while the crosshair is away from the player".
+  // Movement is "hold W": camera-relative and independent of the crosshair.
   const canvas = h.renderer.domElement;
   const aim = () => {
     const r = canvas.getBoundingClientRect();
     window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.62 }));
   };
-  const moveKey = (down) => (down ? canvas : window).dispatchEvent(new MouseEvent(down ? 'mousedown' : 'mouseup', {
-    bubbles: true, cancelable: true, button: 2, clientX: 400, clientY: 300,
+  const moveKey = (down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
+    code: 'KeyW', key: 'w', bubbles: true, cancelable: true,
   }));
   const assertHeldMovement = () => {
-    assert(h.input.enabled && h.input.walkHeld, 'Wave transition dropped the held right button');
+    assert(h.input.enabled && h.input.pressed(['KeyW']), 'Wave transition dropped the held W key');
     assert(h.player.moveDir.lengthSq() > 0, 'Wave transition stopped movement');
   };
   h.resetSandbox(); h.startMatch();
   const muteControl = document.querySelector('[data-act="mute"]');
   h.apprentice.makeDecision = () => {};
+  h.sister.makeDecision = () => {};
   check('Held movement continues from the fight into intermission', () => {
     aim(); h.tick(1 / 60);
     moveKey(true);
@@ -97,7 +98,7 @@ export function runMatchRegression(h = window.__huna) {
   });
   check('Both heroes down triggers defeat and the rescue award branch', () => {
     h.stats.master.revives = 2;
-    h.player.goDown(); h.apprentice.goDown(); h.tick(1 / 60);
+    h.player.goDown(); h.apprentice.goDown(); h.sister.goDown(); h.tick(1 / 60);
     const awards = document.querySelector('.hm-awards');
     assert(h.state === 'DEFEAT' && !h.input.enabled, 'Defeat did not disable gameplay');
     assert(!awards.hidden && awards.textContent.includes('全员变成纸片！'), 'Defeat awards missing');

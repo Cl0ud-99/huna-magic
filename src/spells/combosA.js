@@ -33,6 +33,7 @@ export function bigFireball(caster, dir, mode) {
   new Projectile({
     pos: o, vel: V().set(dir.x * 15, 0.6, dir.z * 15), radius: 0.55, gravity: -2, life: 2.4, caster: b, immune: 0.3,
     object: ball, light: '#ff7a2a', lightPower: 10,
+    buildingHit: { dmg: 0 }, // 撞墙即爆炸，伤害走爆炸接入点
     onStep(p, dt) { ball.userData.shell.rotation.y += dt * 9; ball.scale.setScalar(1 + Math.sin(p.age * 30) * 0.06); },
     trail(p) {
       for (let i = 0; i < 2; i++) particles.spawn({ pos: p.pos, vel: V().set(rnd(-1, 1), rnd(0.5, 2), rnd(-1, 1)), life: rnd(0.3, 0.5), size: 0.32, sizeEnd: 0.05, color: FIRE[i % 3], glow: true, drag: 2 });
@@ -91,6 +92,7 @@ function spawnBall(caster, dir, o) {
   new Projectile({
     pos: originOf(caster, V()), vel: V().copy(dir).multiplyScalar(o.speed), radius: o.size, gravity: 0, life: o.life,
     caster: b, immune: 99, object: ball, light: '#ffe135', lightPower: 5, pierce: true, wall: 'bounce', wallE: 1,
+    buildingHit: { dmg: 0, shock: true },
     onBody: () => false,
     onStep(p, dt) {
       const g = ctx.physics.groundAt(p.pos.x, p.pos.z);

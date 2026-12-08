@@ -1,8 +1,12 @@
-// [Tab] 14 法术速查图鉴卡；打开时隔离背景交互，并把键盘焦点保留在图鉴中。
+// [Tab] 14 法术速查图鉴卡；打开时像卷轴一样从中间向上下滚开（样式见 bookStyle.js），隔离背景交互，并把键盘焦点保留在图鉴中。
 import { SPELL_BOOK, ELEMENTS } from '../config.js';
 
 const keyOf = (id) => ELEMENTS[id];
 let bookId = 0;
+// 便签随机歪一点点，像手贴上去的
+const TILT = [-0.6, 0.5, -0.3, 0.7, 0.2, -0.5];
+// 纸边的毛糙撕边（只作用在纸面背景层，不影响文字）
+const ROUGH = `<svg class="hm-book-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="hm-book-rough" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
 
 function chips(key) {
   return key.split('+').map((id) => {
@@ -11,13 +15,13 @@ function chips(key) {
   }).join('<i>+</i>');
 }
 
-function row(key) {
+function row(key, i = 0) {
   const s = SPELL_BOOK[key];
   const [left, right] = s.desc.split('｜');
-  return `<div class="hm-spell" style="--sc:${s.color}">
+  return `<div class="hm-spell" style="--sc:${s.color};--r:${TILT[i % TILT.length]}deg">
     <div class="hm-spell-k">${chips(key)}</div>
     <div class="hm-spell-b"><b>${s.name}</b><small>冷却 ${s.cd}s</small>
-      <p><em>左键</em>${left.replace(/^左：/, '')}</p><p><em>中键</em>${(right ?? '').replace(/^右：/, '')}</p></div>
+      <p><em>左键</em>${left.replace(/^左：/, '')}</p><p><em>右键</em>${(right ?? '').replace(/^右：/, '')}</p></div>
   </div>`;
 }
 
@@ -36,12 +40,20 @@ export function createSpellbook(root, options = {}) {
   el.hidden = el.inert = true;
   el.style.display = 'none';
   el.innerHTML = `<div class="hm-book-card">
-    <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、中键对自己放 · 塞第 3 颗会炸膛</span><button type="button" data-act="close-book" aria-label="关闭法术图鉴，返回游戏或菜单" title="关闭法术图鉴（Esc）">✕</button></div>
-    <h4>单元素</h4><div class="hm-book-grid">${singles.map(row).join('')}</div>
-    <h4>双元素组合</h4><div class="hm-book-grid">${combos.map(row).join('')}</div>
-    <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 油桶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>
+    <div class="hm-book-rod top"><button type="button" data-act="close-book" aria-label="关闭法术图鉴，返回游戏或菜单" title="关闭法术图鉴（Esc）">✕</button></div>
+    <div class="hm-book-paper" aria-hidden="true"></div>
+    <div class="hm-book-scroll">
+      <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、右键对自己放 · 塞第 3 颗会炸膛</span></div>
+      <h4>单元素</h4><div class="hm-book-grid">${singles.map((k, i) => row(k, i)).join('')}</div>
+      <h4>双元素组合</h4><div class="hm-book-grid">${combos.map((k, i) => row(k, i + singles.length)).join('')}</div>
+      <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 油桶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>
+    </div>
+    <div class="hm-book-rod bottom" aria-hidden="true"></div>
+    ${ROUGH}
   </div>`;
   root.appendChild(el);
+  // 手写字体是懒加载的：先在后台拉下来，第一次打开图鉴时就不会闪一下系统字体
+  setTimeout(() => { for (const f of ['24px "HM Hand"', '14px "HM Book"']) document.fonts?.load(f, '胡闹法术图鉴')?.catch(() => {}); }, 0);
   const closeButton = el.querySelector('[data-act="close-book"]');
   const siblings = new Map();
   let open = false;

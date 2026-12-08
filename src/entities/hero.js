@@ -31,6 +31,7 @@ export class Hero {
     this.overloadT = 0;
     this.reviveProgress = 0;
     this.reviveHeld = false;
+    this.reviveBy = null; // 正在拉自己的队友，HUD 用来显示“谁在救你”
     this.moveDir = new THREE.Vector3();
     this.aimPoint = new THREE.Vector3(spawn.x, 0, spawn.z + 3);
     this.aimDir = new THREE.Vector3(0, 0, 1);
@@ -95,7 +96,10 @@ export class Hero {
   onHit(h) {
     if (this.state === 'falling') return;
     if (h.blast || h.heavy) this.visual.kick('boom');
-    const dmg = h.dmg ?? 0;
+    let dmg = h.dmg ?? 0;
+    // 误伤减半（向上取整）：来源是同阵营的另一位角色时生效；自伤、敌人伤害不变
+    const from = h.by?.userData?.actor;
+    if (dmg > 0 && from && from !== this && from.team === this.team) dmg = Math.ceil(dmg * (COMBAT.friendlyFireScale ?? 1));
     if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0) return;
     const dealt = Math.min(this.hp, dmg);
     this.hp = Math.max(0, this.hp - dmg);
@@ -127,10 +131,11 @@ export class Hero {
     return this.downed && !!by?.canAct?.() && this.body.pos.distanceTo(by.body.pos) <= COMBAT.reviveRadius;
   }
 
-  // 队友在 2.6 米内按住拉人：每帧推进，满 1.4 秒复活
+  // 能行动的队友站在 2.6 米内即自动拉人：每帧推进，满 1.4 秒复活；走开或被控当帧中断
   reviveTick(by, dt) {
     if (!this.canRevive(by)) return false;
     this.reviveHeld = true;
+    this.reviveBy = by;
     this.reviveProgress = Math.min(1, this.reviveProgress + dt / COMBAT.reviveTime);
     ctx.sfx('harp', this.body.pos, { progress: this.reviveProgress });
     if (this.reviveProgress >= 1) this.revive(by);
@@ -193,6 +198,7 @@ export class Hero {
     this.body.padCooldown = 0;
     this.renderPos.copy(this.body.pos);
     this.reviveHeld = false;
+    this.reviveBy = null;
     this.burnT = 0;
     this.pillar.group.visible = false;
     this.downFx.hide();
@@ -240,7 +246,7 @@ export class Hero {
   }
 
   finishReviveFrame(dt) {
-    if (!this.reviveHeld) this.reviveProgress = 0;
+    if (!this.reviveHeld) { this.reviveProgress = 0; this.reviveBy = null; }
     this.reviveHeld = false;
   }
 

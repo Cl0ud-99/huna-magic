@@ -1,6 +1,6 @@
 // 波次管理：紫色传送门召唤敌人、三波刷新（W1 哥布林+野猪，W2 混合怪，W3 老院长）、波次间补 3 桶 + 2 箱
 import * as THREE from 'three';
-import { WAVES } from './config.js';
+import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
 import { ENEMY_CLASSES } from './entities/enemies.js';
 import { Headmaster } from './entities/boss.js';
@@ -39,7 +39,7 @@ export class Battle {
 
   position(i, n) {
     const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random() * 0.35;
-    const r = APOTHEM - 2.6;
+    const r = APOTHEM - 2.6 * ISLAND.scale; // 与岛同比例：刷新点离边缘的距离也放大
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
   }
 

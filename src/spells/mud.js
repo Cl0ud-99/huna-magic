@@ -34,6 +34,7 @@ export function mudBall(caster, dir, mode) {
   new Projectile({
     pos: start, vel: V().set(dir.x * (self ? 10 : 8), 1, dir.z * (self ? 10 : 8)), radius: 0.6, gravity: -20, life: LIFE,
     caster: b, immune: self ? 99 : 0.3, object: mesh, ground: 'roll', wall: 'end', pierce: true,
+    buildingHit: { dmg: 1, heavy: true, water: true },
     onBody(body, p) { stick(body, p); return false; },
     onStep(p, dt) {
       const k = Math.min(1, p.age / LIFE);

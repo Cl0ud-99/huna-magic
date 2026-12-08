@@ -81,6 +81,8 @@ export class Projectile {
         if (stopsAtFloor && hit.t >= floorT) break;
         this.pos.lerpVectors(from, to, hit.t);
         if (hit.wall) {
+          if (hit.wall.building || hit.wall.rail) ctx.events.emit('projectileWall', { wall: hit.wall, proj: this, by: o.caster ?? null });
+          if (hit.wall.rail?.broken) continue; // 护栏被这一下打碎：法术弹穿过缺口继续飞
           if (o.wall !== 'bounce') return this.end('wall');
           this.reflect(hit.wall);
           // 防止在夹角中反复以 t=0 撞墙；下一帧从最后一个有效接触点继续。
