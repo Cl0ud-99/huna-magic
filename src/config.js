@@ -200,9 +200,9 @@ export const BUILDINGS = {
   bookstall: { name: '书亭', hp: 4, radius: 1.0, height: 2.7, flammable: true, road: false, foot: { hx: 0.88, hz: 0.68, rr: 0.06 } },
   coop: { name: '鸡舍', hp: 3, radius: 0.9, height: 1.6, flammable: true, feathers: true, road: false, foot: { hx: 0.62, hz: 0.48, rr: 0.05 } },
   windmill: { name: '风车磨坊', hp: 9, radius: 1.3, height: 5.4, flammable: true, road: false, foot: { hx: 1.2, hz: 1.2, rr: 1.2 } },
-  // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈
-  sites: [['shed', -12.5, -1.8, 1.43], ['tower', 12.5, -2.85, -1.35], ['stall', -2.1, 12.5, 2.97],
-    ['tower', -12.3, 8.6, 2.18], ['shed', 0, -15, 0], ['stall', 13, 7.5, -2.09],
+  // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈；每种建筑只留一座
+  // （木棚 / 石塔 / 药剂摊原来各两座，降低密度时各去了一座）
+  sites: [['shed', 0, -15, 0], ['tower', -12.3, 8.6, 2.18], ['stall', 13, 7.5, -2.09],
     // 新建筑：位置由扫描选出，离刷怪圈（半径约 18.4）、路、道具都留了余量；门同样朝向岛中心
     ['greenhouse', 9.5, -12.5, -0.65], ['observatory', 6, 14.5, -2.749], ['well', -15, -5.5, 1.219],
     ['bookstall', -10, -12.5, 0.675], ['coop', -0.5, 16, 3.11], ['windmill', 20.5, 4.5, -1.787]],

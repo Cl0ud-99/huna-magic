@@ -37,10 +37,15 @@ const face = (x, z, tx = 0, tz = 0) => Math.atan2(tx - x, tz - z);
 const put = (kind, x, z, yaw, extra) => { sites.push({ kind, x, z, yaw, ...extra }); };
 const PROP_SPOTS = [...BARRELS, ...CRATES].map(([x, z]) => [x, z, 0.8]).concat(MUSHROOMS.map(([x, z]) => [x, z, 1.0]));
 
-// 建筑局部坐标 → 世界坐标（和 roads.js 的 inBuilding 同一套换算）
-const building = (i) => { const [, x, z, yaw = 0] = BUILDINGS.sites[i]; return { x, z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) }; };
-const near = (i, kind, lx, lz, ry = 0, extra) => {
-  const b = building(i);
+// 建筑局部坐标 → 世界坐标（和 roads.js 的 inBuilding 同一套换算）；每种建筑只摆了一座，按类型名找
+const building = (name) => {
+  const site = BUILDINGS.sites.find(([kind]) => kind === name);
+  if (!site) throw new Error(`decorSites: 建筑表里没有 ${name}`);
+  const [, x, z, yaw = 0] = site;
+  return { x, z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) };
+};
+const near = (name, kind, lx, lz, ry = 0, extra) => {
+  const b = building(name);
   put(kind, b.x + lx * b.c + lz * b.s, b.z - lx * b.s + lz * b.c, b.yaw + ry, extra);
 };
 // 相对另一件小物件摆（ox / oz 是它的局部偏移）
@@ -49,21 +54,15 @@ const beside = (o, kind, ox, oz, ry = 0, extra) => {
   put(kind, o.x + ox * c + oz * s, o.z - ox * s + oz * c, o.yaw + ry, extra);
 };
 
-// —— 按建筑摆的（sites 下标：0 木棚 1 石塔 2 药剂摊 3 石塔 4 木棚 5 药剂摊 6 温室 7 观星台 8 水井 9 书亭 10 鸡舍 11 风车）——
+// —— 按建筑摆的 ——
 // 都放在门朝向岛中心的那一侧或镜头能看到的侧面，不塞到建筑背后；物件的正面（局部 +z）朝向见各处注释
-near(0, 'clothesline', -2.6, -0.3, -Math.PI / 2); // 木棚朝镜头一侧的晾衣绳
-near(0, 'planter', -1.25, 1.5);
-near(0, 'bench', 2.1, 0.5, -Math.PI / 2); // 背对木棚、面朝镜头
-near(1, 'dummy', 2.6, 0.9, Math.PI / 2 - 0.25); // 石塔旁的小训练场：两个木人面对武器架
-near(1, 'dummy', 2.6, -0.9, Math.PI / 2 + 0.2);
-near(1, 'rack', 4.1, 0, -Math.PI / 2);
-near(2, 'planter', 1.4, 0.55);
-near(3, 'bench', -2.25, 0.3, -Math.PI / 2); // 塔脚的观景长椅，背对塔、面朝镜头
-near(3, 'planter', -1.25, 1.35);
+// 密度：每种建筑只摆一座，门口最多一只花盆；原来两座木棚 / 石塔 / 药剂摊各带一组小物件，现在只留一组
+near('shed', 'clothesline', 4.2, -0.2, Math.PI / 2); // 木棚朝镜头一侧的晾衣绳
+near('shed', 'planter', 1.35, 1.55);
 {
-  // 北边木棚的柴垛、靠在柴垛上的扫帚、砧木和橡木桶
+  // 木棚的柴垛、靠在柴垛上的扫帚、砧木和橡木桶
   const wood = { x: 2.05, z: -14.75, yaw: 0.2 };
-  const b = building(4);
+  const b = building('shed');
   const local = (lx, lz) => [b.x + lx * b.c + lz * b.s, b.z - lx * b.s + lz * b.c];
   [wood.x, wood.z] = local(2.05, 0.25);
   put('firewood', wood.x, wood.z, wood.yaw, { group: 'wood' });
@@ -73,40 +72,35 @@ near(3, 'planter', -1.25, 1.35);
   [wood.x, wood.z] = local(-2.15, 0.15);
   put('barrels', wood.x, wood.z, 0.3);
 }
-near(4, 'planter', -1.35, 1.55);
-near(4, 'planter', 1.35, 1.55);
-near(5, 'planter', 1.4, 0.5);
-near(5, 'sacks', -1.95, -0.5, 0.3);
-near(6, 'flowerBed', 1.72, -0.1, Math.PI / 2); // 温室两侧墙外的花坛
-near(6, 'flowerBed', -1.72, -0.1, Math.PI / 2);
-near(6, 'planter', 1.32, 1.55);
-near(6, 'planter', -1.32, 1.55);
-near(7, 'bench', 2.05, 0.75); // 观星台旁看星星的长椅
-near(7, 'planter', 1.3, 1.4);
-near(7, 'planter', -1.3, 1.4);
-near(8, 'bench', -1.75, 0.3, -Math.PI / 2); // 水井旁的长椅，背对水井、面朝镜头
-near(8, 'planter', -1.15, 1.1);
-near(9, 'books', -1.5, 0.45, 0.3); // 书亭旁的书堆和散落的书页
-near(9, 'books', 1.3, 1.35, 1.2);
-near(9, 'pages', 2.0, 2.2);
-near(9, 'bench', 2.3, 0.6);
-near(9, 'planter', -1.25, 1.25);
-near(10, 'hay', 2.05, 0.15, 0.3, { cat: true }); // 鸡舍旁：草垛（上面趴着一只猫）和一袋饲料
-near(10, 'sacks', 1.2, 1.45);
+near('tower', 'dummy', -2.4, 0.9, -Math.PI / 2 + 0.25); // 石塔旁的小训练场：两个木人面对武器架
+near('tower', 'dummy', -2.4, -0.9, -Math.PI / 2 - 0.2);
+near('tower', 'rack', -3.6, 0, Math.PI / 2);
+near('stall', 'planter', 1.4, 0.5);
+near('stall', 'sacks', -1.95, -0.5, 0.3);
+near('greenhouse', 'flowerBed', 1.72, -0.1, Math.PI / 2); // 温室两侧墙外的花坛
+near('greenhouse', 'flowerBed', -1.72, -0.1, Math.PI / 2);
+near('greenhouse', 'planter', 1.32, 1.55);
+near('observatory', 'bench', 2.05, 0.75); // 观星台旁看星星的长椅
+near('observatory', 'planter', 1.3, 1.4);
+near('well', 'bench', -1.75, 0.3, -Math.PI / 2); // 水井旁的长椅，背对水井、面朝镜头
+near('well', 'planter', -1.15, 1.1);
+near('bookstall', 'books', -1.5, 0.45, 0.3); // 书亭旁的书堆和散落的书页
+near('bookstall', 'pages', 2.0, 2.2);
+near('bookstall', 'planter', -1.25, 1.25);
+near('coop', 'hay', 2.05, 0.15, 0.3, { cat: true }); // 鸡舍旁：草垛（上面趴着一只猫）和一袋饲料
+near('coop', 'sacks', 1.2, 1.45);
 {
-  // 鸡舍和药剂摊之间的小菜园，三面篱笆，朝鸡舍的一面敞开
+  // 鸡舍旁的小菜园，三面篱笆，朝鸡舍的一面敞开
   const garden = { x: -5.76, z: 14.63, yaw: Math.PI / 2 + 0.08 };
   put('garden', garden.x, garden.z, garden.yaw, { group: 'garden' });
   beside(garden, 'fence', 0, -1.05, 0, { group: 'garden' });
   beside(garden, 'fence', 1.1, 0, Math.PI / 2, { group: 'garden' });
   beside(garden, 'fence', -1.1, 0, Math.PI / 2, { group: 'garden' });
 }
-near(11, 'sacks', 1.8, 0.85, 0.4); // 风车旁的麦袋和干草
-near(11, 'hay', -2.15, 0.25, -0.3);
 put('potionCrate', -4.4, -16.0, face(-4.4, -16.0, CAULDRON_POS.x, CAULDRON_POS.z)); // 炼金锅旁的药剂箱
 
-// —— 喷泉广场一圈：四个花盆（带灌木）和一条长椅，位置固定，面朝岛中心 ——
-for (const [x, z] of [[-4.61, -3.0], [5.47, 0.57], [-3.0, 4.61], [1.14, -5.38]]) put('planter', x, z, face(x, z), { shrub: true });
+// —— 喷泉广场一圈：两只花盆（带灌木）、一条长椅和告示板，位置固定，面朝岛中心 ——
+for (const [x, z] of [[5.47, 0.57], [-3.0, 4.61]]) put('planter', x, z, face(x, z), { shrub: true });
 put('bench', -3.98, -4.42, face(-3.98, -4.42));
 put('noticeBoard', -6.3, -2.81, face(-6.3, -2.81)); // 告示板在广场外圈，面朝岛中心
 

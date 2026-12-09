@@ -2,16 +2,17 @@
 // 每条路是一段三次贝塞尔：起点在广场环里，中段往一侧弯一点，末段顺着门的朝向笔直进门。
 import { BUILDINGS } from '../config.js';
 import { CAULDRON_POS } from './cauldron.js';
-import { mulberry32 } from '../util.js';
 
 const START_R = 3.75;
 const SEGS = [];
-const rng = mulberry32(4711);
 
-function addRoad(tx, tz, hw) {
+// 每条路中段往哪一侧弯、弯多少（正负是左右两边）。按建筑写死，不走随机序列：
+// 删掉某座建筑时，其余的路不会因为顺序变了而跟着改形状
+const BEND = { shed: -1.818, tower: -1.041, stall: 1.069, greenhouse: -1.751, observatory: -1.979, cauldron: 1.497 };
+
+function addRoad(tx, tz, hw, bend) {
   const a = Math.atan2(tx, tz), sx = Math.sin(a) * START_R, sz = Math.cos(a) * START_R;
   const dx = tx - sx, dz = tz - sz, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
-  const bend = (rng() < 0.5 ? -1 : 1) * (0.9 + rng() * 1.1);
   // P1 往一侧偏，P2 在直线上：终点切线和门的朝向一致
   const p1x = sx + dx / 3 + nx * bend, p1z = sz + dz / 3 + nz * bend;
   const p2x = sx + (dx * 2) / 3, p2z = sz + (dz * 2) / 3;
@@ -26,15 +27,15 @@ function addRoad(tx, tz, hw) {
   }
 }
 
-// 门都朝向岛中心（config.js 的 BUILDINGS.sites），路的终点放在门前踏步外面一点
+// 门都朝向岛中心（config.js 的 BUILDINGS.sites），路的终点放在门前踏步外面一点；road: false 的建筑不修路
 for (const [kind, x, z, yaw = 0] of BUILDINGS.sites) {
   if (BUILDINGS[kind].road === false) continue;
   const d = BUILDINGS[kind].radius + 0.35;
-  addRoad(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 0.85);
+  addRoad(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 0.85, BEND[kind]);
 }
 {
   const d = Math.hypot(CAULDRON_POS.x, CAULDRON_POS.z), k = (d - 1.75) / d;
-  addRoad(CAULDRON_POS.x * k, CAULDRON_POS.z * k, 0.7);
+  addRoad(CAULDRON_POS.x * k, CAULDRON_POS.z * k, 0.7, BEND.cauldron);
 }
 
 // 所有路段（island.js 沿着它们铺路基）

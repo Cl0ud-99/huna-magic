@@ -15,7 +15,7 @@ test('every decor site passes the placement check', () => {
 });
 
 test('there is something to look at, and every kind has a footprint entry', () => {
-  assert.ok(DECOR_SITES.length >= 40, `only ${DECOR_SITES.length} decor sites`);
+  assert.ok(DECOR_SITES.length >= 30, `only ${DECOR_SITES.length} decor sites`);
   for (const s of DECOR_SITES) {
     assert.ok(DECOR_FOOT[s.kind], `no footprint for ${s.kind}`);
     assert.ok(Number.isFinite(s.x) && Number.isFinite(s.z) && Number.isFinite(s.yaw), `bad site ${s.kind}`);
