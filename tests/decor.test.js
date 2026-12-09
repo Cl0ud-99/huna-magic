@@ -4,7 +4,7 @@ import { BUILDINGS, ISLAND } from '../src/config.js';
 import { APOTHEM, octagonExtent } from '../src/physics.js';
 import { CAULDRON_POS } from '../src/world/cauldron.js';
 import { BARRELS, CRATES, MUSHROOMS } from '../src/world/props.js';
-import { ROAD_COUNT, roadAt, roadEdge } from '../src/world/roads.js';
+import { ROAD_SEGS, roadEdge } from '../src/world/roads.js';
 import { DECOR_SITES, DECOR_FOOT, SPAWN_RING, decorProblems, footSamples } from '../src/world/decorSites.js';
 
 const near = (list, x, z, r) => list.some(([px, pz, pr = 0]) => Math.hypot(px - x, pz - z) < r + pr);
@@ -15,13 +15,13 @@ test('every decor site passes the placement check', () => {
 });
 
 test('there is something to look at, and every kind has a footprint entry', () => {
-  assert.ok(DECOR_SITES.length >= 60, `only ${DECOR_SITES.length} decor sites`);
+  assert.ok(DECOR_SITES.length >= 40, `only ${DECOR_SITES.length} decor sites`);
   for (const s of DECOR_SITES) {
     assert.ok(DECOR_FOOT[s.kind], `no footprint for ${s.kind}`);
     assert.ok(Number.isFinite(s.x) && Number.isFinite(s.z) && Number.isFinite(s.yaw), `bad site ${s.kind}`);
     assert.ok(octagonExtent(s.x, s.z) < APOTHEM, `${s.kind} is off the island`);
   }
-  for (const kind of ['lamp', 'bench', 'signpost', 'noticeBoard', 'barrels', 'sacks', 'hay', 'firewood', 'flowerBed', 'planter', 'clothesline', 'fence', 'dummy', 'rack', 'books', 'garden', 'potionCrate']) {
+  for (const kind of ['bench', 'noticeBoard', 'barrels', 'sacks', 'hay', 'firewood', 'flowerBed', 'planter', 'clothesline', 'fence', 'dummy', 'rack', 'books', 'garden', 'potionCrate']) {
     assert.ok(DECOR_SITES.some((s) => s.kind === kind), `no ${kind} placed`);
   }
 });
@@ -41,7 +41,7 @@ test('nothing sits on the monster spawn ring, props, cauldron or spawn point', (
   }
 });
 
-test('doorways stay clear so nobody walks into a lamp', () => {
+test('doorways stay clear', () => {
   for (const s of DECOR_SITES) {
     for (const [, bx, bz, yaw = 0] of BUILDINGS.sites) {
       const dx = s.x - bx, dz = s.z - bz, lx = dx * Math.cos(yaw) - dz * Math.sin(yaw), lz = dx * Math.sin(yaw) + dz * Math.cos(yaw);
@@ -51,14 +51,7 @@ test('doorways stay clear so nobody walks into a lamp', () => {
 });
 
 test('the placement check catches a site dropped on a road', () => {
-  const p = roadAt(0, 0.5);
+  const seg = ROAD_SEGS[0], p = { x: (seg.ax + seg.bx) / 2, z: (seg.az + seg.bz) / 2 };
   const bad = [{ kind: 'bench', x: p.x, z: p.z, yaw: 0 }];
   assert.ok(decorProblems(bad).some((m) => m.includes('路面')), 'a bench on the road was not flagged');
-});
-
-test('every road gets its own lamps', () => {
-  assert.ok(ROAD_COUNT >= BUILDINGS.sites.filter(([k]) => BUILDINGS[k].road !== false).length, 'road count');
-  const lamps = DECOR_SITES.filter((s) => s.kind === 'lamp');
-  assert.ok(lamps.length >= 12, `only ${lamps.length} lamps`);
-  for (const l of lamps) assert.ok(/^#[0-9a-f]{6}$/i.test(l.glow), `lamp glow ${l.glow}`);
 });

@@ -1,20 +1,18 @@
 // 小物件的摆放表：纯数据 + 校验，不依赖 three（Node 里也能跑）。
 // tests/decor.test.js 用 decorProblems() 守住“不压路、不插进建筑、不进刷怪圈、不压道具、不挡门口”。
-// 位置分两类：按建筑局部坐标手摆的（门朝 +z，lx / lz 是相对建筑的偏移，ry 是额外朝向），和沿喷泉广场 / 路网自动排的。
+// 位置分两类：按建筑局部坐标手摆的（门朝 +z，lx / lz 是相对建筑的偏移，ry 是额外朝向），和喷泉广场一圈直接给坐标的。
 import { BUILDINGS, ISLAND } from '../config.js';
 import { APOTHEM, octagonExtent } from '../physics.js';
 import { CAULDRON_POS } from './cauldron.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
-import { ROAD_COUNT, roadAt, roadEdge, inBuilding } from './roads.js';
+import { roadEdge, inBuilding } from './roads.js';
 
 export const SPAWN_RING = APOTHEM - 2.6 * ISLAND.scale; // 怪物刷新圈（battle.js position）
 
 // 每种小物件：r 占地半径（互相让开用）；hx / hz / rr 接触阴影的底面轮廓（模型局部坐标，正面朝 +z）；spot: false 不垫暗片
 // 没写 hx / hz 的（扫帚、书页）按半径 r 的圆算
 export const DECOR_FOOT = {
-  lamp: { r: 0.3, hx: 0.2, hz: 0.2, rr: 0.2, spread: 0.35, a: 0.8 },
   bench: { r: 0.8, hx: 0.74, hz: 0.24, rr: 0.06 },
-  signpost: { r: 0.3, hx: 0.1, hz: 0.1, rr: 0.1, spread: 0.3, a: 0.7 },
   noticeBoard: { r: 0.9, hx: 0.8, hz: 0.08, rr: 0.04 },
   barrels: { r: 0.85, hx: 0.62, hz: 0.6, rr: 0.25 },
   sacks: { r: 0.65, hx: 0.5, hz: 0.4, rr: 0.2 },
@@ -34,14 +32,10 @@ export const DECOR_FOOT = {
   potionCrate: { r: 0.6, hx: 0.4, hz: 0.3, rr: 0.05, spread: 0.3, a: 0.8 },
 };
 
-const WARM = '#ffd27a', CYAN = '#8fe9ff', VIOLET = '#c9a8ff';
 const sites = [];
 const face = (x, z, tx = 0, tz = 0) => Math.atan2(tx - x, tz - z);
 const put = (kind, x, z, yaw, extra) => { sites.push({ kind, x, z, yaw, ...extra }); };
-// 同一组（group）的小物件是成套摆的，不做互相让开
-const clearOf = (x, z, r, group) => sites.every((o) => (group && o.group === group) || Math.hypot(x - o.x, z - o.z) >= r + DECOR_FOOT[o.kind].r + 0.12);
 const PROP_SPOTS = [...BARRELS, ...CRATES].map(([x, z]) => [x, z, 0.8]).concat(MUSHROOMS.map(([x, z]) => [x, z, 1.0]));
-const clearOfProps = (x, z, m) => PROP_SPOTS.every(([px, pz, pr]) => Math.hypot(x - px, z - pz) >= pr + m);
 
 // 建筑局部坐标 → 世界坐标（和 roads.js 的 inBuilding 同一套换算）
 const building = (i) => { const [, x, z, yaw = 0] = BUILDINGS.sites[i]; return { x, z, yaw, c: Math.cos(yaw), s: Math.sin(yaw) }; };
@@ -111,72 +105,10 @@ near(11, 'sacks', 1.8, 0.85, 0.4); // 风车旁的麦袋和干草
 near(11, 'hay', -2.15, 0.25, -0.3);
 put('potionCrate', -4.4, -16.0, face(-4.4, -16.0, CAULDRON_POS.x, CAULDRON_POS.z)); // 炼金锅旁的药剂箱
 
-// 整个底面轮廓都不压路、不插进建筑
-function fits(kind, x, z, yaw, clearance) {
-  return clearOf(x, z, DECOR_FOOT[kind].r) && footSamples({ kind, x, z, yaw }).every(([px, pz]) => roadEdge(px, pz) >= clearance && !inBuilding(px, pz, 0));
-}
-
-// —— 喷泉广场一圈：先挑离路最远的位置，再每次挑离已选位置最远的，间隔均匀 ——
-const angDist = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); };
-function ring(kind, radius, clearance, count, minGap, yawOf, extra) {
-  const cands = [];
-  for (let k = 0; k < 120; k++) {
-    const a = (k / 120) * Math.PI * 2, x = Math.sin(a) * radius, z = Math.cos(a) * radius, yaw = yawOf({ x, z });
-    if (!fits(kind, x, z, yaw, clearance)) continue;
-    cands.push({ a, x, z, yaw, e: Math.min(...footSamples({ kind, x, z, yaw }).map(([px, pz]) => roadEdge(px, pz))) });
-  }
-  const chosen = [];
-  while (chosen.length < count && cands.length) {
-    let best = 0, bestScore = -1;
-    for (let i = 0; i < cands.length; i++) {
-      const c = cands[i], score = chosen.length ? Math.min(...chosen.map((o) => angDist(c.a, o.a))) : c.e;
-      if (score > bestScore) { bestScore = score; best = i; }
-    }
-    if (chosen.length && bestScore < minGap) break;
-    const c = cands.splice(best, 1)[0];
-    chosen.push(c);
-    put(kind, c.x, c.z, c.yaw, extra);
-  }
-}
-const inward = (c) => Math.atan2(c.z, -c.x); // 灯臂（局部 +x）指向岛中心
-ring('lamp', 4.75, 0.42, 6, 0.6, inward, { glow: WARM });
-ring('planter', 5.5, 0.45, 4, 0.7, (c) => face(c.x, c.z), { shrub: true });
-ring('bench', 5.95, 0.75, 3, 1.2, (c) => face(c.x, c.z));
-
-// —— 路边灯柱：每条路两根，左右交替，灯臂伸向路面；颜色跟着建筑走（温室 / 观星台青色，炼金锅紫色）——
-const ROAD_GLOW = [WARM, WARM, WARM, WARM, WARM, WARM, CYAN, CYAN, VIOLET];
-for (let i = 0; i < ROAD_COUNT; i++) {
-  [0.44, 0.8].forEach((f, k) => {
-    const p = roadAt(i, f), side = (i + k) % 2 ? 1 : -1, nx = -p.tz * side, nz = p.tx * side;
-    const x = p.x + nx * 1.42, z = p.z + nz * 1.42;
-    if (roadEdge(x, z) < 0.22 || !clearOf(x, z, DECOR_FOOT.lamp.r)) return;
-    if (Math.hypot(x - ISLAND.spawn.x, z - ISLAND.spawn.z) < 2.2 || !clearOfProps(x, z, 0.5)) return;
-    if (Math.hypot(x - CAULDRON_POS.x, z - CAULDRON_POS.z) < 2.4) return;
-    put('lamp', x, z, Math.atan2(nz, -nx), { glow: ROAD_GLOW[i] ?? WARM });
-  });
-}
-
-// —— 岔路口的路牌：相邻两条路起点方向的中间，离路最宽的那几个位置 ——
-{
-  const starts = Array.from({ length: ROAD_COUNT }, (_, i) => { const p = roadAt(i, 0.14); return Math.atan2(p.x, p.z); }).sort((a, b) => a - b);
-  const forks = starts.map((a, i) => {
-    const b = i + 1 < starts.length ? starts[i + 1] : starts[0] + Math.PI * 2, m = (a + b) / 2;
-    const x = Math.sin(m) * 7.3, z = Math.cos(m) * 7.3;
-    return { x, z, gap: b - a, e: roadEdge(x, z) };
-  }).filter((f) => f.e >= 0.55 && clearOf(f.x, f.z, DECOR_FOOT.signpost.r) && clearOfProps(f.x, f.z, 0.3)).sort((p, q) => q.gap - p.gap).slice(0, 5);
-  for (const f of forks) put('signpost', f.x, f.z, face(f.x, f.z));
-}
-
-// —— 告示板：广场外圈离路最远的位置，面朝岛中心 ——
-{
-  let best = null;
-  for (let k = 0; k < 120; k++) {
-    const a = (k / 120) * Math.PI * 2, x = Math.sin(a) * 6.9, z = Math.cos(a) * 6.9, yaw = face(x, z);
-    const e = Math.min(...footSamples({ kind: 'noticeBoard', x, z, yaw }).map(([px, pz]) => roadEdge(px, pz)));
-    if (e >= 0.7 && fits('noticeBoard', x, z, yaw, 0.7) && clearOfProps(x, z, 0.3) && (!best || e > best.e)) best = { x, z, e };
-  }
-  if (best) put('noticeBoard', best.x, best.z, face(best.x, best.z));
-}
+// —— 喷泉广场一圈：四个花盆（带灌木）和一条长椅，位置固定，面朝岛中心 ——
+for (const [x, z] of [[-4.61, -3.0], [5.47, 0.57], [-3.0, 4.61], [1.14, -5.38]]) put('planter', x, z, face(x, z), { shrub: true });
+put('bench', -3.98, -4.42, face(-3.98, -4.42));
+put('noticeBoard', -6.3, -2.81, face(-6.3, -2.81)); // 告示板在广场外圈，面朝岛中心
 
 export const DECOR_SITES = sites;
 

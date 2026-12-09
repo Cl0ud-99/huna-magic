@@ -79,16 +79,16 @@ await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.star
 await sleep(250);
 await shot('top');
 
-// 3：每种物件的特写：相机在物件正面（局部 +z）斜上方；灯柱从灯臂一侧看
+// 3：每种物件的特写：相机在物件正面（局部 +z）斜上方；晾衣绳和篱笆从侧面看
 await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze(); h.player.placeAt(0, 0, 3); h.tick(0.5); return true; })()`);
 const kinds = await ev(`(() => { const d = window.__huna.world.decor; return [...new Set(d.sites.map((s) => s.kind))]; })()`);
 const only = process.env.KINDS ? process.env.KINDS.split(',') : kinds;
-const TALL = { lamp: 2.5, signpost: 2.1, noticeBoard: 2.2, clothesline: 2.1, fence: 1.0, dummy: 1.8, rack: 1.5, windmill: 5.4 };
+const TALL = { noticeBoard: 2.2, clothesline: 2.1, fence: 1.0, dummy: 1.8, rack: 1.5 };
 for (const kind of only) {
   if (!kinds.includes(kind)) { console.log('skip', kind); continue; }
   const info = await ev(`(() => { const h = window.__huna, d = h.world.decor; ${hideHud}
     const s = d.sites.find((q) => q.kind === '${kind}'), c = Math.cos(s.yaw), sn = Math.sin(s.yaw), H = ${TALL[kind] ?? 1.2};
-    const dist = H > 2 ? 4.6 : H > 1.4 ? 3.6 : 2.9, side = ${kind === 'lamp' || kind === 'clothesline' || kind === 'fence' ? '2.0' : '0.9'};
+    const dist = H > 2 ? 4.6 : H > 1.4 ? 3.6 : 2.9, side = ${kind === 'clothesline' || kind === 'fence' ? '2.0' : '0.9'};
     const at = (lx, y, lz) => [s.x + lx * c + lz * sn, y, s.z - lx * sn + lz * c];
     const C = at(side, H * 0.75 + 0.9, dist), T = at(0, H * 0.42, 0);
     h.camera.position.set(C[0], C[1], C[2]); h.camera.lookAt(T[0], T[1], T[2]); h.camera.updateMatrixWorld(); h.renderer.render(h.scene, h.camera);

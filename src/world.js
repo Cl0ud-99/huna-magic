@@ -39,7 +39,7 @@ export function createWorld({ scene, physics, particles }) {
   const cauldron = createCauldron(scene, physics, particles);
   const props = createProps(scene, physics, particles);
   const buildings = createBuildings(scene, physics, particles);
-  const decor = createDecor(scene); // 纯装饰小物件（灯柱、长椅、花坛…）：没有碰撞，不进物理
+  const decor = createDecor(scene); // 纯装饰小物件（长椅、花坛、晾衣绳…）：没有碰撞，不进物理
   // 接触阴影：刚体脚下 + 建筑 / 蘑菇 / 炼金锅底下的暗片（见 contactShadows.js）
   const fixedSpots = [
     ...props.mushrooms.map((m) => ({ x: m.root.position.x, z: m.root.position.z, yaw: 0, hx: 0.34, hz: 0.34, rr: 0.34, spread: 0.6, a: 0.85 })),
@@ -81,7 +81,6 @@ export function createWorld({ scene, physics, particles }) {
     cauldron.update(dt, t);
     props.update(dt);
     buildings.update(dt);
-    decor.update(t);
     contact.update();
     for (const b of physics.bodies) {
       const ud = b.userData;

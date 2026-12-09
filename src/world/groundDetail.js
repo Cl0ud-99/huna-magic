@@ -35,7 +35,7 @@ export function createGroundDetail(scene, top) {
     [ISLAND.spawn.x, ISLAND.spawn.z, 1.2],
   ];
   const onIsland = (x, z) => octagonExtent(x, z) <= APOTHEM - 0.75 && Math.hypot(x, z) >= ISLAND.rimOuter + 1.3;
-  // 小物件（灯柱、长椅、花盆…）脚下也不长草、不撒碎石：按各自占地半径的包围圆让开
+  // 小物件（长椅、花盆…）脚下也不长草、不撒碎石：按各自占地半径的包围圆让开
   const decor = DECOR_SITES.map((d) => [d.x, d.z, DECOR_FOOT[d.kind].r + 0.1]);
   const clearOfProps = (x, z) => others.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br) && decor.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br);
   const wallDist = (x, z) => Math.min(...sites.map((s) => Math.hypot(x - s.x, z - s.z) - s.rad));

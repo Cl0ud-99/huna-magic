@@ -1,8 +1,8 @@
-// 纯装饰小物件：魔法灯柱、长椅、路牌、告示板、木桶堆、麻袋、干草垛、柴堆、砧木、花坛、花盆、晾衣绳、篱笆、
+// 纯装饰小物件：长椅、告示板、木桶堆、麻袋、干草垛、柴堆、砧木、花坛、花盆、晾衣绳、篱笆、
 // 训练木人、武器架、扫帚、书堆、书页、小菜园、药剂箱。
 // 没有碰撞体、不进物理：只是摆在场景里看的（摆放位置和体检见 decorSites.js）。
-// 每种物件先各自建好，再整场按材质合并（mergeStatic）：七十来件物件缩成“每种材质一次”的 draw call。
-// 约定：物件正面朝局部 +z（灯柱的灯臂伸向局部 +x），底面轮廓见 decorSites.js 的 DECOR_FOOT。
+// 每种物件先各自建好，再整场按材质合并（mergeStatic）：几十件物件缩成“每种材质一次”的 draw call。
+// 约定：物件正面朝局部 +z，底面轮廓见 decorSites.js 的 DECOR_FOOT。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { clay, glowMaterial, mergeStatic, mulberry32, canvasTexture } from '../util.js';
@@ -77,24 +77,6 @@ function materials() {
   return (shared = M);
 }
 
-// —— 魔法灯柱：石墩 + 铁柱 + 伸向路面的灯臂 + 挂着的发光灯笼，柱顶一颗小晶体 ——
-function lamp(M, r, s) {
-  const [g, add] = make(), glow = M.glowOf(s.glow);
-  add(rbox(0.36, 0.16, 0.36, M.stone, 0, 0.06, 0, 0.04));
-  add(cyl(0.07, 0.095, 0.16, M.iron, 0, 0.21, 0));
-  add(cyl(0.04, 0.05, 2.0, M.iron, 0, 1.26, 0));
-  for (const y of [0.8, 1.55]) add(cyl(0.062, 0.062, 0.05, M.iron, 0, y, 0));
-  add(box(0.6, 0.045, 0.045, M.iron, 0.27, 2.22, 0));
-  add(rot(box(0.42, 0.03, 0.03, M.iron, 0.18, 2.07, 0), 0, 0, 0.8));
-  add(cyl(0.012, 0.012, 0.16, M.iron, 0.5, 2.12, 0, 5));
-  add(mesh(new THREE.ConeGeometry(0.16, 0.12, 4).rotateY(Math.PI / 4), M.iron, 0.5, 1.99, 0));
-  add(rbox(0.17, 0.22, 0.17, glow, 0.5, 1.82, 0, 0.03));
-  for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(box(0.024, 0.24, 0.024, M.iron, 0.5 + dx * 0.085, 1.82, dz * 0.085));
-  add(box(0.21, 0.03, 0.21, M.iron, 0.5, 1.7, 0));
-  add(mesh(new THREE.OctahedronGeometry(0.075), glow, 0, 2.39, 0)).scale.set(1, 1.7, 1);
-  return g;
-}
-
 // —— 长椅：铁腿 + 三条座板 + 两条靠背板 ——
 function bench(M) {
   const [g, add] = make();
@@ -107,24 +89,6 @@ function bench(M) {
   }
   for (const z of [-0.09, 0.05, 0.19]) add(rbox(1.46, 0.05, 0.13, M.plank, 0, 0.44, z, 0.015));
   for (const y of [0.68, 0.86]) add(rot(rbox(1.46, 0.13, 0.045, M.plank, 0, y, -0.205, 0.015), -0.12, 0, 0));
-  return g;
-}
-
-// —— 路牌：一根木桩，三块指向不同方向的箭头木牌 ——
-function signpost(M) {
-  const [g, add] = make();
-  add(cyl(0.11, 0.14, 0.14, M.stone, 0, 0.05, 0));
-  add(cyl(0.045, 0.055, 1.95, M.wood, 0, 0.97, 0));
-  add(mesh(new THREE.ConeGeometry(0.07, 0.1, 8), M.wood, 0, 1.99, 0));
-  const arrow = (y, yaw, len, mat) => {
-    const sh = new THREE.Shape();
-    sh.moveTo(-0.06, -0.075); sh.lineTo(len - 0.13, -0.075); sh.lineTo(len - 0.13, -0.13); sh.lineTo(len, 0);
-    sh.lineTo(len - 0.13, 0.13); sh.lineTo(len - 0.13, 0.075); sh.lineTo(-0.06, 0.075); sh.closePath();
-    return rot(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: false }).translate(0, 0, -0.0175), mat, 0, y, 0), 0, yaw, 0);
-  };
-  add(arrow(1.72, 0.5, 0.6, M.plank));
-  add(arrow(1.45, 2.5, 0.54, M.plank));
-  add(arrow(1.18, -1.9, 0.5, M.plank));
   return g;
 }
 
@@ -435,9 +399,9 @@ function potionCrate(M, r) {
   return g;
 }
 
-const BUILDERS = { lamp, bench, signpost, noticeBoard, barrels, sacks, hay, firewood, chopBlock, flowerBed, planter, clothesline, fence, dummy, rack, broom, books, pages, garden, potionCrate };
+const BUILDERS = { bench, noticeBoard, barrels, sacks, hay, firewood, chopBlock, flowerBed, planter, clothesline, fence, dummy, rack, broom, books, pages, garden, potionCrate };
 
-// 返回 { sites, spots（接触阴影的底面轮廓）, counts, update(t) }
+// 返回 { root, sites, spots（接触阴影的底面轮廓）, counts, tris, sizes }
 export function createDecor(scene) {
   const M = materials();
   const root = new THREE.Group();
@@ -460,16 +424,5 @@ export function createDecor(scene) {
   });
   mergeStatic(root);
   scene.add(root);
-  // 灯柱的晶体和灯笼轻轻呼吸
-  const seen = new Set(), lamps = [];
-  for (const s of DECOR_SITES) {
-    if (s.kind !== 'lamp' || seen.has(s.glow)) continue;
-    seen.add(s.glow);
-    const mat = M.glowOf(s.glow);
-    lamps.push({ mat, base: mat.color.clone(), phase: seen.size * 1.7 });
-  }
-  return {
-    root, sites: DECOR_SITES, spots, counts, tris, sizes,
-    update(t) { for (const l of lamps) l.mat.color.copy(l.base).multiplyScalar(0.88 + 0.12 * Math.sin(t * 2.6 + l.phase)); },
-  };
+  return { root, sites: DECOR_SITES, spots, counts, tris, sizes };
 }

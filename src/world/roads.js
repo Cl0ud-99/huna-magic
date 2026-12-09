@@ -6,7 +6,6 @@ import { mulberry32 } from '../util.js';
 
 const START_R = 3.75;
 const SEGS = [];
-const LINES = []; // 每条路的折线点、累计弧长和总长（decorSites.js 沿着路摆灯柱用）
 const rng = mulberry32(4711);
 
 function addRoad(tx, tz, hw) {
@@ -16,19 +15,15 @@ function addRoad(tx, tz, hw) {
   // P1 往一侧偏，P2 在直线上：终点切线和门的朝向一致
   const p1x = sx + dx / 3 + nx * bend, p1z = sz + dz / 3 + nz * bend;
   const p2x = sx + (dx * 2) / 3, p2z = sz + (dz * 2) / 3;
-  const pts = [[sx, sz]], cum = [0];
   let px = sx, pz = sz;
   for (let i = 1; i <= 14; i++) {
     const t = i / 14, u = 1 - t;
     const x = u * u * u * sx + 3 * u * u * t * p1x + 3 * u * t * t * p2x + t * t * t * tx;
     const z = u * u * u * sz + 3 * u * u * t * p1z + 3 * u * t * t * p2z + t * t * t * tz;
     SEGS.push({ ax: px, az: pz, bx: x, bz: z, hw });
-    cum.push(cum[i - 1] + Math.hypot(x - px, z - pz));
-    pts.push([x, z]);
     px = x;
     pz = z;
   }
-  LINES.push({ pts, cum, len: cum[cum.length - 1], hw });
 }
 
 // 门都朝向岛中心（config.js 的 BUILDINGS.sites），路的终点放在门前踏步外面一点
@@ -44,16 +39,6 @@ for (const [kind, x, z, yaw = 0] of BUILDINGS.sites) {
 
 // 所有路段（island.js 沿着它们铺路基）
 export const ROAD_SEGS = SEGS;
-export const ROAD_COUNT = LINES.length;
-
-// 第 i 条路弧长比例 f 处的位置和单位切线方向（tx, tz）
-export function roadAt(i, f) {
-  const L = LINES[i], target = Math.min(1, Math.max(0, f)) * L.len;
-  let k = 1;
-  while (k < L.cum.length - 1 && L.cum[k] < target) k++;
-  const [ax, az] = L.pts[k - 1], [bx, bz] = L.pts[k], seg = L.cum[k] - L.cum[k - 1] || 1, t = (target - L.cum[k - 1]) / seg;
-  return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, tx: (bx - ax) / seg, tz: (bz - az) / seg };
-}
 
 // 离最近一条路的路边多远：负数在路面上
 export function roadEdge(x, z) {
