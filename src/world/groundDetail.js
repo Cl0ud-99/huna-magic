@@ -10,6 +10,7 @@ import { CAULDRON_POS } from './cauldron.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
 import { WIND, windy, grassClump, flowerStem, flowerHead } from './foliage.js';
 import { roadEdge } from './roads.js';
+import { DECOR_SITES, DECOR_FOOT } from './decorSites.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -34,7 +35,9 @@ export function createGroundDetail(scene, top) {
     [ISLAND.spawn.x, ISLAND.spawn.z, 1.2],
   ];
   const onIsland = (x, z) => octagonExtent(x, z) <= APOTHEM - 0.75 && Math.hypot(x, z) >= ISLAND.rimOuter + 1.3;
-  const clearOfProps = (x, z) => others.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br);
+  // 小物件（灯柱、长椅、花盆…）脚下也不长草、不撒碎石：按各自占地半径的包围圆让开
+  const decor = DECOR_SITES.map((d) => [d.x, d.z, DECOR_FOOT[d.kind].r + 0.1]);
+  const clearOfProps = (x, z) => others.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br) && decor.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br);
   const wallDist = (x, z) => Math.min(...sites.map((s) => Math.hypot(x - s.x, z - s.z) - s.rad));
   // 路面（roads.js）上不长草、不撒碎石
   const free = (x, z) => onIsland(x, z) && clearOfProps(x, z) && wallDist(x, z) >= 0.3 && roadEdge(x, z) > 0.55;

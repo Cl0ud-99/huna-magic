@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const TAG = process.argv[2] || 'base';
+const KINDS = (process.env.KINDS || 'shed,tower,stall').split(',');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const GAME_URL = process.env.GAME_URL || 'http://localhost:5188/';
 const PORT = 9336;
@@ -15,7 +16,7 @@ const profile = mkdtempSync(join(tmpdir(), 'huna-bshot-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--no-first-run',
   '--no-default-browser-check', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const watchdog = setTimeout(() => { console.log('TIMEOUT'); chrome.kill(); process.exit(2); }, 240000);
+const watchdog = setTimeout(() => { console.log('TIMEOUT'); chrome.kill(); process.exit(2); }, 540000);
 
 let wsUrl;
 for (let i = 0; i < 100 && !wsUrl; i++) {
@@ -71,7 +72,7 @@ console.log('per-building', JSON.stringify(await ev(`(() => { const out = {};
   return out; })()`)));
 
 // 1：游戏视角（玩家站在建筑和岛中心之间）
-for (const kind of ['shed', 'tower', 'stall']) {
+for (const kind of KINDS) {
   await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze();
     const b = h.world.buildings.list.find((q) => q.kind === '${kind}'), d = Math.hypot(b.x, b.z);
     h.player.placeAt(b.x - (b.x / d) * 4.5, 0, b.z - (b.z / d) * 4.5); h.tick(1.5); return true; })()`);
@@ -88,7 +89,7 @@ const CLOSE = (kind) => `(() => { const h = window.__huna, b = h.world.buildings
   h.camera.position.set(b.x + ux * 5.2 - uz * 2.2, b.cfg.height * 0.9 + 1.4, b.z + uz * 5.2 + ux * 2.2);
   h.camera.lookAt(b.x, b.cfg.height * 0.45, b.z); h.camera.updateMatrixWorld(); h.renderer.render(h.scene, h.camera); return true; })()`;
 await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze(); h.player.placeAt(0, 0, 3); h.tick(0.5); return true; })()`);
-for (const kind of ['shed', 'tower', 'stall']) {
+for (const kind of KINDS) {
   await ev(CLOSE(kind));
   await sleep(250);
   await shot(`close-${kind}`);
@@ -105,7 +106,7 @@ for (const kind of ['shed', 'tower']) {
 }
 
 // 4：开裂瞬间（0.25 s 后），高机位看烟囱 / 垛口 / 招牌被震落、飞在半空
-for (const kind of ['tower', 'shed', 'stall']) {
+for (const kind of KINDS) {
   console.log('falling', kind, await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze(); h.tick(0.1);
     const B = h.world.buildings, b = B.list.find((q) => q.kind === '${kind}');
     B.hit(b, { dmg: Math.floor(b.maxHp / 2) + 1, heavy: true, by: h.player.body }); h.tick(0.25);

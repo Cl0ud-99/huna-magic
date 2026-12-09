@@ -13,6 +13,7 @@ import { createBuildings } from './world/buildings.js';
 import { createContactShadows } from './world/contactShadows.js';
 import { createGroundDetail } from './world/groundDetail.js';
 import { createVista } from './world/vista.js';
+import { createDecor } from './world/decor.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -38,10 +39,12 @@ export function createWorld({ scene, physics, particles }) {
   const cauldron = createCauldron(scene, physics, particles);
   const props = createProps(scene, physics, particles);
   const buildings = createBuildings(scene, physics, particles);
+  const decor = createDecor(scene); // 纯装饰小物件（灯柱、长椅、花坛…）：没有碰撞，不进物理
   // 接触阴影：刚体脚下 + 建筑 / 蘑菇 / 炼金锅底下的暗片（见 contactShadows.js）
   const fixedSpots = [
     ...props.mushrooms.map((m) => ({ x: m.root.position.x, z: m.root.position.z, yaw: 0, hx: 0.34, hz: 0.34, rr: 0.34, spread: 0.6, a: 0.85 })),
     { x: CAULDRON_POS.x, z: CAULDRON_POS.z, yaw: 0, hx: 0.62, hz: 0.62, rr: 0.62, spread: 0.6, a: 0.75 },
+    ...decor.spots,
   ];
   const spots = [];
   const contact = createContactShadows(scene, physics, {
@@ -78,6 +81,7 @@ export function createWorld({ scene, physics, particles }) {
     cauldron.update(dt, t);
     props.update(dt);
     buildings.update(dt);
+    decor.update(t);
     contact.update();
     for (const b of physics.bodies) {
       const ud = b.userData;
@@ -100,5 +104,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact, ground, vista };
+  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact, ground, vista, decor };
 }
