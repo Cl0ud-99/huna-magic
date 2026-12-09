@@ -21,7 +21,7 @@ const chrome = spawn(CHROME, [
 const killAll = () => { try { chrome.kill(); } catch {} };
 chrome.on('exit', (code) => log('chrome exited', code));
 chrome.on('error', (e) => log('chrome spawn error', e.message));
-const watchdog = setTimeout(() => { log('TIMEOUT'); killAll(); process.exit(2); }, Number(process.env.WATCHDOG_MS || 170000));
+const watchdog = setTimeout(() => { log('TIMEOUT'); killAll(); process.exit(2); }, Number(process.env.WATCHDOG_MS || 300000)); // 全套 11 组约 180 秒，留足余量
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pageSocket() {

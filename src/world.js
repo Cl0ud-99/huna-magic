@@ -8,8 +8,9 @@ import { createIslandBase } from './world/islandBase.js';
 import { createFountain } from './world/fountain.js';
 import { createRailings } from './world/fence.js';
 import { createProps } from './world/props.js';
-import { createCauldron } from './world/cauldron.js';
+import { createCauldron, CAULDRON_POS } from './world/cauldron.js';
 import { createBuildings } from './world/buildings.js';
+import { createContactShadows } from './world/contactShadows.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -32,6 +33,19 @@ export function createWorld({ scene, physics, particles }) {
   const cauldron = createCauldron(scene, physics, particles);
   const props = createProps(scene, physics, particles);
   const buildings = createBuildings(scene, physics, particles);
+  // 接触阴影：刚体脚下 + 建筑 / 蘑菇 / 炼金锅底下的暗片（见 contactShadows.js）
+  const fixedSpots = [
+    ...props.mushrooms.map((m) => ({ x: m.root.position.x, z: m.root.position.z, yaw: 0, hx: 0.34, hz: 0.34, rr: 0.34, spread: 0.6, a: 0.85 })),
+    { x: CAULDRON_POS.x, z: CAULDRON_POS.z, yaw: 0, hx: 0.62, hz: 0.62, rr: 0.62, spread: 0.6, a: 0.75 },
+  ];
+  const spots = [];
+  const contact = createContactShadows(scene, physics, {
+    statics: () => {
+      spots.length = 0;
+      spots.push(...fixedSpots, ...buildings.contactSpots());
+      return spots;
+    },
+  });
 
   const v = new THREE.Vector3();
 
@@ -57,6 +71,7 @@ export function createWorld({ scene, physics, particles }) {
     cauldron.update(dt, t);
     props.update(dt);
     buildings.update(dt);
+    contact.update();
     for (const b of physics.bodies) {
       const ud = b.userData;
       // 穿过云海时喷出一团云雾
@@ -78,5 +93,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt };
+  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact };
 }

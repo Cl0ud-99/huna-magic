@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { BUILDINGS, PHYSICS } from '../config.js';
 import { clay, glowMaterial, shadows } from '../util.js';
 import { surface, scaleUV, wrapCylinderUV, BRICK_TILE, SHINGLE_TILE } from './textures.js';
+import { groundAO } from './contactShadows.js';
 import { ctx, explode, hit } from '../spells/core.js';
 
 const FIRE = ['#ff5a2a', '#ffb02e', '#ffe36a'];
@@ -109,6 +110,13 @@ const MODELS = {
   },
 };
 
+// 接触阴影的底面轮廓（模型局部坐标，门朝 +z）：hx / hz 半宽，rr 圆角（= 半宽就是圆），spread 暗部往外扩多远
+const FOOT = {
+  shed: { hx: 1.12, hz: 1.02, rr: 0.1, spread: 0.6, a: 0.9 },
+  tower: { hx: 1.1, hz: 1.1, rr: 1.1, spread: 0.7, a: 0.9 },
+  stall: { hx: 0.92, hz: 0.52, rr: 0.08, spread: 0.5, a: 0.85 },
+};
+
 export function createBuildings(scene, physics, particles) {
   const list = [];
   const chunks = [];
@@ -122,6 +130,7 @@ export function createBuildings(scene, physics, particles) {
     shadows(g);
     scene.add(g);
     const flashMats = Object.values(mats);
+    for (const m of flashMats) groundAO(m); // 墙根压暗：越贴地越暗（碎块落地后也一样）
     for (const m of flashMats) { m.emissive.set('#ffffff'); m.emissiveIntensity = 0; }
     const b = {
       kind, cfg, name: cfg.name, hp: cfg.hp, maxHp: cfg.hp, team: 'neutral', x, z, group: g, mats, flashMats, debris,
@@ -327,6 +336,14 @@ export function createBuildings(scene, physics, particles) {
     }
   }
 
+  // 接触阴影用：活着的建筑的底面轮廓（塌了就不再垫，瓦砾自己有投影）
+  const spots = [];
+  function contactSpots() {
+    spots.length = 0;
+    for (const b of list) if (!b.dead) spots.push(b.spot ??= { x: b.x, z: b.z, yaw: b.group.rotation.y, ...FOOT[b.kind] });
+    return spots;
+  }
+
   function reset() {
     for (const b of list) { scene.remove(b.group); if (!b.dead) physics.removeCircle(b.collider); }
     for (const p of rubble) scene.remove(p);
@@ -338,5 +355,5 @@ export function createBuildings(scene, physics, particles) {
   }
 
   BUILDINGS.sites.forEach(spawn);
-  return { list, alive, update, reset, hit: damage };
+  return { contactSpots, list, alive, update, reset, hit: damage };
 }

@@ -50,17 +50,17 @@ export function createSky(scene) {
   const hemi = new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 0.62);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(PALETTE.sun, 3.4);
-  sun.position.set(-7, 20, 11);
+  const sun = new THREE.DirectionalLight(PALETTE.sun, 3.55); // 太阳压低后地面受光少一点，强度略补
+  sun.position.set(-7, 17, 11); // 仰角 57° → 52°：俯视角下影子能从物体旁边露出来
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
-  const span = 17 * S; // 阴影范围覆盖放大后的整座岛
+  const span = 13.6 * S; // 收紧到岛的外接圆（半径约 24.4）再留一点边，阴影贴图精度提高约 25%
   sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
   sc.near = 2; sc.far = 60 * S;
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.radius = 4; // PCF 软化半径（r187 已去掉 PCFSoftShadowMap，只能靠这个柔化边缘）
+  sun.shadow.normalBias = 0.012; // 原来 0.025 把影子推离物体，底部露亮缝
+  sun.shadow.radius = 2.5; // PCF 软化半径（r187 已去掉 PCFSoftShadowMap）；太大会把贴地那一段糊掉
   scene.add(sun, sun.target);
 
   const rim = new THREE.DirectionalLight(PALETTE.rim, 0.9);
