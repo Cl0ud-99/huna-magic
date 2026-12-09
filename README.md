@@ -56,3 +56,4 @@ node --test tests/physics-projectile.test.js
 
 - [交互与战斗 HUD 优化记录](docs/iteration-2026-12-03.md)
 - [第一层关卡、四人小队与界面皮肤迭代记录 · 接下来的计划](docs/iteration-2026-12-08.md)
+- [场景建模优化记录：建筑、地面细节与远景 · 接下来的计划](docs/iteration-2026-12-09.md)

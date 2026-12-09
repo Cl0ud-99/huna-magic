@@ -37,6 +37,8 @@
   - 标题、法术名和 HUD 大字：站酷快乐体 ZCOOL KuaiLe，19 KB。
   - 正文：小赖 Xiaolai，175 KB。
   - 许可证文本在 `src/assets/`。
+
+> **2026-12-09 更正**：这套字体已被后续提交 `df15c25` 替换。现在标题和 HUD 大字用站酷庆科黄油体 ZCOOL QingKe HuangYou（`hm-title` 13.02 kB，`hm-hand` 47.63 kB），正文用寒蝉全圆体 ChillRoundF（`hm-book` 165.56 kB，按仓库提交和 SHA256 固定），并关掉了合成粗体，详见 [iteration-2026-12-09.md](iteration-2026-12-09.md)。下面“已执行的验证”表里的字体大小是 `e5cb682` 当时的构建结果，保留作记录。
 - 删除临时的 `?font=` 字体试看模块（`ui/fontDemo.js`）。
 - 文案改成游戏口吻：属性卡、选角提示、大招描述、充能说明、剩余敌人数、救援提示、图鉴说明和改键提示，都去掉了「AI 操控时」「即可」这类说明书式措辞。测试里断言的文案已同步更新。
 
@@ -61,9 +63,13 @@
   1. `gh auth switch --hostname github.com --user Cl0ud-99`
   2. `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push cl0ud main`
   3. `gh auth switch --hostname github.com --user YSJ-cli`（推完切回）
+
+> **2026-12-09 更新**：机器 `cloud99` 上没有 `gh`，上面这套切账号流程用不上。推 `cl0ud` 直接用 Git 凭据管理器里存好的凭据：`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git push cl0ud main`。另外，`claude workspace/huna-magic` 那份 checkout 的远程名是反过来的：`origin` = Cl0ud-99，`backup` = YSJ-cli。详见 [iteration-2026-12-09.md](iteration-2026-12-09.md)。
 - 线上试玩地址：https://cl0ud-99.github.io/huna-magic/。
 
 ## 接下来的计划（按优先级）
+
+> **2026-12-09 进展**：第 1 项已完成，11 组浏览器回归全部通过。第 3 项的线上部署和资源都确认了，但仍未在浏览器里实机打开。其余几项还没动。
 
 1. **补跑浏览器回归**：交互、救援、波次与结算、布局（320×568、812×375、1280×360、1280×800）都要跑。文案、属性卡和暂停窗改动后还没确认，跑完要刷新页面恢复 `requestAnimationFrame`。
 2. **自然通关第一层 6 波**：不用受控夹具，用不同角色实际打一遍，记录以下数据，再据此调整 `WAVES`、`elite`、`boss` 的数值：
