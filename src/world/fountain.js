@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PALETTE, ISLAND } from '../config.js';
-import { clay, mulberry32, range, mergeStatic } from '../util.js';
+import { clay, mulberry32, range, mergeStatic, bakeAO } from '../util.js';
 
 const MAX_RIPPLES = 6;
 
@@ -24,7 +24,8 @@ export function createFountain(scene, physics, particles) {
 
   // 池沿：16 块圆角石
   const rimR = (R + ISLAND.rimOuter) / 2;
-  const rim = new THREE.InstancedMesh(new RoundedBoxGeometry(1.0, 0.3, 0.42, 2, 0.09), clay('#ffffff', { roughness: 0.8 }), 16);
+  const rim = new THREE.InstancedMesh(bakeAO(new RoundedBoxGeometry(1.0, 0.3, 0.42, 2, 0.09), (x, y) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(y, -0.15, 0.12)),
+    clay('#ffffff', { roughness: 0.8, vertexColors: true }), 16); // 顶点 AO：贴地处和石块之间压暗
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   for (let i = 0; i < 16; i++) {

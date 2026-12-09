@@ -1,5 +1,6 @@
 // 组装：渲染器 → 场景 / 物理 / 玩家 / 三位 AI 队友 / 波次 / 法术 / HUD → MENU 环绕镜头（选角色）→ 战斗状态机
 import * as THREE from 'three';
+import { createSkyEnvironment } from './world/envMap.js';
 import { CAMERA, ISLAND, COMBAT, WAVES, PLAYER } from './config.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
@@ -23,12 +24,15 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.94;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+// 环境光照：天空色板生成的渐变环境图（world/envMap.js），背光面补天空蓝、不再死黑；投影保持冷色、不被冲淡
+scene.environment = createSkyEnvironment(renderer);
+scene.environmentIntensity = 0.7; // 地面类材质自己再乘 0.25~0.35，墙面 / 道具拿到足够补光，地面不泛白
 const camera = new THREE.PerspectiveCamera(CAMERA.fov, window.innerWidth / window.innerHeight, 0.5, 700);
 const pitch = THREE.MathUtils.degToRad(CAMERA.pitchDeg);
 let camYaw = THREE.MathUtils.degToRad(CAMERA.yawDeg); // 可绕玩家转动：按住中键左右拖动时变化
@@ -43,6 +47,16 @@ refreshCamOffset();
 const particles = new ParticleSystem(scene);
 const physics = new PhysicsWorld();
 const world = createWorld({ scene, physics, particles });
+// scene.environment 只在材质没自带 envMap 时生效，而且这时 three 会用 scene.environmentIntensity 覆盖材质的 envMapIntensity。
+// 想单独压低环境反射的材质（地砖、压条石等，envMapIntensity < 1）显式挂上同一张环境图，强度 = 全局 × 自己的系数。
+scene.traverse((o) => {
+  for (const m of [].concat(o.material ?? [])) {
+    if (m.isMeshStandardMaterial && !m.envMap && m.envMapIntensity !== 1) {
+      m.envMap = scene.environment;
+      m.envMapIntensity *= scene.environmentIntensity;
+    }
+  }
+});
 const input = new Input(renderer.domElement, camera);
 input.setEnabled(false);
 const audio = createAudio();

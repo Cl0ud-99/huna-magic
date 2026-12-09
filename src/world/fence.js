@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PALETTE, ISLAND } from '../config.js';
 import { octagonEdge } from '../physics.js';
-import { mulberry32, range, clay } from '../util.js';
+import { mulberry32, range, clay, bakeAO } from '../util.js';
 import { ctx } from '../spells/core.js';
 
 const SLAM = 8; // 撞上护栏的速度达到多少才撞碎（正常走路 5.6 撞不碎，被炸飞 / 冲撞能撞碎）
@@ -27,17 +27,17 @@ export function createRailings(scene, physics, particles) {
   const r = mulberry32(555);
   const posts = Math.round(7 * ISLAND.scale); // 每条边的柱子数，间距和原来一样
   const edges = ISLAND.railEdges;
-  const stoneB = clay(PALETTE.stoneB, { roughness: 0.85 });
-  const stoneA = clay(PALETTE.stoneA, { roughness: 0.85 });
+  const stoneB = clay(PALETTE.stoneB, { roughness: 0.85, vertexColors: true });
+  const stoneA = clay(PALETTE.stoneA, { roughness: 0.85, vertexColors: true });
   const inst = (geo, mat, n) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
     scene.add(m);
     return m;
   };
-  const postM = inst(new RoundedBoxGeometry(0.38, 0.95, 0.38, 2, 0.07), stoneB, edges.length * posts);
-  const capM = inst(new RoundedBoxGeometry(0.5, 0.14, 0.5, 2, 0.05), stoneA, edges.length * posts);
-  const beamM = inst(new RoundedBoxGeometry(1, 0.2, 0.26, 2, 0.06), stoneA, edges.length * (posts - 1) * 2);
+  const postM = inst(bakeAO(new RoundedBoxGeometry(0.38, 0.95, 0.38, 2, 0.07), (x, y) => 0.62 + 0.38 * THREE.MathUtils.smoothstep(y, -0.475, 0.1)), stoneB, edges.length * posts);
+  const capM = inst(bakeAO(new RoundedBoxGeometry(0.5, 0.14, 0.5, 2, 0.05), (x, y) => 0.8 + 0.2 * THREE.MathUtils.smoothstep(y, -0.07, 0.05)), stoneA, edges.length * posts);
+  const beamM = inst(bakeAO(new RoundedBoxGeometry(1, 0.2, 0.26, 2, 0.06), (x, y) => 0.8 + 0.2 * THREE.MathUtils.smoothstep(y, -0.1, 0.08)), stoneA, edges.length * (posts - 1) * 2);
   const meshes = [postM, capM, beamM];
   const o = new THREE.Object3D();
   const put = (mesh, x, y, z, rx, ry, rz, sx = 1, sy = 1, sz = 1) => {

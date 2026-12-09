@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { PALETTE, ISLAND } from '../config.js';
 import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mulberry32, range, clay, pick } from '../util.js';
+import { mulberry32, range, clay, pick, bakeAO } from '../util.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -16,7 +16,8 @@ export function createIslandTop(scene) {
   // 石台主体（顶面 -0.08，砖缝处可见）
   const slab = new THREE.Mesh(
     new THREE.CylinderGeometry(R, R * 0.985, 0.8, 8, 1, false, Math.PI / 8),
-    clay(PALETTE.slab, { roughness: 0.92 }),
+    // 砖缝里看到的就是这块石台：压暗一截、少反环境光，缝才读得出来
+    clay(new THREE.Color(PALETTE.slab).multiplyScalar(0.62), { roughness: 0.95, envMapIntensity: 0.3 }),
   );
   slab.position.y = -0.48;
   slab.receiveShadow = true;
@@ -24,9 +25,10 @@ export function createIslandTop(scene) {
   scene.add(slab);
 
   // 边缘压条石：每条边 5 块，高低略有错落
-  const borderGeo = new RoundedBoxGeometry(1, 0.34, 0.72, 1, 0.08);
+  // 顶点 AO：越靠下越暗，石块之间的缝和贴地处压出暗部
+  const borderGeo = bakeAO(new RoundedBoxGeometry(1, 0.34, 0.72, 1, 0.08), (x, y) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(y, -0.17, 0.14));
   const PER_EDGE = Math.round(5 * ISLAND.scale); // 边变长后每条边多铺几块，单块尺寸基本不变
-  const border = new THREE.InstancedMesh(borderGeo, clay('#ffffff', { roughness: 0.85 }), 8 * PER_EDGE);
+  const border = new THREE.InstancedMesh(borderGeo, clay('#ffffff', { roughness: 0.85, envMapIntensity: 0.35, vertexColors: true }), 8 * PER_EDGE);
   const stoneTints = [PALETTE.stoneB, PALETTE.stoneDark, PALETTE.stoneA];
   let bi = 0;
   for (let k = 0; k < 8; k++) {
@@ -45,12 +47,13 @@ export function createIslandTop(scene) {
       bi++;
     }
   }
-  border.castShadow = false;
+  border.castShadow = true; // 压条石高出地砖一截，投一点影更有体积
   border.receiveShadow = true;
   scene.add(border);
 
   // 倒角石砖：暖灰 / 米黄微色差 + 高低错落 + 偶尔缺砖
-  const tileGeo = new RoundedBoxGeometry(0.93, 0.3, 0.93, 1, 0.07);
+  // 顶点 AO：砖的侧面越往下越暗，砖缝里看下去是暗的；顶面（y = 0.15）不变
+  const tileGeo = bakeAO(new RoundedBoxGeometry(0.93, 0.3, 0.93, 1, 0.07), (x, y) => 0.5 + 0.5 * THREE.MathUtils.smoothstep(y, -0.15, 0.13));
   const tiles = [];
   const G = Math.ceil(APOTHEM);
   for (let gx = -G; gx <= G; gx++) {
@@ -65,7 +68,7 @@ export function createIslandTop(scene) {
       tiles.push([gx, gz]);
     }
   }
-  const tileMesh = new THREE.InstancedMesh(tileGeo, clay('#ffffff', { roughness: 0.82 }), tiles.length);
+  const tileMesh = new THREE.InstancedMesh(tileGeo, clay('#ffffff', { roughness: 0.82, envMapIntensity: 0.25, vertexColors: true }), tiles.length);
   const tileTints = [PALETTE.stoneA, PALETTE.stoneA, PALETTE.stoneB, PALETTE.stoneC];
   tiles.forEach(([x, z], i) => {
     dummy.position.set(x + range(-0.02, 0.02, r), -0.15 + range(-0.025, 0.03, r), z + range(-0.02, 0.02, r));
@@ -89,7 +92,8 @@ export function createIslandTop(scene) {
   for (let i = 0; i < 18; i++) {
     wedges.push(new THREE.LatheGeometry(plazaPts, 4, i * seg + 0.012, seg - 0.024).translate(0, range(-0.015, 0.012, r), 0));
   }
-  const plaza = new THREE.Mesh(mergeGeometries(wedges), clay(PALETTE.stoneC, { roughness: 0.8 }));
+  const plazaGeo = bakeAO(mergeGeometries(wedges), (x, y) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(y, -0.3, -0.05));
+  const plaza = new THREE.Mesh(plazaGeo, clay(PALETTE.stoneC, { roughness: 0.8, envMapIntensity: 0.25, vertexColors: true }));
   plaza.receiveShadow = true;
   scene.add(plaza);
 

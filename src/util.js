@@ -80,6 +80,19 @@ export function jitterGeometry(geo, amount, { r = rand, minY = -Infinity, maxY =
   return geo;
 }
 
+// 顶点 AO：按 f(x, y, z)（几何体局部坐标）给每个顶点写一个变暗系数（1 = 不变暗）到顶点色。
+// 材质要开 vertexColors: true；InstancedMesh 的 setColorAt 会和它相乘，所以原来的随机色差照样保留。
+// 注意：mergeStatic 只保留 position / normal / uv，合并过的网格不要用这个。
+export function bakeAO(geo, f) {
+  const p = geo.attributes.position, n = p.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = f(p.getX(i), p.getY(i), p.getZ(i));
+    arr[i * 3] = arr[i * 3 + 1] = arr[i * 3 + 2] = k;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+
 export function shadows(obj, cast = true, receive = true) {
   obj.traverse((o) => {
     if (o.isMesh) {
