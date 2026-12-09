@@ -104,6 +104,21 @@ for (const kind of ['shed', 'tower']) {
   await shot(`cracked-${kind}`);
 }
 
+// 4：开裂瞬间（0.25 s 后），高机位看烟囱 / 垛口 / 招牌被震落、飞在半空
+for (const kind of ['tower', 'shed', 'stall']) {
+  console.log('falling', kind, await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze(); h.tick(0.1);
+    const B = h.world.buildings, b = B.list.find((q) => q.kind === '${kind}');
+    B.hit(b, { dmg: Math.floor(b.maxHp / 2) + 1, heavy: true, by: h.player.body }); h.tick(0.25);
+    for (const s of ['.hm-ui', '.hm-screens']) { const e = document.querySelector(s); if (e) e.style.visibility = 'hidden'; }
+    for (const L of h.particles.layers ?? []) L.mesh.visible = false;
+    const d = Math.hypot(b.x, b.z), ux = -b.x / d, uz = -b.z / d;
+    h.camera.position.set(b.x + ux * 5.5 - uz * 1.5, b.cfg.height + 4.2, b.z + uz * 5.5 + ux * 1.5);
+    h.camera.lookAt(b.x, b.cfg.height * 0.7, b.z); h.camera.updateMatrixWorld(); h.renderer.render(h.scene, h.camera);
+    return 'hp ' + b.hp + (b.cracked ? ' cracked' : '') + ' loose left ' + b.loose.length; })()`));
+  await sleep(250);
+  await shot(`falling-${kind}`);
+}
+
 clearTimeout(watchdog);
 ws.close();
 chrome.kill();

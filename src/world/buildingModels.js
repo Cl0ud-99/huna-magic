@@ -30,7 +30,7 @@ function mesh(geo, mat, x, y, z) {
 // 共用的几何体 / 不参与闪白的材质
 const ICO = new THREE.IcosahedronGeometry(1, 0);
 const CORK = new THREE.CylinderGeometry(0.036, 0.03, 0.05, 8);
-const SCALLOP = new THREE.CylinderGeometry(0.15, 0.15, 0.03, 10, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2); // 朝下的半圆垂边
+const SCALLOP = new THREE.CylinderGeometry(0.15, 0.15, 0.03, 10, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1); // 朝下的扁半圆垂边，压扁了才不挡后排货架
 const lathe = (pts) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 10);
 const FLASK = lathe([[0, 0], [0.06, 0.004], [0.1, 0.045], [0.11, 0.1], [0.09, 0.155], [0.045, 0.185], [0.035, 0.25], [0, 0.25]]);
 const BOTTLE = lathe([[0, 0], [0.075, 0], [0.082, 0.02], [0.08, 0.19], [0.045, 0.235], [0.032, 0.29], [0, 0.29]]);
@@ -177,11 +177,14 @@ function shed(r) {
   scaleUV(chim.geometry, 0.4, 1.2);
   const cap = add(keep(rbox(0.42, 0.08, 0.42, mats.dark, 0.5, 2.99, -0.48, 0.03)));
 
-  // 两面侧墙上的裂缝（u 沿墙面水平）
+  // 裂缝：两面侧墙 + 正面（左窗右上角往上、右窗花箱底下往下）；u 沿墙面水平
   const cracks = add(crackMesh([
     { pts: [[0.5, 1.55], [0.38, 1.32], [0.47, 1.12], [0.28, 0.9], [0.34, 0.66]], at: (u, v) => [WX + 0.008, v, -u, Math.PI / 2] },
     { pts: [[0.38, 1.32], [0.6, 1.2], [0.66, 1.05]], at: (u, v) => [WX + 0.008, v, -u, Math.PI / 2] },
     { pts: [[-0.4, 1.5], [-0.52, 1.28], [-0.36, 1.05], [-0.45, 0.82]], at: (u, v) => [-WX - 0.008, v, u, -Math.PI / 2] },
+    { pts: [[-0.47, 1.34], [-0.39, 1.45], [-0.43, 1.52], [-0.36, 1.59]], at: (u, v) => [u, v, WZ + 0.008, 0] },
+    { pts: [[-0.39, 1.45], [-0.3, 1.49]], at: (u, v) => [u, v, WZ + 0.008, 0] },
+    { pts: [[0.62, 0.69], [0.72, 0.55], [0.65, 0.43], [0.76, 0.3]], at: (u, v) => [u, v, WZ + 0.008, 0] },
   ]));
 
   return { g, mats, debris: [mats.main, mats.roof, mats.dark], loose: [chim, cap], smoke: new THREE.Vector3(0.5, 3.1, -0.48), cracks };
@@ -316,12 +319,12 @@ function stall(r) {
   }
   // 背板 + 两层货架
   add(rbox(1.64, 0.95, 0.04, mats.main, 0, 1.35, -0.47, 0.015));
-  for (const y of [1.2, 1.55]) add(rbox(1.6, 0.05, 0.22, mats.dark, 0, y, -0.36, 0.015));
+  for (const y of [1.2, 1.5]) add(rbox(1.6, 0.05, 0.22, mats.dark, 0, y, -0.36, 0.015));
 
   // 药瓶：台面 5 瓶，货架 5 + 4 小瓶
   COLORS.forEach((c, i) => potion(c, -0.64 + i * 0.32, 0.85, i % 2 ? 0.16 : -0.04, 1, i % 2 === 1));
   for (let i = 0; i < 5; i++) potion(COLORS[(i + 2) % 5], -0.6 + i * 0.3, 1.225, -0.34, 0.7, i % 2 === 0);
-  for (let i = 0; i < 4; i++) potion(COLORS[(i + 4) % 5], -0.45 + i * 0.3, 1.575, -0.34, 0.65, i % 2 === 1);
+  for (let i = 0; i < 4; i++) potion(COLORS[(i + 4) % 5], -0.45 + i * 0.3, 1.525, -0.34, 0.65, i % 2 === 1);
 
   // 条纹遮阳篷：紫 / 米白相间，前沿一排半圆垂边
   const aw = new THREE.Group();
