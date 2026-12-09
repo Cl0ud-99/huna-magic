@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { PALETTE, ISLAND } from '../config.js';
 import { octagonEdge } from '../physics.js';
 import { mulberry32, range, clay, bakeAO } from '../util.js';
+import { surface, jitterInstanceUV } from './textures.js';
 import { ctx } from '../spells/core.js';
 
 const SLAM = 8; // 撞上护栏的速度达到多少才撞碎（正常走路 5.6 撞不碎，被炸飞 / 冲撞能撞碎）
@@ -27,8 +28,8 @@ export function createRailings(scene, physics, particles) {
   const r = mulberry32(555);
   const posts = Math.round(7 * ISLAND.scale); // 每条边的柱子数，间距和原来一样
   const edges = ISLAND.railEdges;
-  const stoneB = clay(PALETTE.stoneB, { roughness: 0.85, vertexColors: true });
-  const stoneA = clay(PALETTE.stoneA, { roughness: 0.85, vertexColors: true });
+  const stoneB = jitterInstanceUV(clay(PALETTE.stoneB, { roughness: 0.85, vertexColors: true, ...surface('stone', 0.7) }));
+  const stoneA = jitterInstanceUV(clay(PALETTE.stoneA, { roughness: 0.85, vertexColors: true, ...surface('stone', 0.7) }));
   const inst = (geo, mat, n) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;

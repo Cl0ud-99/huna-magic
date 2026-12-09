@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../config.js';
 import { clay, canvasTexture, shadows, mulberry32, range, mergeStatic } from '../util.js';
+import { surface } from './textures.js';
 
 let shared = null;
 function assets() {
@@ -57,8 +58,8 @@ function assets() {
       hoop: clay(PALETTE.hoop, { roughness: 0.38, metalness: 0.65 }),
       band: clay('#ffffff', { map: hazardTex, roughness: 0.6, side: THREE.DoubleSide }),
       bung: clay('#7c1d18', { roughness: 0.6 }),
-      crate: clay(PALETTE.crate, { roughness: 0.82 }),
-      crateDark: clay(PALETTE.crateDark, { roughness: 0.85 }),
+      crate: clay(PALETTE.crate, { roughness: 0.82, ...surface('planks', 0.8) }),
+      crateDark: clay(PALETTE.crateDark, { roughness: 0.85, ...surface('grain', 0.6) }),
       stem: clay(PALETTE.mushroomStem, { roughness: 0.8 }),
       cap: clay(PALETTE.mushroomCap, { roughness: 0.5 }),
       gills: clay('#f1d9c0', { roughness: 0.9, side: THREE.DoubleSide }),

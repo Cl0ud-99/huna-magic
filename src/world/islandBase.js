@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE, ISLAND } from '../config.js';
 import { octagonEdge } from '../physics.js';
 import { mulberry32, range, clay, jitterGeometry, mergeStatic, bakeAO } from '../util.js';
+import { surface, wrapCylinderUV } from './textures.js';
 
 export function createIslandBase(scene) {
   const r = mulberry32(4242);
@@ -21,11 +22,12 @@ export function createIslandBase(scene) {
   layers.forEach(([rt, rb, h], i) => {
     const segs = i === 0 ? 8 : 8 + Math.floor(r() * 3);
     const geo = new THREE.CylinderGeometry(rt, rb, h, segs, 2, false, i === 0 ? Math.PI / 8 : r() * 6.28);
+    wrapCylinderUV(geo, 3, 3); // 岩层贴图一张对应 3 × 3 世界单位；要在 jitter 之前（盖子靠法线识别）
     jitterGeometry(geo, 0.25 + i * 0.12, { r, maxY: i === 0 ? h / 2 - 0.01 : Infinity, yScale: 0.6 });
     const c = i < 2 ? cTop.clone().lerp(cMid, i * 0.45 + 0.15) : cMid.clone().lerp(cDeep, (i - 1) / 3);
     // 顶点 AO：第 2 层起，顶部缩在上一层下沿里的那一圈压暗（悬挑下的阴影）；最底下一截也略暗
     if (i > 0) bakeAO(geo, (x, yy) => (1 - 0.45 * THREE.MathUtils.smoothstep(yy, h * 0.05, h / 2)) * (0.85 + 0.15 * THREE.MathUtils.smoothstep(yy, -h / 2, -h * 0.2)));
-    const mesh = new THREE.Mesh(geo, clay(c, { roughness: 0.95, flatShading: true, vertexColors: i > 0 }));
+    const mesh = new THREE.Mesh(geo, clay(c, { roughness: 0.95, flatShading: true, vertexColors: i > 0, ...surface('rock') }));
     mesh.position.y = y - h / 2;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
