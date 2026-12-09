@@ -11,6 +11,7 @@ work/*
 !work/fetch-title-font.mjs
 !work/run-regressions.mjs
 !work/shots.mjs
+!work/building-shots.mjs
 !work/book-shots.mjs
 !work/preview-check.ps1
 .env

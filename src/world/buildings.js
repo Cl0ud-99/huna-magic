@@ -4,8 +4,8 @@
 // 爆炸 explode、铁砧落地 anvilImpact、弹道撞墙 projectileWall、喷火扇形 fireCone、雷电打墙 boltWall、高速物体撞墙 wallHit。
 import * as THREE from 'three';
 import { BUILDINGS, PHYSICS } from '../config.js';
-import { clay, glowMaterial, shadows } from '../util.js';
-import { surface, scaleUV, wrapCylinderUV, BRICK_TILE, SHINGLE_TILE } from './textures.js';
+import { mulberry32, shadows, mergeStatic } from '../util.js';
+import { MODELS, waveFlag } from './buildingModels.js';
 import { groundAO } from './contactShadows.js';
 import { ctx, explode, hit } from '../spells/core.js';
 
@@ -19,96 +19,12 @@ const top = (b, k = 1) => tmp.set(b.x, b.cfg.height * k + 0.3, b.z);
 const hitPoint = (b) => tmp2.set(b.x + rnd(-0.6, 0.6) * b.cfg.radius, rnd(0.4, b.cfg.height * 0.85), b.z + rnd(-0.6, 0.6) * b.cfg.radius);
 const hex = (m) => `#${m.color.getHexString()}`;
 
-// 四坡屋顶（底面中心在原点）：四个三角面各自按世界尺寸展开 uv，鱼鳞瓦横平竖直，不会像四棱锥那样被拧歪
-function hipRoof(half, height) {
-  const [TU, TV] = SHINGLE_TILE, L = half * 2, S = Math.hypot(half, height);
-  const C = [[-half, half], [half, half], [half, -half], [-half, -half]];
-  const pos = [], uv = [];
-  for (let k = 0; k < 4; k++) {
-    const [x0, z0] = C[k], [x1, z1] = C[(k + 1) % 4];
-    pos.push(x0, 0, z0, x1, 0, z1, 0, height, 0);
-    uv.push(0, 0, L / TU, 0, L / 2 / TU, S / TV);
-  }
-  pos.push(-half, 0, -half, half, 0, -half, half, 0, half, -half, 0, -half, half, 0, half, -half, 0, half); // 底面，朝下
-  for (let i = 0; i < 6; i++) uv.push(0, 0);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.computeVertexNormals();
-  return geo;
-}
-
+// 模型在 buildingModels.js；box 只给塌毁后的瓦砾堆用
 function box(w, h, d, mat, x, y, z) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   return m;
 }
-
-// 程序化模型：门朝 +z（spawn 时按朝向旋转到面向岛中心）
-const MODELS = {
-  shed() {
-    const mats = {
-      main: clay('#b07a4a', { roughness: 0.85, ...surface('planks', 0.9) }),
-      roof: clay('#c0503a', { roughness: 0.7, ...surface('shingles') }),
-      dark: clay('#4a2e1e', surface('grain', 0.6)),
-      door: clay('#7a4a2c', { roughness: 0.85, ...surface('planks') }), // 门板单独一种木色，不再是一块纯黑
-    };
-    const g = new THREE.Group();
-    g.add(box(2.1, 1.6, 1.9, mats.main, 0, 0.8, 0));
-    const roof = new THREE.Mesh(hipRoof(1.75 * Math.SQRT1_2, 1.1), mats.roof); // 和原来的四棱锥同样大小、同样朝向
-    roof.position.y = 1.6;
-    g.add(roof);
-    const door = box(0.62, 1.05, 0.06, mats.door, 0, 0.52, 0.97);
-    scaleUV(door.geometry, 1, 0.67, true); // 木板转成竖向，一扇门 4 块板
-    g.add(door);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.16, 1.7, 0.16, mats.dark, sx * 1.04, 0.85, sz * 0.94));
-    g.add(box(2.24, 0.12, 0.12, mats.dark, 0, 1.6, 0.97));
-    return { g, mats, debris: [mats.main, mats.roof, mats.dark] };
-  },
-  tower() {
-    const mats = { main: clay('#c9bba2', { roughness: 0.9, ...surface('bricks') }), roof: clay('#8f86ad'), dark: clay('#4f4558') };
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(wrapCylinderUV(new THREE.CylinderGeometry(0.95, 1.1, 3.4, 10), ...BRICK_TILE), mats.main);
-    body.position.y = 1.7;
-    g.add(body);
-    const cap = new THREE.Mesh(wrapCylinderUV(new THREE.CylinderGeometry(1.18, 1.12, 0.36, 10), ...BRICK_TILE), mats.main);
-    cap.position.y = 3.56;
-    g.add(cap);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const m = box(0.34, 0.42, 0.34, mats.main, Math.sin(a) * 0.98, 3.95, Math.cos(a) * 0.98);
-      scaleUV(m.geometry, 0.34 / BRICK_TILE[0], 0.42 / BRICK_TILE[1]);
-      m.rotation.y = a;
-      g.add(m);
-    }
-    g.add(box(0.3, 0.55, 0.08, mats.dark, 0, 2.5, 1.0));
-    g.add(box(0.4, 0.75, 0.08, mats.dark, 0, 0.37, 1.08));
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 6), mats.dark);
-    pole.position.y = 4.25;
-    g.add(pole);
-    g.add(box(0.55, 0.32, 0.04, mats.roof, 0.3, 4.55, 0));
-    return { g, mats, debris: [mats.main, mats.main, mats.dark] };
-  },
-  stall() {
-    const mats = {
-      main: clay('#9a6a40', { roughness: 0.85, ...surface('planks', 0.9) }),
-      roof: clay('#7a4fc0', { roughness: 0.7, ...surface('cloth', 0.6) }),
-      dark: clay('#4a2e1e', surface('grain', 0.6)),
-    };
-    const g = new THREE.Group();
-    g.add(box(1.8, 0.82, 1.0, mats.main, 0, 0.41, 0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.1, 1.95, 0.1, mats.dark, sx * 0.86, 0.97, sz * 0.46));
-    const awning = box(2.15, 0.12, 1.35, mats.roof, 0, 1.98, 0.05);
-    awning.rotation.x = 0.16;
-    g.add(awning);
-    ['#7dff6a', '#b46bff', '#29c7ff', '#ff6a86', '#ffe135'].forEach((c, i) => {
-      const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 8), glowMaterial(c));
-      bottle.position.set(-0.64 + i * 0.32, 0.97, i % 2 ? 0.12 : -0.12);
-      g.add(bottle);
-    });
-    return { g, mats, debris: [mats.main, mats.roof, mats.dark] };
-  },
-};
 
 // 接触阴影的底面轮廓（模型局部坐标，门朝 +z）：hx / hz 半宽，rr 圆角（= 半宽就是圆），spread 暗部往外扩多远
 const FOOT = {
@@ -124,7 +40,9 @@ export function createBuildings(scene, physics, particles) {
 
   function spawn([kind, x, z, yaw = 0]) {
     const cfg = BUILDINGS[kind];
-    const { g, mats, debris } = MODELS[kind]();
+    // 按位置定种子：每栋长得固定，同类建筑之间又略有不同
+    const { g, mats, debris, loose = [], flag = null, smoke = null, cracks = null } = MODELS[kind](mulberry32(Math.round(x * 7919 + z * 104729) >>> 0));
+    mergeStatic(g); // 静态部件按材质合并成少量网格；loose / flag / cracks 标了 keep，保持独立
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
     shadows(g);
@@ -136,7 +54,7 @@ export function createBuildings(scene, physics, particles) {
       kind, cfg, name: cfg.name, hp: cfg.hp, maxHp: cfg.hp, team: 'neutral', x, z, group: g, mats, flashMats, debris,
       body: { pos: new THREE.Vector3(x, 0, z), height: cfg.height, type: 'building' },
       dead: false, burn: 0, burnT: 0, burnBy: null, lastBy: null, wob: 0, wobV: 0, flash: 0, cracked: false,
-      tiltX: 0, tiltZ: 0, pingT: 0, boomT: 0, hitBy: new WeakMap(),
+      tiltX: 0, tiltZ: 0, pingT: 0, boomT: 0, hitBy: new WeakMap(), loose, flag, smoke, cracks, smokeT: 0, time: 0,
     };
     b.collider = physics.addCircle({ x, z, radius: cfg.radius, y0: -1, height: cfg.height + 1, restitution: 0.35, building: b });
     list.push(b);
@@ -146,9 +64,20 @@ export function createBuildings(scene, physics, particles) {
     b.cracked = true;
     b.tiltX = rnd(-0.06, 0.06);
     b.tiltZ = rnd(-0.06, 0.06);
+    if (b.cracks) b.cracks.visible = true; // 墙上露出裂缝
+    for (const m of b.loose) dropPiece(b, m); // 烟囱 / 城垛 / 招牌被震落
+    b.loose = [];
     for (const m of b.flashMats) m.color.multiplyScalar(0.78);
     particles.emit('smoke', top(b, 0.7), { count: 12, size: 0.45, speed: 2, colors: ['#9a8f86', '#c9c0b6', '#b3a898'] });
     ctx.say(top(b), '摇摇欲坠…', '#ffd27a');
+  }
+
+  // 开裂时震落的部件：脱离建筑，按碎块的物理飞出去、落地、缩小消失
+  function dropPiece(b, m) {
+    scene.attach(m);
+    const dx = m.position.x - b.x, dz = m.position.z - b.z, d = Math.hypot(dx, dz) || 1;
+    chunks.push({ m, base: 1, life: rnd(1.8, 2.4), vel: new THREE.Vector3((dx / d) * rnd(1.5, 3), rnd(2, 4), (dz / d) * rnd(1.5, 3)),
+      spin: new THREE.Vector3(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)) });
   }
 
   // h = { by, dmg, heavy, fire, water, shock }；返回实际扣掉的血量
@@ -292,6 +221,13 @@ export function createBuildings(scene, physics, particles) {
         }
       }
       if (b.dead) continue;
+      b.time += dt;
+      if (b.flag) waveFlag(b.flag, b.time);
+      // 烟囱冒烟：没开裂（烟囱还在）、没着火时才冒
+      if (b.smoke && !b.cracked && b.burn <= 0 && (b.smokeT -= dt) <= 0) {
+        b.smokeT = rnd(0.7, 1.3);
+        particles.emit('smoke', b.group.localToWorld(tmp.copy(b.smoke)), { count: 1, size: 0.22, speed: 0.6, colors: ['#e9e4de', '#d6d0c8'] });
+      }
       b.pingT = Math.max(0, b.pingT - dt);
       if (b.burn > 0) {
         b.burn -= dt;
