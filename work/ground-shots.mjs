@@ -81,13 +81,14 @@ const VIEW = (name) => `(() => { const h = window.__huna, B = h.world.buildings.
   const open = (x, z) => ({ T: [x, z], C: [x + 2.1, 1.5, z + 2.1] });
   const hole = h.world.ground?.holes?.[0] ?? [8, -4];
   const v = ({ 'tower-back': () => side('tower'), 'shed-back': () => side('shed'), 'stall-back': () => side('stall'),
-    'open-a': () => open(-5.5, 7), 'open-b': () => open(5, -6), hole: () => open(hole[0], hole[1]) })['${name}']();
+    'open-a': () => open(-5.5, 7), 'open-b': () => open(5, -6), hole: () => open(hole[0], hole[1]),
+    top: () => ({ T: [0, 0], C: [0, 44, 30] }), edge: () => ({ T: [16, 16], C: [10.5, 5.5, 10.5] }), road: () => open(8, -1.2) })['${name}']();
   for (const s of ['.hm-ui', '.hm-screens']) { const e = document.querySelector(s); if (e) e.style.visibility = 'hidden'; }
   for (const L of h.particles.layers ?? []) L.mesh.visible = false;
   h.camera.position.set(v.C[0], v.C[1], v.C[2]); h.camera.lookAt(v.T[0], 0, v.T[1]); h.camera.updateMatrixWorld();
   h.renderer.render(h.scene, h.camera); return v.T.map((n) => n.toFixed(1)).join(','); })()`;
 await ev(`(() => { const { h, freeze } = window.__shot; h.resetSandbox(); h.startMatch(); freeze(); h.player.placeAt(0, 0, 3); h.tick(0.5); return true; })()`);
-for (const name of ['tower-back', 'shed-back', 'stall-back', 'open-a', 'open-b', 'hole']) {
+for (const name of ['top', 'edge', 'road', 'open-a', 'hole', 'tower-back']) {
   console.log('view', name, await ev(VIEW(name)));
   await sleep(250);
   await shot(`close-${name}`);

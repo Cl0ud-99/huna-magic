@@ -9,6 +9,7 @@ import { mulberry32, range, pick, clay, jitterGeometry } from '../util.js';
 import { CAULDRON_POS } from './cauldron.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
 import { WIND, windy, grassClump, flowerStem, flowerHead } from './foliage.js';
+import { roadEdge } from './roads.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -35,8 +36,9 @@ export function createGroundDetail(scene, top) {
   const onIsland = (x, z) => octagonExtent(x, z) <= APOTHEM - 0.75 && Math.hypot(x, z) >= ISLAND.rimOuter + 1.3;
   const clearOfProps = (x, z) => others.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br);
   const wallDist = (x, z) => Math.min(...sites.map((s) => Math.hypot(x - s.x, z - s.z) - s.rad));
-  const free = (x, z) => onIsland(x, z) && clearOfProps(x, z) && wallDist(x, z) >= 0.3;
-  const groundY = (x, z) => top.tileTop(x, z) ?? SLAB_Y;
+  // 路面（roads.js）上不长草、不撒碎石
+  const free = (x, z) => onIsland(x, z) && clearOfProps(x, z) && wallDist(x, z) >= 0.3 && roadEdge(x, z) > 0.55;
+  const groundY = (x, z) => top.surfaceY(x, z);
   const noise = (x, z) => 0.5 + 0.3 * Math.sin(x * 0.41 + 1.3) * Math.sin(z * 0.33 + 0.7) + 0.2 * Math.sin(x * 0.19 - z * 0.27 + 2.1);
   const wet = (x, z) => Math.max(sstep(noise(x, z), 0.62, 0.9), 0.8 * (1 - sstep(wallDist(x, z), 0.2, 1.8)),
     0.6 * (1 - sstep(APOTHEM - octagonExtent(x, z), 0.8, 3)));
@@ -174,8 +176,8 @@ export function createGroundDetail(scene, top) {
         if (s.kind === 'stall' && lx < 0 && lz > -0.05) continue; // 摊边木箱那一块
       }
       const x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c;
-      if (!onIsland(x, z) || !clearOfProps(x, z)) continue;
-      const y = top.tileTop(x, z) ?? -0.06;
+      if (!onIsland(x, z) || !clearOfProps(x, z) || roadEdge(x, z) < 0.35) continue;
+      const y = top.surfaceY(x, z);
       tufts.push([x, y, z, rnd(0.75, 1.2)]);
       if (r() < 0.25) bloom(x, null, z, 1 + Math.floor(r() * 3), 0.18);
       if (r() < 0.3) pads.push([x, y, z, rnd(0.2, 0.32)]);
@@ -190,6 +192,16 @@ export function createGroundDetail(scene, top) {
   }
 
   // 青苔垫：压扁、边缘抖动成不规则一摊，颜色比草暗，免得像一块绿色果冻
+  // 岛边草皮：越靠外越密的草丛，偶尔一小丛花（只撒在没被砖压住的草皮上）
+  for (let tries = 0, n = 0; n < 320 && tries < 14000; tries++) {
+    const x = rnd(-APOTHEM, APOTHEM), z = rnd(-APOTHEM, APOTHEM), e = APOTHEM - octagonExtent(x, z);
+    if (e < 0.85 || e > 3.3 || !top.onTurf(x, z) || !clearOfProps(x, z) || wallDist(x, z) < 0.3) continue;
+    if (r() > 0.25 + 0.75 * (1 - sstep(e, 0.85, 3.3))) continue;
+    tufts.push([x, top.surfaceY(x, z), z, rnd(0.6, 1.25)]);
+    n++;
+    if (r() < 0.1) bloom(x, null, z, 1 + Math.floor(r() * 3), 0.2);
+  }
+
   // 垫子边上补几簇矮草，打散圆片轮廓
   for (const [x, y, z, s] of pads) {
     const n = 2 + Math.floor(r() * 3);
@@ -224,7 +236,7 @@ export function createGroundDetail(scene, top) {
   });
 
   scene.add(...meshes);
-  const counts = { seams: seams.length, seamClumps: clumps.length, cracks: cracked.length, pebbles: pebbles.length, leaves: leaves.length,
+  const counts = { ...(top.counts ?? {}), seams: seams.length, seamClumps: clumps.length, cracks: cracked.length, pebbles: pebbles.length, leaves: leaves.length,
     tufts: tufts.length, pads: pads.length, flowers: flowers.length, holes: top.holes.length, meshes: meshes.length };
   return { update: (t) => { WIND.value = t; }, counts, holes: top.holes };
 }
