@@ -9,6 +9,8 @@ export const HUD_CSS = `
   --p-paper: radial-gradient(ellipse at 50% 30%, var(--pp1) 0 50%, var(--pp2) 100%);
   --p-warm: radial-gradient(ellipse at 50% 30%, #fff4cf 0 50%, #f0d48a 100%);
   --p-outline: drop-shadow(1.6px 0 0 var(--pk)) drop-shadow(-1.6px 0 0 var(--pk)) drop-shadow(0 1.6px 0 var(--pk)) drop-shadow(0 -1.6px 0 var(--pk)); }
+/* 两套界面字体都只有一个字重：不让浏览器把 font-weight 700/900 硬描粗（描出来边缘发糊），按字体原本的粗细显示 */
+.hm-ui { font-synthesis: none; }
 
 /* ---------- 左上队伍栏：圆章（外圈 = 大招能量）+ 名字 + 心形血格 ---------- */
 .hm-ui .hm-vitals { width: 156px; }

@@ -1,5 +1,5 @@
 // 法术图鉴：钢笔手札风（羊皮纸 + 横线 + 胶带便签 + 手写体），打开时像卷轴一样从中间向上下滚开。
-// 字体：标题 / 法术名 站酷快乐体 ZCOOL KuaiLe，正文 小赖 Xiaolai，均为 SIL OFL 1.1 子集（work/fetch-book-fonts.mjs 生成，许可见 src/assets/）。
+// 字体：标题 / 法术名 站酷庆科黄油体 ZCOOL QingKe HuangYou，正文 寒蝉全圆体 ChillRoundF，均为 SIL OFL 1.1 子集（work/fetch-book-fonts.mjs 生成，许可见 src/assets/）。
 // 卷轴动画只动 clip-path 和两根轴的位置，不改 .hm-book-card 的盒子尺寸（布局回归按盒子尺寸检查）；
 // 关闭按钮是挂在上轴上的蜡封，不在被裁切的纸面里，动画全程都能点。放在所有样式最后，覆盖 themeStyle 的暗紫卡片。
 const HAND_URL = new URL('../assets/hm-hand.woff2', import.meta.url).href;

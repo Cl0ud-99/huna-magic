@@ -1,7 +1,7 @@
 // 全局统一风格：沿用主菜单的「暗紫符文石板 + 金边 + 烫金字 + 紫色辉光」。
 // 只改颜色 / 背景 / 阴影，不动 padding、字号、边框（布局回归按盒子尺寸检查）。放在所有样式最后，覆盖旧的奶油纸卡片风格。
 // 场景里的头顶血条、飘字、说话气泡保持原样，保证叠在浅色石板上依然清楚。
-// 标题字体：站酷快乐体子集（work/fetch-title-font.mjs 生成，SIL OFL 1.1，许可见 src/assets/hm-title-OFL.txt）
+// 标题字体：站酷庆科黄油体 ZCOOL QingKe HuangYou 子集（work/fetch-title-font.mjs 生成，SIL OFL 1.1，许可见 src/assets/hm-title-OFL.txt）
 const TITLE_FONT_URL = new URL('../assets/hm-title.woff2', import.meta.url).href;
 
 export const THEME_CSS = `
