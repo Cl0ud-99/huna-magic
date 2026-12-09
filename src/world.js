@@ -12,6 +12,7 @@ import { createCauldron, CAULDRON_POS } from './world/cauldron.js';
 import { createBuildings } from './world/buildings.js';
 import { createContactShadows } from './world/contactShadows.js';
 import { createGroundDetail } from './world/groundDetail.js';
+import { createVista } from './world/vista.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -30,6 +31,8 @@ export function createWorld({ scene, physics, particles }) {
   const top = createIslandTop(scene);
   const ground = createGroundDetail(scene, top); // 砖缝青苔、裂砖、碎石、落叶、草丛和小花
   const base = createIslandBase(scene);
+  // 岛边瀑布、崖壁水晶簇、远处小岛
+  const vista = createVista(scene, particles, base.layers);
   const fountain = createFountain(scene, physics, particles);
   const railings = createRailings(scene, physics, particles);
   const cauldron = createCauldron(scene, physics, particles);
@@ -70,6 +73,7 @@ export function createWorld({ scene, physics, particles }) {
     sky.update(dt, t);
     ground.update(t);
     base.update(dt, t);
+    vista.update(dt, t);
     fountain.update(dt, t);
     cauldron.update(dt, t);
     props.update(dt);
@@ -96,5 +100,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact, ground };
+  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact, ground, vista };
 }

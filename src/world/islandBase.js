@@ -19,9 +19,12 @@ export function createIslandBase(scene) {
   const layers = [[R * 0.99, 11.0, 1.4], [11.3, 8.6, 1.7], [8.9, 5.9, 2.0], [6.2, 3.1, 2.2], [3.3, 0.35, 2.6]]
     .map(([rt, rb, h], i) => [i === 0 ? rt : rt * S, rb * S, h * S]);
   let y = -0.82;
+  // 每层的上下沿、半径、边数和起始角，vista.js 往崖壁上贴水晶用
+  const cliff = [];
   layers.forEach(([rt, rb, h], i) => {
     const segs = i === 0 ? 8 : 8 + Math.floor(r() * 3);
-    const geo = new THREE.CylinderGeometry(rt, rb, h, segs, 2, false, i === 0 ? Math.PI / 8 : r() * 6.28);
+    const theta0 = i === 0 ? Math.PI / 8 : r() * 6.28;
+    const geo = new THREE.CylinderGeometry(rt, rb, h, segs, 2, false, theta0);
     wrapCylinderUV(geo, 3, 3); // 岩层贴图一张对应 3 × 3 世界单位；要在 jitter 之前（盖子靠法线识别）
     jitterGeometry(geo, 0.25 + i * 0.12, { r, maxY: i === 0 ? h / 2 - 0.01 : Infinity, yScale: 0.6 });
     const c = i < 2 ? cTop.clone().lerp(cMid, i * 0.45 + 0.15) : cMid.clone().lerp(cDeep, (i - 1) / 3);
@@ -32,6 +35,7 @@ export function createIslandBase(scene) {
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     scene.add(mesh);
+    cliff.push({ top: y, bottom: y - h, rt, rb, segs, theta0 });
     y -= h * 0.82;
   });
 
@@ -129,7 +133,7 @@ export function createIslandBase(scene) {
     }
     for (const v of vines) v.mesh.quaternion.setFromAxisAngle(v.axis, Math.sin(t * 1.3 + v.ph) * 0.07);
   }
-  return { update };
+  return { update, layers: cliff };
 }
 
 function paint(geo, hex, light = 0) {
