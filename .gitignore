@@ -12,6 +12,7 @@ work/*
 !work/run-regressions.mjs
 !work/shots.mjs
 !work/building-shots.mjs
+!work/ground-shots.mjs
 !work/book-shots.mjs
 !work/preview-check.ps1
 .env

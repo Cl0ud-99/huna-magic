@@ -6,6 +6,7 @@ import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32, range, clay, pick, bakeAO } from '../util.js';
 import { surface, jitterInstanceUV } from './textures.js';
+import { grassClump, windy } from './foliage.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -56,6 +57,8 @@ export function createIslandTop(scene) {
   // 顶点 AO：砖的侧面越往下越暗，砖缝里看下去是暗的；顶面（y = 0.15）不变
   const tileGeo = bakeAO(new RoundedBoxGeometry(0.93, 0.3, 0.93, 1, 0.07), (x, y) => 0.5 + 0.5 * THREE.MathUtils.smoothstep(y, -0.15, 0.13));
   const tiles = [];
+  const holes = []; // 随机缺掉的砖位，groundDetail.js 在里面种草和青苔
+  const tileMap = new Map(); // "gx,gz" -> { gx, gz, y: 砖顶高度, matrix }
   const G = Math.ceil(APOTHEM);
   for (let gx = -G; gx <= G; gx++) {
     for (let gz = -G; gz <= G; gz++) {
@@ -65,7 +68,7 @@ export function createIslandTop(scene) {
       }
       if (ext > APOTHEM - 0.7) continue;
       if (Math.hypot(gx, gz) < ISLAND.rimOuter + 1.25) continue;
-      if (r() < 0.025 && Math.hypot(gx - ISLAND.spawn.x, gz - ISLAND.spawn.z) > 2) continue;
+      if (r() < 0.025 && Math.hypot(gx - ISLAND.spawn.x, gz - ISLAND.spawn.z) > 2) { holes.push([gx, gz]); continue; }
       tiles.push([gx, gz]);
     }
   }
@@ -77,6 +80,7 @@ export function createIslandTop(scene) {
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     tileMesh.setMatrixAt(i, dummy.matrix);
+    tileMap.set(`${x},${z}`, { gx: x, gz: z, y: dummy.position.y + 0.15, matrix: dummy.matrix.clone() });
     tileMesh.setColorAt(i, col.set(pick(tileTints, r)).offsetHSL(range(-0.01, 0.01, r), 0, range(-0.035, 0.03, r)));
   });
   tileMesh.receiveShadow = true;
@@ -102,9 +106,8 @@ export function createIslandTop(scene) {
   const mossGeo = new THREE.IcosahedronGeometry(1, 1);
   const MOSS = Math.round(22 * ISLAND.scale), GRASS = MOSS * 6;
   const moss = new THREE.InstancedMesh(mossGeo, clay(PALETTE.moss, { roughness: 0.95, flatShading: true }), MOSS);
-  const grassGeo = new THREE.ConeGeometry(0.06, 0.32, 4);
-  grassGeo.translate(0, 0.16, 0);
-  const grass = new THREE.InstancedMesh(grassGeo, clay(PALETTE.leaf, { roughness: 0.9, flatShading: true }), GRASS);
+  // 草簇：6 片弯曲草叶，根暗梢亮，随风轻摆（foliage.js）
+  const grass = new THREE.InstancedMesh(grassClump(), windy(clay(PALETTE.leaf, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), GRASS);
   let gi = 0;
   for (let i = 0; i < MOSS; i++) {
     const k = Math.floor(r() * 8);
@@ -131,4 +134,12 @@ export function createIslandTop(scene) {
   moss.receiveShadow = true;
   grass.castShadow = true;
   scene.add(moss, grass);
+
+  const tileAt = (gx, gz) => tileMap.get(`${gx},${gz}`) ?? null;
+  // 砖顶高度；落在砖缝、缺砖坑或岛外时返回 null
+  const tileTop = (x, z) => {
+    const gx = Math.round(x), gz = Math.round(z), t = tileAt(gx, gz);
+    return t && Math.abs(x - gx) <= 0.41 && Math.abs(z - gz) <= 0.41 ? t.y : null;
+  };
+  return { tileAt, tileTop, holes, tiles: [...tileMap.values()] };
 }
