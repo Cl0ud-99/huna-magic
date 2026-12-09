@@ -28,6 +28,7 @@ function addRoad(tx, tz, hw) {
 
 // 门都朝向岛中心（config.js 的 BUILDINGS.sites），路的终点放在门前踏步外面一点
 for (const [kind, x, z, yaw = 0] of BUILDINGS.sites) {
+  if (BUILDINGS[kind].road === false) continue;
   const d = BUILDINGS[kind].radius + 0.35;
   addRoad(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 0.85);
 }
@@ -76,6 +77,12 @@ export function inBuilding(x, z, m = 0) {
     if (kind === 'shed' && ((ax < 1.24 + m && Math.abs(lz) < 1.14 + m) || (ax < 0.4 + m && lz > 0 && lz < 1.37 + m))) return true;
     if (kind === 'tower' && (Math.hypot(lx, lz) < 1.3 + m || (ax < 0.44 + m && lz > 0 && lz < 1.5 + m))) return true;
     if (kind === 'stall' && ((ax < 1.0 + m && Math.abs(lz) < 0.56 + m) || Math.hypot(lx + 1.08, lz - 0.22) < 0.32 + m)) return true;
+    // 新建筑：按 config 里的 foot（圆角矩形）判断
+    const f = BUILDINGS[kind].foot;
+    if (f) {
+      const qx = ax - (f.hx - f.rr), qz = Math.abs(lz) - (f.hz - f.rr);
+      if (Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - f.rr < m + 0.12) return true;
+    }
   }
   return false;
 }

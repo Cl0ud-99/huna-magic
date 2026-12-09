@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { clay, glowMaterial } from '../util.js';
+import { clay, glowMaterial, mergeStatic } from '../util.js';
 import { surface, scaleUV, wrapCylinderUV, BRICK_TILE, SHINGLE_TILE } from './textures.js';
 
 const STONE_TILE = [1.5, 1.5];
@@ -358,4 +358,428 @@ function stall(r) {
   return { g, mats, debris: [mats.main, mats.roof, mats.dark], loose, cracks };
 }
 
-export const MODELS = { shed, tower, stall };
+// —— 新建筑共用的小工具 ——
+// 裂缝贴在圆柱侧面：a0 方位角，d(v) 该高度处离中心多远
+const ringAt = (a0, d) => (u, v) => {
+  const dd = d(v), a = a0 + u / dd;
+  return [Math.sin(a) * dd, v, Math.cos(a) * dd, a];
+};
+// 贴在朝 +z 的平墙上
+const flatAt = (z) => (u, v) => [u, v, z, 0];
+// 贴在方位角 a 那一面平墙上（d(v) 是这面墙离中心多远）
+const faceAt = (a, d) => (u, v) => {
+  const dd = d(v);
+  return [Math.sin(a) * dd + Math.cos(a) * u, v, Math.cos(a) * dd - Math.sin(a) * u, a];
+};
+// 水面不进 mats：受击闪白会把 mats 里材质的 emissive 改成白色并清零
+let waterMatC = null;
+const waterMat = () => (waterMatC ??= clay('#3fb7c9', { roughness: 0.15, emissive: '#1f8fb8', emissiveIntensity: 0.35 }));
+const flagPlane = () => new THREE.PlaneGeometry(0.56, 0.32, 8, 1).translate(0.31, 0, 0);
+
+// —— 炼金温室：石砌矮墙 + 白漆框架玻璃房、双坡玻璃顶、里面两排发光植物、门口花盆 ——
+function greenhouse(r) {
+  const mats = {
+    main: clay('#e8eee2', { roughness: 0.6 }),
+    stone: clay('#b9ab94', { roughness: 0.9, ...surface('stone', 0.8) }),
+    glass: clay('#c9f3ea', { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
+    door: clay('#5f9a6a', { roughness: 0.8, ...surface('planks', 0.8) }),
+    wood: clay('#8a5a36', { roughness: 0.85, ...surface('grain', 0.6) }),
+    leaf: clay('#5fa64a', { roughness: 0.9, flatShading: true }),
+    pot: clay('#c26a45', { roughness: 0.85 }),
+    iron: iron(),
+  };
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const W = 1.0, D = 0.85, B = 0.4, TOP = 1.7, RIDGE = 2.42, MID = (TOP + B) / 2, HH = TOP - B;
+  add(rbox(2 * W, B, 2 * D, mats.stone, 0, B / 2, 0, 0.05));
+  add(rbox(0.7, 0.08, 0.3, mats.stone, 0, 0.04, D + 0.2, 0.03));
+  // 框架：四角立柱、顶梁、腰梁
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rbox(0.08, HH, 0.08, mats.main, sx * (W - 0.03), MID, sz * (D - 0.03), 0.015));
+  for (const sz of [-1, 1]) {
+    add(rbox(2 * W, 0.06, 0.07, mats.main, 0, TOP, sz * (D - 0.03), 0.015));
+    add(rbox(2 * W, 0.05, 0.06, mats.main, 0, 1.08, sz * (D - 0.02), 0.012));
+  }
+  for (const sx of [-1, 1]) add(rbox(0.07, 0.06, 2 * D, mats.main, sx * (W - 0.03), TOP, 0, 0.015));
+  // 玻璃墙 + 竖棂
+  for (const sz of [-1, 1]) add(rbox(2 * W - 0.1, HH, 0.025, mats.glass, 0, MID, sz * (D - 0.03), 0.008));
+  for (const sx of [-1, 1]) add(rbox(0.025, HH, 2 * D - 0.1, mats.glass, sx * (W - 0.03), MID, 0, 0.008));
+  for (const sz of [-1, 1]) for (const x of [-0.62, -0.31, 0.31, 0.62]) add(rbox(0.035, HH, 0.04, mats.main, x, MID, sz * (D - 0.02), 0.01));
+  for (const sx of [-1, 1]) for (const z of [-0.3, 0.3]) add(rbox(0.04, HH, 0.035, mats.main, sx * (W - 0.02), MID, z, 0.01));
+  // 双坡玻璃顶 + 椽子 + 屋脊 + 两端山墙玻璃
+  const run = D + 0.06, rise = RIDGE - TOP, ang = Math.atan2(rise, run), len = Math.hypot(run, rise) + 0.04;
+  for (const s of [-1, 1]) {
+    add(rbox(2 * W + 0.1, 0.025, len, mats.glass, 0, TOP + rise / 2, (s * run) / 2, 0.008)).rotation.x = s * ang;
+    for (const x of [-W, -0.5, 0, 0.5, W]) add(rbox(0.045, 0.05, len, mats.main, x, TOP + rise / 2 + 0.02, (s * run) / 2, 0.012)).rotation.x = s * ang;
+  }
+  add(rbox(2 * W + 0.14, 0.07, 0.08, mats.main, 0, RIDGE + 0.02, 0, 0.015));
+  const tri = new THREE.Shape([new THREE.Vector2(-run, 0), new THREE.Vector2(run, 0), new THREE.Vector2(0, rise)]);
+  for (const sx of [-1, 1]) add(mesh(new THREE.ShapeGeometry(tri).rotateY(Math.PI / 2), mats.glass, sx * (W - 0.03), TOP, 0));
+  const fin = add(keep(mesh(FLASK, glow('#7dff6a'), 0, RIDGE + 0.05, 0)));
+  fin.scale.setScalar(0.7);
+  // 门 + 门楣 + 把手
+  const door = add(rbox(0.52, 1.3, 0.05, mats.door, 0, 0.67, D + 0.015, 0.02));
+  scaleUV(door.geometry, 1, 0.8, true);
+  add(rbox(0.6, 0.07, 0.08, mats.main, 0, 1.35, D + 0.02, 0.015));
+  add(mesh(new THREE.SphereGeometry(0.03, 8, 6), mats.iron, 0.18, 0.7, D + 0.05));
+  // 里面两排苗床，每格一盆发光植物
+  const GLOW = ['#7dffcf', '#c98bff', '#ffe066', '#7fe0ff'];
+  for (const sz of [-1, 1]) {
+    const z0 = sz * 0.42;
+    add(rbox(1.6, 0.1, 0.42, mats.wood, 0, 0.78, z0, 0.02));
+    for (const x of [-0.7, 0.7]) add(rbox(0.06, 0.34, 0.06, mats.wood, x, 0.56, z0, 0.012));
+    for (let i = 0; i < 5; i++) {
+      const x = -0.64 + i * 0.32 + rr(r, -0.04, 0.04), z = z0 + rr(r, -0.06, 0.06), h = rr(r, 0.12, 0.28);
+      add(mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.1, 8), mats.pot, x, 0.88, z));
+      add(mesh(ICO, mats.leaf, x, 0.95 + h * 0.4, z)).scale.set(0.09, h * 0.5, 0.09);
+      add(mesh(new THREE.SphereGeometry(0.045, 8, 6), glow(GLOW[(i + (sz > 0 ? 0 : 2)) % 4]), x, 0.97 + h, z));
+    }
+  }
+  // 门口花盆（一个开裂时被震飞）
+  const potGroup = (x, z, s) => {
+    const p = new THREE.Group();
+    p.add(mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.22, 10), mats.pot, 0, 0.11, 0));
+    const lf = mesh(ICO, mats.leaf, 0, 0.3, 0);
+    lf.scale.set(0.16, 0.2, 0.16);
+    p.add(lf);
+    p.position.set(x, 0, z);
+    p.scale.setScalar(s);
+    return p;
+  };
+  const pot1 = add(keep(potGroup(0.68, D + 0.24, 1)));
+  add(potGroup(-0.7, D + 0.2, 0.85));
+  add(potGroup(W + 0.2, 0.3, 0.9));
+  const cracks = add(crackMesh([
+    { pts: [[-0.75, 0.38], [-0.66, 0.26], [-0.72, 0.15], [-0.62, 0.04]], at: flatAt(D + 0.008) },
+    { pts: [[0.47, 1.6], [0.55, 1.4], [0.49, 1.22], [0.58, 1.05]], at: flatAt(D - 0.005) },
+  ]));
+  return { g, mats, debris: [mats.main, mats.stone, mats.wood], loose: [fin, pot1], cracks };
+}
+
+// —— 水井：三层错缝石块井圈 + 压顶石、深色井筒里一汪水、木架辘轳、吊桶和摇柄、小双坡顶 ——
+function well(r) {
+  const mats = {
+    main: clay('#b5a78f', { roughness: 0.9, ...surface('stone', 0.9) }),
+    trim: clay('#cbbda4', { roughness: 0.85, ...surface('stone', 0.7) }),
+    wood: clay('#7a4e2d', { roughness: 0.85, ...surface('grain', 0.6) }),
+    roof: clay('#8f86ad', { roughness: 0.75, ...surface('shingles') }),
+    dark: clay('#25222c', { roughness: 1, side: THREE.DoubleSide }),
+    rope: clay('#c9a66b', { roughness: 1 }),
+    iron: iron(),
+  };
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const R0 = 0.63;
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < 10; i++) {
+      const a = ((i + c * 0.5) / 10) * Math.PI * 2, h = 0.2 * rr(r, 0.92, 1.04);
+      add(rbox(0.41 * rr(r, 0.93, 1), h, 0.22, mats.main, Math.sin(a) * R0, 0.1 + c * 0.205, Math.cos(a) * R0, 0.05)).rotation.y = a + rr(r, -0.03, 0.03);
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    add(rbox(0.36, 0.08, 0.28, mats.trim, Math.sin(a) * 0.65, 0.655, Math.cos(a) * 0.65, 0.03)).rotation.y = a;
+  }
+  // 井筒半径要比井圈石块和压顶石的内侧面都小（0.52 / 0.51），不然石块的背面会从筒壁里透出来
+  add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.64, 16, 1, true), mats.dark, 0, 0.34, 0));
+  g.add(mesh(new THREE.CircleGeometry(0.49, 20).rotateX(-Math.PI / 2), waterMat(), 0, 0.42, 0));
+  // 木架、辘轳、铁箍、摇柄
+  for (const sx of [-1, 1]) add(rbox(0.11, 1.5, 0.11, mats.wood, sx * 0.62, 1.4, 0, 0.02));
+  add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.18, 10).rotateZ(Math.PI / 2), mats.wood, 0, 1.55, 0));
+  for (const x of [-0.25, 0.25]) add(mesh(new THREE.TorusGeometry(0.065, 0.012, 4, 12).rotateY(Math.PI / 2), mats.iron, x, 1.55, 0));
+  const crank = new THREE.Group();
+  crank.add(rbox(0.04, 0.26, 0.04, mats.iron, 0.72, 1.45, 0, 0.01));
+  crank.add(rbox(0.04, 0.04, 0.18, mats.iron, 0.74, 1.33, 0.08, 0.01));
+  add(keep(crank));
+  // 吊桶（开裂时掉下来）
+  const bucket = new THREE.Group();
+  bucket.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 5), mats.rope, 0, 1.22, 0));
+  bucket.add(mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.18, 10), mats.wood, 0, 0.86, 0));
+  for (const y of [0.8, 0.92]) bucket.add(mesh(new THREE.TorusGeometry(0.112, 0.012, 4, 14).rotateX(Math.PI / 2), mats.iron, 0, y, 0));
+  bucket.add(mesh(new THREE.TorusGeometry(0.11, 0.008, 4, 12, Math.PI), mats.iron, 0, 0.94, 0));
+  add(keep(bucket));
+  // 井边地上再放一只桶
+  add(mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.18, 10), mats.wood, 0.86, 0.09, 0.34));
+  add(mesh(new THREE.TorusGeometry(0.112, 0.012, 4, 14).rotateX(Math.PI / 2), mats.iron, 0.86, 0.12, 0.34));
+  // 小双坡顶
+  for (const s of [-1, 1]) {
+    const p = add(rbox(1.55, 0.05, 0.66, mats.roof, 0, 2.2, s * 0.28, 0.015));
+    scaleUV(p.geometry, 1.55 / SHINGLE_TILE[0], 0.66 / SHINGLE_TILE[1]);
+    p.rotation.x = s * 0.5;
+  }
+  add(rbox(1.62, 0.07, 0.08, mats.wood, 0, 2.37, 0, 0.015));
+  const cracks = add(crackMesh([
+    { pts: [[0.02, 0.6], [-0.04, 0.45], [0.03, 0.3], [-0.03, 0.12]], at: ringAt(0.63, () => 0.765) },
+    { pts: [[-0.03, 0.45], [-0.1, 0.38]], at: ringAt(0.63, () => 0.765) },
+  ]));
+  return { g, mats, debris: [mats.main, mats.wood, mats.roof], loose: [bucket, crank], cracks };
+}
+
+// —— 观星台：八边形石台 + 踏步、一圈铜栏杆、慢慢转的黄铜望远镜、旋转的星盘、放星图的小书桌 ——
+function observatory(r) {
+  const mats = {
+    main: clay('#c2b49c', { roughness: 0.9, ...surface('stone', 0.9) }),
+    trim: clay('#a89a84', { roughness: 0.85, ...surface('stone', 0.7) }),
+    brass: clay('#c9a24a', { roughness: 0.35, metalness: 0.7 }),
+    dark: clay('#3a3142'),
+    wood: clay('#7a4e2d', { roughness: 0.85, ...surface('grain', 0.6) }),
+    paper: clay('#f2e6c4', { roughness: 0.9 }),
+    iron: iron(),
+  };
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const H = 0.55, C8 = Math.cos(Math.PI / 8);
+  add(mesh(wrapCylinderUV(new THREE.CylinderGeometry(1.0, 1.08, H, 8, 1, false, Math.PI / 8), ...STONE_TILE), mats.main, 0, H / 2, 0));
+  add(mesh(wrapCylinderUV(new THREE.CylinderGeometry(1.05, 1.05, 0.08, 8, 1, false, Math.PI / 8), ...STONE_TILE), mats.trim, 0, H + 0.04, 0));
+  add(rbox(0.78, 0.2, 0.26, mats.trim, 0, 0.1, 1.12, 0.03));
+  add(rbox(0.78, 0.4, 0.22, mats.trim, 0, 0.2, 0.98, 0.03));
+  // 铜栏杆：前面留口；两侧立柱顶上一颗紫色灯
+  for (let i = 1; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    add(rbox(0.07, 0.42, 0.07, mats.brass, Math.sin(a) * 0.93, H + 0.29, Math.cos(a) * 0.93, 0.015));
+    if (i === 2 || i === 6) add(mesh(new THREE.SphereGeometry(0.06, 8, 6), glow('#c98bff'), Math.sin(a) * 0.93, H + 0.55, Math.cos(a) * 0.93));
+  }
+  add(mesh(new THREE.TorusGeometry(0.93, 0.022, 4, 24, Math.PI * 1.5).rotateX(Math.PI / 2).rotateY(Math.PI * 1.25), mats.brass, 0, H + 0.48, 0));
+  // 望远镜：底座 + 支架 + 斜指天空的镜筒，整体绕竖轴慢慢转
+  const tele = new THREE.Group();
+  tele.position.set(0.05, H, -0.15);
+  tele.add(mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.62, 10), mats.iron, 0, 0.31, 0));
+  tele.add(rbox(0.26, 0.2, 0.12, mats.brass, 0, 0.7, 0, 0.03));
+  const tube = new THREE.Group();
+  tube.position.set(0, 0.82, 0);
+  tube.rotation.x = -0.85;
+  tube.add(mesh(new THREE.CylinderGeometry(0.1, 0.14, 1.3, 14), mats.brass, 0, 0.25, 0));
+  tube.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 14), mats.dark, 0, 0.9, 0));
+  tube.add(mesh(new THREE.CircleGeometry(0.12, 14).rotateX(-Math.PI / 2), glow('#bfe8ff'), 0, 0.945, 0));
+  tube.add(mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.22, 8), mats.dark, 0, -0.48, 0));
+  for (const y of [-0.15, 0.55]) tube.add(mesh(new THREE.TorusGeometry(0.135, 0.018, 4, 16).rotateX(Math.PI / 2), mats.dark, 0, y, 0));
+  tele.add(tube);
+  mergeStatic(tele);
+  add(keep(tele));
+  // 星盘：三道铜环 + 发光的核心
+  add(mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.55, 8), mats.brass, -0.55, H + 0.275, 0.35));
+  const astro = new THREE.Group();
+  astro.position.set(-0.55, H + 0.8, 0.35);
+  for (const [rx, rz, rad] of [[Math.PI / 2, 0, 0.24], [0, 0, 0.22], [Math.PI / 2, 0.9, 0.2]]) {
+    const t = mesh(new THREE.TorusGeometry(rad, 0.014, 4, 28), mats.brass, 0, 0, 0);
+    t.rotation.set(rx, 0, rz);
+    astro.add(t);
+  }
+  astro.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), glow('#ffd27a'), 0, 0, 0));
+  astro.rotation.z = 0.4;
+  mergeStatic(astro);
+  add(keep(astro));
+  // 小书桌 + 星图（开裂时星图被震飞）
+  add(rbox(0.06, 0.55, 0.06, mats.wood, 0.55, H + 0.275, 0.3, 0.015));
+  add(rbox(0.36, 0.04, 0.28, mats.wood, 0.55, H + 0.58, 0.3, 0.012)).rotation.x = 0.45;
+  const paper = add(keep(rbox(0.3, 0.012, 0.22, mats.paper, 0.55, H + 0.605, 0.31, 0.004)));
+  paper.rotation.x = 0.45;
+  const d = (v) => C8 * (1.08 - (0.08 * v) / H) + 0.01;
+  const cracks = add(crackMesh([
+    { pts: [[-0.15, 0.5], [-0.06, 0.36], [-0.12, 0.22], [-0.02, 0.06]], at: faceAt(Math.PI / 4, d) },
+    { pts: [[-0.06, 0.36], [0.12, 0.3]], at: faceAt(Math.PI / 4, d) },
+    { pts: [[0.1, 0.48], [0.02, 0.3], [0.09, 0.14]], at: faceAt(-Math.PI / 4, d) },
+  ]));
+  return { g, mats, debris: [mats.main, mats.trim, mats.brass], loose: [paper],
+    spin: [{ mesh: tele, axis: 'y', speed: 0.18 }, { mesh: astro, axis: 'y', speed: 0.7 }], cracks };
+}
+
+// —— 书亭：木板小亭、三层书架摆满高矮不一的书、柜台上摊开的魔法书和蜡烛、卷轴招牌、四坡顶 ——
+function bookstall(r) {
+  const BOOK = ['#8b3a3a', '#2f5d8a', '#3f7a4a', '#7a4fc0', '#c9973a', '#5a3e2b'];
+  const mats = {
+    main: clay('#a06e44', { roughness: 0.85, ...surface('planks', 0.9) }),
+    dark: clay('#4a2e1e', surface('grain', 0.6)),
+    roof: clay('#3f7f86', { roughness: 0.7, ...surface('shingles') }),
+    paper: clay('#f2e6c4', { roughness: 0.9 }),
+    iron: iron(),
+    ...Object.fromEntries(BOOK.map((c, i) => [`book${i}`, clay(c, { roughness: 0.8 })])),
+  };
+  const book = () => mats[`book${Math.floor(r() * BOOK.length)}`];
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const W = 0.8, D = 0.6, RY = 1.92, CZ = D - 0.12;
+  add(rbox(1.72, 0.12, 1.32, mats.dark, 0, 0.06, 0, 0.03));
+  add(rbox(2 * W, 1.62, 0.08, mats.main, 0, 0.93, -D + 0.04, 0.02));
+  for (const sx of [-1, 1]) add(rbox(0.08, 1.62, 2 * D - 0.1, mats.main, sx * (W - 0.04), 0.93, -0.02, 0.02));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rbox(0.1, 1.86, 0.1, mats.dark, sx * W, 0.99, sz * D, 0.02));
+  // 三层书架
+  for (const y of [0.42, 0.86, 1.3]) {
+    add(rbox(2 * W - 0.14, 0.04, 0.3, mats.dark, 0, y, -D + 0.22, 0.01));
+    for (let x = -W + 0.12; x < W - 0.14;) {
+      const w = rr(r, 0.05, 0.1), h = rr(r, 0.2, 0.33);
+      if (r() < 0.12) { x += 0.06; continue; }
+      const b = add(rbox(w, h, rr(r, 0.18, 0.24), book(), x + w / 2, y + 0.02 + h / 2, -D + 0.22, 0.008));
+      if (r() < 0.1) b.rotation.z = rr(r, -0.3, 0.3);
+      x += w + 0.008;
+    }
+  }
+  // 柜台：摊开的魔法书（发光符文）、一摞书、蜡烛
+  add(rbox(2 * W - 0.1, 0.82, 0.3, mats.main, 0, 0.53, CZ, 0.02));
+  add(rbox(2 * W + 0.04, 0.05, 0.4, mats.dark, 0, 0.965, CZ, 0.015));
+  add(rbox(0.44, 0.03, 0.3, mats.book1, -0.25, 0.99, CZ, 0.008));
+  for (const s of [-1, 1]) add(rbox(0.2, 0.02, 0.26, mats.paper, -0.25 + s * 0.1, 1.012, CZ, 0.005)).rotation.z = s * 0.12;
+  add(rbox(0.06, 0.006, 0.06, glow('#b46bff'), -0.15, 1.03, CZ, 0.002));
+  let topBook = null;
+  for (let k = 0; k < 3; k++) {
+    const b = add(rbox(0.24, 0.06, 0.18, book(), 0.35, 1.02 + k * 0.062, CZ, 0.01));
+    b.rotation.y = rr(r, -0.25, 0.25);
+    if (k === 2) topBook = keep(b);
+  }
+  add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), mats.paper, 0.64, 1.05, CZ));
+  add(mesh(new THREE.SphereGeometry(1, 8, 6), glow('#ffd27a'), 0.64, 1.14, CZ)).scale.set(0.025, 0.045, 0.025);
+  // 四坡顶 + 檐口 + 宝顶
+  add(mesh(hipRoof(1.02, 0.7), mats.roof, 0, RY, 0));
+  for (const sz of [-1, 1]) add(rbox(2.08, 0.07, 0.07, mats.dark, 0, RY + 0.02, sz * 1.02, 0.02));
+  for (const sx of [-1, 1]) add(rbox(0.07, 0.07, 2.08, mats.dark, sx * 1.02, RY + 0.02, 0, 0.02));
+  add(mesh(new THREE.SphereGeometry(0.07, 8, 6), mats.dark, 0, RY + 0.72, 0));
+  // 卷轴招牌（开裂时掉下来）
+  const sign = new THREE.Group();
+  sign.add(rbox(0.66, 0.3, 0.02, mats.paper, 0, 0, 0, 0.006));
+  for (const y of [-0.17, 0.17]) sign.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.74, 8).rotateZ(Math.PI / 2), mats.dark, 0, y, 0));
+  sign.add(rbox(0.14, 0.16, 0.012, glow('#b46bff'), 0, 0, 0.014, 0.004));
+  for (const x of [-0.28, 0.28]) sign.add(rbox(0.012, 0.14, 0.012, mats.iron, x, 0.24, 0, 0.004));
+  sign.position.set(0, RY - 0.3, D + 0.12);
+  add(keep(sign));
+  const cracks = add(crackMesh([
+    { pts: [[0.2, 1.5], [0.12, 1.28], [0.22, 1.05], [0.1, 0.8], [0.16, 0.55]], at: (u, v) => [W + 0.008, v, -u, Math.PI / 2] },
+    { pts: [[-0.55, 0.88], [-0.46, 0.66], [-0.56, 0.44], [-0.47, 0.24]], at: flatAt(CZ + 0.158) },
+  ]));
+  return { g, mats, debris: [mats.main, mats.roof, mats.book1], loose: [sign, topBook], cracks };
+}
+
+// —— 鸡舍：架高的小木屋、门洞和坡道、圆窗、双坡顶、干草垛和鸡蛋、三只鸡（开裂时鸡全被震飞） ——
+function coop(r) {
+  const mats = {
+    main: clay('#c08a58', { roughness: 0.85, ...surface('planks', 0.9) }),
+    roof: clay('#b5523c', { roughness: 0.7, ...surface('shingles') }),
+    dark: clay('#4a2e1e', surface('grain', 0.6)),
+    hay: clay('#e2c264', { roughness: 1, flatShading: true }),
+    hole: clay('#2b1d16', { roughness: 1 }),
+    white: clay('#fbf6ea', { roughness: 0.8 }),
+    red: clay('#e0473a', { roughness: 0.7 }),
+    beak: clay('#f2b33a', { roughness: 0.7 }),
+  };
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const HW = 0.55, HD = 0.42, B = 0.45, T = 1.05;
+  const chicken = (x, y, z, yaw, s = 1) => {
+    const c = new THREE.Group();
+    const body = mesh(new THREE.SphereGeometry(1, 10, 8), mats.white, 0, 0.13, 0);
+    body.scale.set(0.12, 0.11, 0.15);
+    c.add(body);
+    c.add(mesh(new THREE.SphereGeometry(0.065, 10, 8), mats.white, 0, 0.27, 0.11));
+    c.add(mesh(new THREE.ConeGeometry(0.022, 0.05, 6).rotateX(Math.PI / 2), mats.beak, 0, 0.265, 0.19));
+    const comb = mesh(new THREE.SphereGeometry(1, 8, 6), mats.red, 0, 0.335, 0.11);
+    comb.scale.set(0.015, 0.03, 0.035);
+    c.add(comb);
+    const tail = mesh(new THREE.ConeGeometry(0.06, 0.12, 6), mats.white, 0, 0.2, -0.15);
+    tail.rotation.x = -0.9;
+    c.add(tail);
+    for (const sx of [-0.04, 0.04]) c.add(rbox(0.015, 0.06, 0.015, mats.beak, sx, 0.03, 0, 0.004));
+    c.position.set(x, y, z);
+    c.rotation.y = yaw;
+    c.scale.setScalar(s);
+    return keep(c);
+  };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rbox(0.08, B + 0.05, 0.08, mats.dark, sx * (HW - 0.06), (B + 0.05) / 2, sz * (HD - 0.06), 0.015));
+  add(rbox(2 * HW, T - B, 2 * HD, mats.main, 0, (T + B) / 2, 0, 0.03));
+  add(rbox(0.24, 0.3, 0.02, mats.hole, -0.2, B + 0.17, HD + 0.005, 0.01));
+  add(mesh(new THREE.CircleGeometry(0.08, 14), mats.hole, 0.25, 0.82, HD + 0.008));
+  add(rbox(0.26, 0.035, 0.7, mats.main, -0.2, 0.22, 0.72, 0.01)).rotation.x = 0.6;
+  add(mesh(ICO, mats.hay, -0.2, B + 0.03, HD + 0.02)).scale.set(0.12, 0.04, 0.06);
+  // 双坡顶 + 屋脊 + 两端山墙
+  for (const s of [-1, 1]) {
+    const p = add(rbox(1.3, 0.05, 0.62, mats.roof, 0, T + 0.17, s * 0.26, 0.015));
+    scaleUV(p.geometry, 1.3 / SHINGLE_TILE[0], 0.62 / SHINGLE_TILE[1]);
+    p.rotation.x = s * 0.6;
+  }
+  add(rbox(1.34, 0.06, 0.07, mats.dark, 0, T + 0.35, 0, 0.015));
+  const tri = new THREE.Shape([new THREE.Vector2(-HD, 0), new THREE.Vector2(HD, 0), new THREE.Vector2(0, 0.3)]);
+  for (const sx of [-1, 1]) add(mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.04, bevelEnabled: false }).rotateY(Math.PI / 2), mats.main, sx * HW - 0.02, T, 0));
+  // 干草垛 + 三颗蛋
+  add(rbox(0.46, 0.3, 0.3, mats.hay, HW + 0.2, 0.15, 0.1, 0.06)).rotation.y = 0.2;
+  for (let k = 0; k < 3; k++) add(mesh(new THREE.SphereGeometry(1, 8, 6), mats.white, HW + 0.08 + k * 0.09, 0.32, 0.18)).scale.set(0.035, 0.045, 0.035);
+  const hens = [chicken(0.28, 0, 0.72, 0.5), chicken(-0.62, 0, -0.32, -1.2, 0.9), chicken(HW + 0.26, 0.3, 0.02, 2.4, 0.85)];
+  for (const c of hens) add(c);
+  const cracks = add(crackMesh([
+    { pts: [[0.44, 1.0], [0.37, 0.86], [0.45, 0.72], [0.38, 0.56]], at: flatAt(HD + 0.008) },
+    { pts: [[0.2, 1.0], [0.1, 0.82], [0.18, 0.66]], at: (u, v) => [HW + 0.008, v, -u, Math.PI / 2] },
+  ]));
+  return { g, mats, debris: [mats.main, mats.roof, mats.hay], loose: hens, cracks };
+}
+
+// —— 风车磨坊：石砌底座、收分的白墙塔身 + 两道木圈梁、尖顶 + 小旗、门和窗、会转的四片帆叶、门口面粉袋 ——
+function windmill(r) {
+  const mats = {
+    main: clay('#e6dac2', { roughness: 0.9, ...surface('bricks', 0.8) }),
+    stone: clay('#b2a58f', { roughness: 0.9, ...surface('stone', 0.8) }),
+    roof: clay('#b5523c', { roughness: 0.75, flatShading: true }),
+    dark: clay('#4a2e1e', surface('grain', 0.6)),
+    door: clay('#7a4a2c', { roughness: 0.85, ...surface('planks') }),
+    hole: clay('#2b2430', { roughness: 1 }),
+    sail: clay('#f4ead2', { roughness: 0.85, side: THREE.DoubleSide, ...surface('cloth', 0.4) }),
+    sack: clay('#e9dcc0', { roughness: 1 }),
+    flag: clay('#f2c14e', { roughness: 0.8, side: THREE.DoubleSide }),
+  };
+  const g = new THREE.Group(), add = (m) => (g.add(m), m);
+  const Rw = (y) => 1.06 - (0.26 * (y - 0.5)) / 3.4, F10 = Math.cos(Math.PI / 10);
+  add(mesh(wrapCylinderUV(new THREE.CylinderGeometry(1.16, 1.24, 0.5, 12), ...STONE_TILE), mats.stone, 0, 0.25, 0));
+  add(mesh(wrapCylinderUV(new THREE.CylinderGeometry(Rw(3.9), Rw(0.5), 3.4, 10, 1, false, Math.PI / 10), ...BRICK_TILE), mats.main, 0, 2.2, 0));
+  for (const y of [1.7, 3.0]) add(mesh(new THREE.CylinderGeometry(Rw(y) + 0.04, Rw(y) + 0.04, 0.1, 10, 1, false, Math.PI / 10), mats.dark, 0, y, 0));
+  add(mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.14, 12), mats.dark, 0, 3.97, 0));
+  add(mesh(new THREE.ConeGeometry(0.98, 1.05, 12), mats.roof, 0, 4.565, 0));
+  add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 6), mats.dark, 0, 5.35, 0));
+  const fin = add(keep(mesh(new THREE.SphereGeometry(0.07, 8, 6), mats.dark, 0, 5.68, 0)));
+  const flagGeo = flagPlane();
+  const flagMesh = add(keep(mesh(flagGeo, mats.flag, 0, 5.48, 0)));
+  // 门 + 门框 + 踏步
+  const dz = Rw(0.95) * F10;
+  const door = add(rbox(0.5, 0.86, 0.06, mats.door, 0, 0.93, dz + 0.02, 0.02));
+  scaleUV(door.geometry, 1, 0.7, true);
+  add(rbox(0.62, 0.08, 0.1, mats.dark, 0, 1.4, dz + 0.03, 0.02));
+  for (const sx of [-1, 1]) add(rbox(0.07, 0.9, 0.08, mats.dark, sx * 0.29, 0.95, dz + 0.02, 0.015));
+  add(rbox(0.66, 0.2, 0.3, mats.stone, 0, 0.1, 1.32, 0.03));
+  // 窗
+  const win = (a, y) => {
+    const s = new THREE.Group();
+    s.add(rbox(0.22, 0.3, 0.06, mats.hole, 0, 0, 0, 0.02));
+    for (const k of [-1, 1]) {
+      s.add(rbox(0.32, 0.05, 0.08, mats.dark, 0, k * 0.17, 0.01, 0.012));
+      s.add(rbox(0.05, 0.36, 0.08, mats.dark, k * 0.13, 0, 0.01, 0.012));
+    }
+    const d = Rw(y) * F10;
+    s.position.set(Math.sin(a) * d, y, Math.cos(a) * d);
+    s.rotation.y = a;
+    g.add(s);
+  };
+  win(Math.PI / 5, 2.3);
+  win(-Math.PI / 5, 2.3);
+  win(Math.PI, 3.25);
+  // 帆叶：轴 + 轮毂 + 四片带格栅的帆；整体绕 z 轴转，一片在开裂时被甩飞
+  const hubZ = Rw(3.5) * F10 + 0.32;
+  add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 8).rotateX(Math.PI / 2), mats.dark, 0, 3.5, hubZ - 0.18));
+  const hub = new THREE.Group();
+  hub.position.set(0, 3.5, hubZ);
+  hub.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.16, 10).rotateX(Math.PI / 2), mats.dark, 0, 0, 0));
+  let looseBlade = null;
+  for (let k = 0; k < 4; k++) {
+    const b = new THREE.Group();
+    b.add(rbox(0.07, 1.95, 0.06, mats.dark, 0, 1.05, 0, 0.015));
+    b.add(rbox(0.44, 1.5, 0.02, mats.sail, 0.25, 1.2, -0.025, 0.006));
+    for (const y of [0.55, 1.05, 1.55, 1.95]) b.add(rbox(0.5, 0.035, 0.04, mats.dark, 0.25, y, 0, 0.01));
+    b.add(rbox(0.035, 1.5, 0.04, mats.dark, 0.48, 1.2, 0, 0.01));
+    b.rotation.z = (k * Math.PI) / 2 + 0.2;
+    if (k === 1) looseBlade = keep(b);
+    hub.add(b);
+  }
+  mergeStatic(hub); // 甩飞的那片标了 keep，不并进去
+  add(keep(hub));
+  // 门口面粉袋
+  for (const [x, y, z, s] of [[0.82, 0, 1.0, 1], [1.06, 0, 0.7, 0.85], [0.93, 0.36, 0.86, 0.75]]) {
+    add(mesh(new THREE.SphereGeometry(1, 10, 8), mats.sack, x, y + 0.2 * s, z)).scale.set(0.2 * s, 0.24 * s, 0.18 * s);
+    add(mesh(new THREE.CylinderGeometry(0.04 * s, 0.06 * s, 0.08 * s, 8), mats.dark, x, y + 0.45 * s, z));
+  }
+  const cracks = add(crackMesh([
+    { pts: [[0.05, 2.6], [-0.06, 2.3], [0.04, 2.0], [-0.04, 1.7], [0.06, 1.35], [-0.02, 1.0]], at: ringAt(0.63, (v) => Rw(v) * 0.955 + 0.012) },
+    { pts: [[0.04, 2.0], [0.2, 1.88]], at: ringAt(0.63, (v) => Rw(v) * 0.955 + 0.012) },
+  ], 0.045));
+  return { g, mats, debris: [mats.main, mats.roof, mats.dark], loose: [fin, looseBlade],
+    spin: [{ mesh: hub, axis: 'z', speed: -0.8 }], flag: { mesh: flagMesh, base: Float32Array.from(flagGeo.attributes.position.array) }, cracks };
+}
+
+export const MODELS = { shed, tower, stall, greenhouse, well, observatory, bookstall, coop, windmill };

@@ -163,15 +163,18 @@ export function createGroundDetail(scene, top) {
   }
   // 墙根：按建筑局部坐标（门朝 +z）取点，门前不长；木棚 / 药剂摊按地基矩形，石塔按基座圆
   const FOOTPRINT = { shed: [1.22, 1.12], stall: [1.0, 0.56] };
+  // 新建筑按 config 里的 foot；圆形底座（水井、观星台、风车）和石塔一样绕一圈长草
+  const footOf = (k) => FOOTPRINT[k] ?? [BUILDINGS[k].foot.hx + 0.1, BUILDINGS[k].foot.hz + 0.1];
+  const isRound = (k) => k === 'tower' || (BUILDINGS[k].foot && BUILDINGS[k].foot.rr >= BUILDINGS[k].foot.hx * 0.9);
   for (const s of sites) {
     const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
     for (let k = 0; k < 14; k++) {
       let lx, lz;
-      if (s.kind === 'tower') {
-        const a = rnd(0.75, Math.PI * 2 - 0.75), d = 1.3 + rnd(0.02, 0.25);
+      if (isRound(s.kind)) {
+        const a = rnd(0.75, Math.PI * 2 - 0.75), d = (s.kind === 'tower' ? 1.3 : BUILDINGS[s.kind].foot.hx + 0.12) + rnd(0.02, 0.25);
         lx = Math.sin(a) * d; lz = Math.cos(a) * d;
       } else {
-        const [hx, hz] = FOOTPRINT[s.kind], side = Math.floor(r() * 3), o = rnd(0.03, 0.25);
+        const [hx, hz] = footOf(s.kind), side = Math.floor(r() * 3), o = rnd(0.03, 0.25);
         if (side === 0) { lx = rnd(-hx, hx); lz = -hz - o; } else { lx = (side === 1 ? -1 : 1) * (hx + o); lz = rnd(-hz, hz * 0.6); }
         if (s.kind === 'stall' && lx < 0 && lz > -0.05) continue; // 摊边木箱那一块
       }

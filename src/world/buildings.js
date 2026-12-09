@@ -41,7 +41,7 @@ export function createBuildings(scene, physics, particles) {
   function spawn([kind, x, z, yaw = 0]) {
     const cfg = BUILDINGS[kind];
     // 按位置定种子：每栋长得固定，同类建筑之间又略有不同
-    const { g, mats, debris, loose = [], flag = null, smoke = null, cracks = null } = MODELS[kind](mulberry32(Math.round(x * 7919 + z * 104729) >>> 0));
+    const { g, mats, debris, loose = [], flag = null, smoke = null, cracks = null, spin = [] } = MODELS[kind](mulberry32(Math.round(x * 7919 + z * 104729) >>> 0));
     mergeStatic(g); // 静态部件按材质合并成少量网格；loose / flag / cracks 标了 keep，保持独立
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
@@ -54,7 +54,7 @@ export function createBuildings(scene, physics, particles) {
       kind, cfg, name: cfg.name, hp: cfg.hp, maxHp: cfg.hp, team: 'neutral', x, z, group: g, mats, flashMats, debris,
       body: { pos: new THREE.Vector3(x, 0, z), height: cfg.height, type: 'building' },
       dead: false, burn: 0, burnT: 0, burnBy: null, lastBy: null, wob: 0, wobV: 0, flash: 0, cracked: false,
-      tiltX: 0, tiltZ: 0, pingT: 0, boomT: 0, hitBy: new WeakMap(), loose, flag, smoke, cracks, smokeT: 0, time: 0,
+      tiltX: 0, tiltZ: 0, pingT: 0, boomT: 0, hitBy: new WeakMap(), loose, flag, smoke, cracks, spin, smokeT: 0, time: 0,
     };
     b.collider = physics.addCircle({ x, z, radius: cfg.radius, y0: -1, height: cfg.height + 1, restitution: 0.35, building: b });
     list.push(b);
@@ -147,6 +147,12 @@ export function createBuildings(scene, physics, particles) {
     rubble.push(pile);
     particles.emit('smoke', c, { count: 26, size: 0.55, speed: 3 });
     particles.emit('burst', c, { color: hex(b.mats.main), count: 30, size: 0.16 });
+    // 鸡舍塌了：一地鸡毛
+    if (b.cfg.feathers) {
+      particles.emit('burst', c, { color: '#ffffff', count: 28, size: 0.1 });
+      particles.emit('burst', c, { color: '#ffe9a8', count: 12, size: 0.08 });
+      ctx.say(tmp.set(b.x, H + 1.2, b.z), '咯咯哒！鸡飞蛋打', '#fff3c4');
+    }
     particles.emit('land', tmp.set(b.x, 0, b.z), { radius: r, strength: 14 });
     physics.radialImpulse(c, r + 1.4, 6, 5);
     ctx.shake(0.45);
@@ -223,6 +229,8 @@ export function createBuildings(scene, physics, particles) {
       if (b.dead) continue;
       b.time += dt;
       if (b.flag) waveFlag(b.flag, b.time);
+      // 风车帆叶、望远镜、星盘：开裂后转得慢下来
+      for (const s of b.spin) s.mesh.rotation[s.axis] += s.speed * dt * (b.cracked ? 0.3 : 1);
       // 烟囱冒烟：没开裂（烟囱还在）、没着火时才冒
       if (b.smoke && !b.cracked && b.burn <= 0 && (b.smokeT -= dt) <= 0) {
         b.smokeT = rnd(0.7, 1.3);
@@ -276,7 +284,7 @@ export function createBuildings(scene, physics, particles) {
   const spots = [];
   function contactSpots() {
     spots.length = 0;
-    for (const b of list) if (!b.dead) spots.push(b.spot ??= { x: b.x, z: b.z, yaw: b.group.rotation.y, ...FOOT[b.kind] });
+    for (const b of list) if (!b.dead) spots.push(b.spot ??= { x: b.x, z: b.z, yaw: b.group.rotation.y, ...(FOOT[b.kind] ?? { spread: 0.6, a: 0.88, ...b.cfg.foot }) });
     return spots;
   }
 

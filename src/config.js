@@ -193,9 +193,19 @@ export const BUILDINGS = {
   shed: { name: '木棚', hp: 6, radius: 1.3, height: 2.7, flammable: true },
   tower: { name: '石塔', hp: 10, radius: 1.15, height: 4.7, armored: true },
   stall: { name: '药剂摊', hp: 3, radius: 1.05, height: 2.1, volatile: true },
+  // 新建筑：foot 是接触阴影 / 铺地避让用的底面轮廓（hx / hz 半宽，rr 圆角）；road: false 的不修路
+  greenhouse: { name: '炼金温室', hp: 4, radius: 1.2, height: 2.6, foot: { hx: 1.02, hz: 0.88, rr: 0.08 } },
+  well: { name: '水井', hp: 7, radius: 0.9, height: 2.4, armored: true, road: false, foot: { hx: 0.78, hz: 0.78, rr: 0.78 } },
+  observatory: { name: '观星台', hp: 6, radius: 1.1, height: 2.6, foot: { hx: 1.04, hz: 1.04, rr: 1.04 } },
+  bookstall: { name: '书亭', hp: 4, radius: 1.0, height: 2.7, flammable: true, road: false, foot: { hx: 0.88, hz: 0.68, rr: 0.06 } },
+  coop: { name: '鸡舍', hp: 3, radius: 0.9, height: 1.6, flammable: true, feathers: true, road: false, foot: { hx: 0.62, hz: 0.48, rr: 0.05 } },
+  windmill: { name: '风车磨坊', hp: 9, radius: 1.3, height: 5.4, flammable: true, road: false, foot: { hx: 1.2, hz: 1.2, rr: 1.2 } },
   // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈
   sites: [['shed', -12.5, -1.8, 1.43], ['tower', 12.5, -2.85, -1.35], ['stall', -2.1, 12.5, 2.97],
-    ['tower', -12.3, 8.6, 2.18], ['shed', 0, -15, 0], ['stall', 13, 7.5, -2.09]],
+    ['tower', -12.3, 8.6, 2.18], ['shed', 0, -15, 0], ['stall', 13, 7.5, -2.09],
+    // 新建筑：位置由扫描选出，离刷怪圈（半径约 18.4）、路、道具都留了余量；门同样朝向岛中心
+    ['greenhouse', 9.5, -12.5, -0.65], ['observatory', 6, 14.5, -2.749], ['well', -15, -5.5, 1.219],
+    ['bookstall', -10, -12.5, 0.675], ['coop', -0.5, 16, 3.11], ['windmill', 20.5, 4.5, -1.787]],
   burnTime: 4, // 木棚着火持续秒数（再被点燃会续时）
   burnTick: 1.2, // 燃烧中每隔多少秒掉 1 点
   slamMin: 7, // 物体撞墙速度超过此值才算撞击伤害
