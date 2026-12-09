@@ -18,6 +18,7 @@ import { initUltimates, tryUlt } from './ultimates.js';
 import { Hero } from './entities/hero.js';
 import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
+import { createFpsPanel } from './ui/fpsPanel.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -519,12 +520,16 @@ function warmShaders() {
 }
 warmShaders();
 
+// 网址带 ?fps 时显示帧率面板（ui/fpsPanel.js），否则为 null
+const fpsPanel = createFpsPanel(renderer, () => ({ state, wave: battle?.wave ?? 0, enemies: battle?.enemies.length ?? 0 }));
+
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
   syncViewport();
   tick(Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);
+  fpsPanel?.frame(ts);
 }
 requestAnimationFrame(frame);
 
