@@ -47,6 +47,11 @@ export const GLYPHS = {
   water: DROP,
   stone: [[0, -1], [0.72, 0], [0, 1], [-0.72, 0]],
 };
+// 符号的“尖”（局部 -y）朝外：转到元素徽所在角度 a 的径向方向；s = 符号缩放。sundial.js 的嵌石和 elementStones.js 的发光层共用这一份
+export function glyphPts(glyph, a, s = 0.72) {
+  const c = Math.cos(a + Math.PI / 2), n = Math.sin(a + Math.PI / 2);
+  return GLYPHS[glyph].map(([x, y]) => [(x * c - y * n) * s, (x * n + y * c) * s]);
+}
 // 残破分区：0 = 完好，1 = 最破。低频噪声定出几片“破损区”；日晷内盘和回纹带基本完好，越往外越破，护栏边最破；元素徽周围不破
 const ELEM_AT = ELEMENTS.map((el) => [12.3 * Math.cos(el.a), 12.3 * Math.sin(el.a)]);
 // 破损斑块：按三圈均匀排布（相邻圈错开半格、每块带一点随机抖动），各个方向都有破损，不会偏到一侧
@@ -465,7 +470,7 @@ export function createSundialGround(scene) {
     const [cx, cz] = pol(12.3, el.a);
     B.slab(disc(cx, cz, 1.68, 44), COL.hall, { ...STONE, ...FLAT, lift: 0.02, bevel: 0.05 });
     B.slab(disc(cx, cz, 1.16, 36), el.color, { ...STONE, ...FLAT, lift: 0.032, bevel: 0.035, shade: 0.02 });
-    B.slab(GLYPHS[el.glyph].map(([x, y]) => [cx + x * 0.72, cz + y * 0.72]), COL.inlay, { ...STONE, ...FLAT, lift: 0.045, bevel: 0.025, shade: 0 });
+    B.slab(glyphPts(el.glyph, el.a).map(([x, z]) => [cx + x, cz + z]), COL.inlay, { ...STONE, ...FLAT, lift: 0.045, bevel: 0.025, shade: 0 });
   }
 
   const stones = B.parts.length, tris = B.tris();

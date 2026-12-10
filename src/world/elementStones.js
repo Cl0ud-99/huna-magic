@@ -4,7 +4,7 @@
 //     外面一层半透明外壳（MeshPhysicalMaterial：清漆高光 + 菲涅尔边缘光），透过外壳能看到里面的光。
 //   · 火 / 雷的晶核在外壳之后画、叠加混合，外壳盖不住它，看着像里面在发光；外壳本身带一点元素色自发光，不会被蓝天透成灰白。
 //   · 石头周围一张朝向镜头的柔光片（Sprite，普通混合：叠加混合压在蓝天上会发白）假装辉光；脚下石徽上一圈元素色光晕（叠加混合）。
-//   · 透明的火 / 雷 / 水石不投影，只靠脚下光晕接地；实心的石石照常投影。
+//   · 四块石头都不投实影：火 / 雷 / 水只靠脚下光晕接地；石石脚下改成一团淡淡的软影（实影太黑，还会盖住元素徽）。
 // 火：双尖六棱主晶 + 四周斜插的小晶，像一簇火苗，里面一根亮橙晶核，旁边浮着三粒火星晶；
 // 雷：双尖六棱碎晶簇，主晶里嵌两道交叉的闪电，平时隔几秒闪一下；
 // 水：半透明水滴，里面一颗发光的小水滴，周围三粒水泡；
@@ -13,7 +13,7 @@
 // 石座上 10 道分格像符文一样一格格亮过去，亮过的慢慢暗下去。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ELEMENTS as EMBLEMS, GLYPHS } from './sundial.js';
+import { ELEMENTS as EMBLEMS, glyphPts } from './sundial.js';
 
 const R = 12.3; // 和 sundial.js 里元素徽的半径一致
 const SIZE = 3; // 四块石头的整体尺寸倍数（最初 1 → 1.5 → 3）
@@ -216,7 +216,7 @@ function rockStone() {
     s.rotation.set(a, a * 0.7, 0);
     sats.add(s);
   });
-  return { spin, sats, glows: [crackM], rims: [mat.userData.rim], shadow: true, halo: '#ffb862', haloA: 0.12 };
+  return { spin, sats, glows: [crackM], rims: [mat.userData.rim], shadow: false, blob: 0.2, mark: '#ff8f1f', halo: '#ffb862', haloA: 0.12 };
 }
 
 function haloTexture() {
@@ -236,9 +236,9 @@ function haloTexture() {
 
 // 地面元素徽的发光层：符号盖一层元素色发光片，10 道分格各一段发光弧。
 // 合成一个网格、一次 draw call，每个顶点的亮度写在顶点色的 alpha 里，每帧改 alpha
-function emblemGlow(glyph, x, z, color) {
-  // 0.72 和 sundial.js 里符号的缩放一致；y 取反再转平，符号朝向和石盘上的嵌石一致
-  const shape = new THREE.Shape(GLYPHS[glyph].map(([gx, gy]) => new THREE.Vector2(gx * 0.72, -gy * 0.72)));
+function emblemGlow(glyph, a, x, z, color) {
+  // 和 sundial.js 里的嵌石同一份轮廓（glyphPts：尖朝外）；z 取反再转平，转平后正好落回 (x, z)
+  const shape = new THREE.Shape(glyphPts(glyph, a).map(([gx, gz]) => new THREE.Vector2(gx, -gz)));
   const parts = [new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.052, 0)];
   for (let j = 0; j < 10; j++) {
     parts.push(new THREE.RingGeometry(1.3, 1.48, 4, 1, (j * TAU) / 10 + 0.045, TAU / 10 - 0.09).rotateX(-Math.PI / 2).translate(0, 0.028, 0));
@@ -284,7 +284,16 @@ export function createElementStones(scene) {
     }));
     glow.position.set(x, 0.075, z);
     glow.renderOrder = 2;
-    const emblem = emblemGlow(em.glyph, x, z, s.halo);
+    if (s.blob) {
+      // 软影：深色径向渐变片，普通混合，画在元素徽发光层之前
+      const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+        color: '#2a2018', map: halo, transparent: true, opacity: s.blob, depthWrite: false,
+      }));
+      blob.position.set(x, 0.07, z);
+      blob.renderOrder = 1;
+      root.add(blob);
+    }
+    const emblem = emblemGlow(em.glyph, em.a, x, z, s.mark ?? s.halo);
     root.add(pivot, glow, emblem.mesh);
     return { id, x, z, pivot, ...s, sprite, glow, emblem, rimBase: s.rims.map((u) => u.rimStrength.value), ph: i * 1.7 };
   });
@@ -309,7 +318,7 @@ export function createElementStones(scene) {
       const A = s.emblem.alpha.array, seg = s.emblem.seg, head = t * 1.4 + s.ph * 2;
       for (let i = 0; i < seg.length; i++) {
         const j = seg[i];
-        const v = j < 0 ? 0.3 + 0.45 * b + 0.25 * flash : 0.1 + 0.12 * b + 0.6 * Math.exp(-0.8 * ((((head - j) % 10) + 10) % 10)) + 0.3 * flash;
+        const v = j < 0 ? 0.3 + 0.45 * b + 0.25 * flash : 0.22 + 0.18 * b + 0.85 * Math.exp(-0.55 * ((((head - j) % 10) + 10) % 10)) + 0.3 * flash;
         A[i * 4 + 3] = Math.min(1, v);
       }
       s.emblem.alpha.needsUpdate = true;
