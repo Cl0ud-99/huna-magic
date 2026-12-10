@@ -97,6 +97,9 @@ export function runMatchRegression(h = window.__huna) {
   });
   check('Boss walks, summons, stomps neighbours and enrages', () => {
     const boss = h.battle.boss;
+    for (let i = 0; i < 240 && boss.intro; i++) h.tick(1 / 60); // 等它从天而降落地
+    assert(!boss.intro, 'Boss never landed');
+    boss.blinkCd = 99; // 闪现另测，免得贴脸跺脚时闪走
     const start = boss.body.pos.clone();
     h.tick(0.8);
     assert(boss.body.pos.distanceTo(start) > 0.3, `Boss did not move (${boss.body.pos.distanceTo(start).toFixed(2)} m)`);

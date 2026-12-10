@@ -20,6 +20,7 @@ export function createBody(opts = {}) {
     friction: opts.friction ?? PHYSICS.defaultFriction,
     restitution: opts.restitution ?? 0.2,
     pushable: opts.pushable ?? true,
+    knock: opts.knock ?? 1, // 击退倍率：1 = 正常，0 = 推不动（霸体）；精英 / 老院长更难推开
     statuses: { wet: 0, burn: 0, shock: 0, squashed: 0, sheep: 0 },
     // —— 运行时辅助字段 ——
     prevPos: pos.clone(), // 渲染插值用
@@ -221,10 +222,11 @@ export class PhysicsWorld {
   }
 
   applyImpulse(b, j, stun = PHYSICS.stunTime) {
-    if (!b.pushable || b.mass <= 0) return;
-    b.vel.addScaledVector(j, 1 / b.mass);
-    if (j.y > 0.01) b.grounded = false;
-    b.stun = Math.max(b.stun, stun);
+    const k = b.knock ?? 1; // 击退抗性：冲量和硬直都按 knock 缩放
+    if (!b.pushable || b.mass <= 0 || k <= 0) return;
+    b.vel.addScaledVector(j, k / b.mass);
+    if (j.y * k > 0.01) b.grounded = false;
+    b.stun = Math.max(b.stun, stun * Math.min(1, k));
   }
 
   // 径向冲击：速度增量按 1/√质量 缩放（轻的木箱飞得更高更远，重的油桶也能被掀起）

@@ -22,6 +22,7 @@ const BY_GLYPH = { fire: 'fire', bolt: 'lightning', water: 'water', stone: 'rock
 const UP = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
 const WHITE = new THREE.Color('#ffffff');
+const CORRUPT = new THREE.Color('#6a2bc0'), CORRUPT_HALO = '#7b35e0'; // 被老院长污染后的暗紫色
 const noRay = () => {};
 const INNER = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }; // 晶核：在外壳之后叠加画上去
 // 和 sundial.js 的 GLYPHS.bolt 同一个闪电轮廓
@@ -322,7 +323,12 @@ export function createElementStones(scene) {
       flash = Math.max(flash, s.burst);
       const ready = c > 0.85 ? ((c - 0.85) / 0.15) * (0.5 + 0.5 * Math.sin(t * 24)) : 0; // 快满时高频闪
       const k = (0.6 + 0.25 * b) * (1 + 1.2 * c) + 0.35 * ready;
-      for (const m of s.glows) m.color.copy(m.userData.base).multiplyScalar(k).lerp(WHITE, Math.min(1, flash * 0.7));
+      for (const m of s.glows) {
+        m.color.copy(m.userData.base).multiplyScalar(k).lerp(WHITE, Math.min(1, flash * 0.7));
+        if (s.corrupt) m.color.copy(CORRUPT).multiplyScalar(0.5 + 0.4 * b); // 被污染：暗紫色，不随充能变亮
+      }
+      const tint = s.corrupt ? CORRUPT_HALO : s.halo;
+      if (s.tint !== tint) { s.tint = tint; s.sprite.material.color.set(tint); s.glow.material.color.set(tint); }
       s.rims.forEach((u, j) => { u.rimStrength.value = s.rimBase[j] * ((0.6 + 0.4 * b) * (1 + 1.8 * c) + 2 * flash + ready); });
       s.sprite.material.opacity = Math.min(0.85, s.haloA * (0.7 + 0.6 * b) * (1 + 2.2 * c) + 0.3 * flash + 0.12 * ready);
       s.sprite.scale.setScalar(1.25 * SIZE * (1 + 0.25 * c + 0.35 * flash));

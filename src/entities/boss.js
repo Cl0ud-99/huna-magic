@@ -1,25 +1,47 @@
-// 老院长：边走边打，和最近的英雄保持 4.5 米左右并绕着走；每 2.6 秒施放 RR / QR / 慢转 QE / FF；有人贴脸就跺脚震开；
-// 开场 3 秒后召第一波勤杂工，之后每 9 秒一次（哥布林 / 史莱姆，狂怒后换野猪）；半血狂怒，各项更快；手滑变巨羊 3 秒
+// 老院长：边走边打，和最近的英雄保持 4.5 米左右并绕着走；每 2 秒放一招（铁砧 / 保龄火球 / 激光 / 冰面 / 流星雨）；有人贴脸就跺脚震开；
+// 开场 3 秒后召第一波勤杂工，之后每 9 秒一次（哥布林 / 史莱姆，狂怒后换野猪）；四个护卫不占召唤上限（summonCap 只数召来的小怪）。
+// 半血狂怒：各项更快，每招后紧跟第二招，定期污染离自己最近的元素石（被污染的石头停止充能，我方任意法术打一下就净化）；手滑变巨羊 3 秒（5%）。
+// 不可小视（champion.js）：出场从天而降，脚下法阵光环；击退只吃 30%，蓄力 / 跺脚 / 引导激光时霸体；被推出岛外不会摔死，浮空飘回。
+// 闪现：冷却 5 秒，好了也不乱用，只在被围攻（身边 2 个英雄，或 2 秒内挨 4 下）或被推出岛外时传到岛上随机一处
 import * as THREE from 'three';
-import { ENEMIES, COMBAT, ELEMENTS } from '../config.js';
+import { ENEMIES, ELEMENTS } from '../config.js';
 import { createBody, octagonExtent, APOTHEM } from '../physics.js';
 import { WizardVisual } from './wizard.js';
 import { sheepDrive } from './sheep.js';
 import { spellCtx as ctx, castSpell, hit } from '../spells.js';
+import { explode } from '../spells/core.js';
+import { STONE_POWER, corruptStone, purifyStone } from '../spells/stonePower.js';
 import { edgeSafe } from './enemy.js';
 import { groundTarget } from '../spells/aim.js';
 import { warningRing } from '../spells/models.js';
+import { glowMaterial, haloSprite } from '../util.js';
+import { createAura, updateIntro, endIntro, hover } from './champion.js';
 
 const V = () => new THREE.Vector3();
+const TAU = Math.PI * 2;
 const BOSS_PALETTE = { robe: '#56329a', robeTrim: '#e6bd57', hat: '#38216a', face: '#d8c5ab', glove: '#c9b1e8', staff: '#7a4ca8' };
 const SPELLS = [
   { el: [ELEMENTS.rock, ELEMENTS.rock], name: '天降巨型铁砧', radius: 1.3, range: 12 },
   { el: [ELEMENTS.fire, ELEMENTS.rock], name: '弹跳保龄火球' },
   { el: [ELEMENTS.fire, ELEMENTS.lightning], name: '慢速高压激光', channel: 1.6 },
   { el: [ELEMENTS.water, ELEMENTS.water], name: '零摩擦滑冰场', radius: 3.8, range: 10 },
+  { el: [ELEMENTS.fire, ELEMENTS.fire], name: '流星雨', meteor: true }, // 不走 castSpell：圈出 6 个落点，依次砸下来
 ];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const W = new THREE.Vector3(), PUSH = new THREE.Vector3();
+const alive = (h) => h?.state === 'alive' && !h.body.fallen && !h.body.offIsland;
+const W = new THREE.Vector3(), PUSH = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
+let METEOR_GEO = null, METEOR_MAT = null;
+
+// 移出场景并释放几何体 / 材质（流星共用的几何体、材质和 Sprite 自带的共享几何体不释放）
+function disposeTree(g) {
+  g.removeFromParent();
+  const mats = new Set();
+  g.traverse((o) => {
+    if (o.geometry && !o.isSprite && o.geometry !== METEOR_GEO) o.geometry.dispose();
+    if (o.material && o.material !== METEOR_MAT) mats.add(o.material);
+  });
+  for (const m of mats) m.dispose();
+}
 
 export class Headmaster {
   constructor(env, x = 0, z = -5) {
@@ -29,7 +51,7 @@ export class Headmaster {
     this.dead = false;
     this.sheepScale = this.cfg.sheepScale;
     this.canSheep = true;
-    this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, userData: { actor: this } });
+    this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, knock: this.cfg.knock ?? 1, userData: { actor: this } });
     env.physics.add(this.body);
     this.visual = new WizardVisual(env.scene, env.particles, { palette: BOSS_PALETTE, hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, aimRing: false });
     this.visualRoot = this.visual.m.root;
@@ -53,6 +75,13 @@ export class Headmaster {
     this.t = this.burnT = 0;
     this.lastBy = null;
     this.pendingDeath = false;
+    this.heroes = [];
+    this.hitLog = []; // 最近挨打的时间点：短时间挨太多下 = 被围攻，闪现走
+    this.blinkCd = this.cfg.blink?.first ?? 3;
+    this.meteors = [];
+    this.corruptT = 0;
+    this.hovering = null;
+    this.intro = null;
     this.warning = warningRing(1);
     this.warningLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: '#ff6352', transparent: true, opacity: 0.8, depthWrite: false }));
     this.warning.visible = this.warningLine.visible = false;
@@ -60,6 +89,11 @@ export class Headmaster {
     this.stompRing = warningRing(1);
     this.stompRing.visible = false;
     env.scene.add(this.stompRing);
+    // 脚下法阵：外圈紫色符文环慢转，内圈金色六芒星反着转；狂怒后都变红、转得更快
+    this.aura = createAura(env.scene, [
+      { tex: 'outer', size: 4.8, color: '#a774ff', rage: '#ff3b2e', spin: 0.35, opacity: 0.85 },
+      { tex: 'inner', size: 3.1, color: '#ffcf5a', rage: '#ff8a3a', spin: -0.6, opacity: 0.75, y: 0.01 },
+    ]);
     ctx.events.emit('bossSpawn', { boss: this });
   }
 
@@ -79,6 +113,7 @@ export class Headmaster {
     if (this.body.statuses.sheep > 0) dmg *= 2;
     if (dmg <= 0) return;
     this.hp = Math.max(0, this.hp - dmg);
+    this.hitLog.push(this.env.physics.time);
     this.visual.kick(h.heavy || h.blast ? 'boom' : 'recoil');
     ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg, spell: h.spell });
     // 区域回调内不改 physics.bodies；下次 control 再结算死亡。
@@ -100,8 +135,19 @@ export class Headmaster {
     dt = Number.isFinite(dt) ? THREE.MathUtils.clamp(dt, 0, 0.1) : 0;
     const b = this.body, s = b.statuses;
     this.t += dt;
+    this.heroes = heroes ?? [];
     b.drive.set(0, 0, 0);
-    if (this.pendingDeath || b.fallen || b.offIsland || b.pos.y < -6) { this.die(this.lastBy); return; }
+    if (this.pendingDeath || b.fallen || b.pos.y < -12) { this.die(this.lastBy); return; }
+    this.updateMeteors(dt);
+    if (updateIntro(this, dt, heroes)) return;
+    // 霸体：施法蓄力 / 跺脚 / 引导激光时推不动也打不断；变羊时随便推
+    b.knock = s.sheep > 0 ? 1 : this.stomp || this.wind || this.channelT > 0 ? 0 : this.cfg.knock ?? 1;
+    this.blinkCd -= dt;
+    // 被推出岛外：闪现好了直接闪回岛上，没好就浮空飘回
+    if (this.hovering || this.env.physics.groundAt(b.pos.x, b.pos.z) === -Infinity) {
+      if (this.blinkCd <= 0 && this.blink(heroes, '想把老夫推下去？闪现！')) return;
+      if (hover(this, dt)) { this.cancelWind(); this.cancelStomp(); this.channelT = 0; return; }
+    }
     if (s.burn > 0) {
       this.burnT += dt;
       if (this.burnT >= 1) { this.burnT -= 1; this.onHit({ by: this.lastBy?.body ?? null, dmg: 1, spell: 'burn' }); }
@@ -117,6 +163,10 @@ export class Headmaster {
     }
     this.summonT -= dt;
     if (this.summonT <= 0) { this.summon(); this.summonT += this.cfg.summonEvery * this.mul('summon'); }
+    if (this.enraged) {
+      this.corruptT -= dt;
+      if (this.corruptT <= 0) { this.corruptT = this.cfg.corruptEvery ?? 14; this.corrupt(); }
+    }
     this.stompCd -= dt;
     // 跺脚蓄力中：站定，到点后震开身边的人
     if (this.stomp) {
@@ -132,6 +182,8 @@ export class Headmaster {
       if (this.wind.t <= 1e-6) this.cast(this.wind.spell);
       return;
     }
+    // 被围攻：闪现脱身（好了也只在这时候用）
+    if (this.blinkCd <= 0 && this.channelT <= 0 && this.mobbed(heroes) && this.blink(heroes, '围攻老夫？闪现！')) return;
     const near = this.nearest(heroes);
     if (near && near.d < this.cfg.stompRadius * 0.85 && this.stompCd <= 0 && this.channelT <= 0) { this.startStomp(); return; }
     if (this.channelT <= 0) this.walk(near, dt, heroes);
@@ -151,9 +203,10 @@ export class Headmaster {
   }
 
   summon() {
-    const cap = THREE.MathUtils.clamp(Math.floor(COMBAT.maxMinions), 0, 8);
-    const alive = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss').length;
-    const n = Math.min(this.cfg.summonCount, Math.max(0, cap - alive));
+    // 只数召来的小怪：开场的四个护卫不占上限
+    const cap = THREE.MathUtils.clamp(Math.floor(this.cfg.summonCap ?? 8), 0, 12);
+    const count = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss' && !e.guard).length;
+    const n = Math.min(this.cfg.summonCount, Math.max(0, cap - count));
     const kinds = this.enraged ? ['goblin', 'boar', 'slime'] : ['goblin', 'goblin', 'slime'];
     const face = Math.atan2(this.aimDir.x, this.aimDir.z), limit = APOTHEM - 1.2;
     for (let i = 0; i < n; i++) {
@@ -237,6 +290,7 @@ export class Headmaster {
     ctx.shake(0.4);
     this.env.particles.emit('burst', V().set(this.body.pos.x, this.body.pos.y + 1.2, this.body.pos.z), { color: '#ff5a4a', count: 40, size: 0.18 });
     this.summonT = Math.min(this.summonT, 0.8); // 一进狂怒马上再召一波
+    this.corruptT = 1.6; // 紧接着去抢元素石
   }
 
   aim(heroes, turn = Infinity) {
@@ -258,14 +312,148 @@ export class Headmaster {
   }
 
   cast(spell) {
+    const chained = !!this.wind?.chain;
     this.cancelWind();
     const s = this.body.statuses;
     if (this.downed || this.body.fallen || this.body.offIsland || s.sheep > 0 || s.shock > 0 || s.squashed > 0) return false;
-    const result = castSpell(this, spell.el, 'bolt', this.aimDir);
-    if (result) { this.channelT = spell.channel ?? 0; this.visual.kick('recoil'); }
+    let result;
+    if (spell.meteor) result = this.meteorRain();
+    else {
+      this.cooldowns = {}; // 出手节奏由 castEvery 管，不吃法术书冷却（狂怒连招会连着放）
+      result = castSpell(this, spell.el, 'bolt', this.aimDir);
+      if (result) this.channelT = spell.channel ?? 0;
+    }
+    if (result) this.visual.kick('recoil');
     ctx.sfx('gibberish', this.body.pos, { voice: 'dean', n: 4 });
     ctx.events.emit('bossCast', { boss: this, spell: spell.name, result });
+    // 狂怒连招：紧跟着换一招再放（激光要等引导完再接）
+    if (result && this.enraged && !chained) {
+      const next = pick(SPELLS.filter((x) => x !== spell));
+      this.wind = { spell: next, t: Math.max(this.cfg.chainDelay ?? 0.5, this.channelT + 0.2), chain: true };
+      this.visual.setSlots(next.el);
+      this.bubble(`连招：${next.name}！`);
+    }
     return result;
+  }
+
+  // 流星雨：先给每个英雄脚下圈一颗，剩下的散在他们周围；红圈亮 0.9 秒后依次砸下（间隔 0.28 秒）
+  meteorRain() {
+    const c = this.cfg.meteor ?? {}, n = c.count ?? 6, R = c.radius ?? 1.7, ph = this.env.physics;
+    const team = this.heroes.filter(alive);
+    if (!team.length) return false;
+    METEOR_GEO ??= new THREE.IcosahedronGeometry(0.45, 1);
+    METEOR_MAT ??= glowMaterial('#ff7a2a');
+    const pts = [];
+    for (let i = 0; i < n * 8 && pts.length < n; i++) {
+      const h = team[pts.length % team.length].body.pos;
+      const spread = pts.length < team.length ? 0.8 : 3.4;
+      const a = Math.random() * TAU, r = Math.random() * spread;
+      const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
+      if (octagonExtent(x, z) > APOTHEM - 1) continue;
+      if (pts.some((p) => Math.hypot(p.x - x, p.z - z) < R * 1.1)) continue;
+      pts.push({ x, z });
+    }
+    pts.forEach((p, i) => {
+      const g = ph.groundAt(p.x, p.z), gy = Number.isFinite(g) ? g : 0;
+      const ring = warningRing(R);
+      ring.position.set(p.x, gy + 0.06, p.z);
+      this.env.scene.add(ring);
+      const rock = new THREE.Group();
+      rock.add(new THREE.Mesh(METEOR_GEO, METEOR_MAT), haloSprite('#ff8a3a', 2.4, 0.85));
+      rock.visible = false;
+      this.env.scene.add(rock);
+      this.meteors.push({ x: p.x, z: p.z, gy, t: 0, at: (c.warn ?? 0.9) + i * (c.gap ?? 0.28), R, ring, rock });
+    });
+    if (pts.length) ctx.sfx('warn', this.body.pos);
+    return pts.length > 0;
+  }
+
+  updateMeteors(dt) {
+    const FALL = 0.45, c = this.cfg.meteor ?? {};
+    for (let i = this.meteors.length - 1; i >= 0; i--) {
+      const m = this.meteors[i];
+      m.t += dt;
+      const u = m.ring.userData;
+      u.mat.opacity = 0.45 + 0.45 * Math.abs(Math.sin(m.t * 14));
+      u.fill.opacity = Math.min(0.4, 0.08 + (0.32 * m.t) / m.at);
+      u.cross.rotation.y += dt * 4;
+      const k = (m.t - (m.at - FALL)) / FALL;
+      if (k > 0) {
+        m.rock.visible = true;
+        m.rock.position.set(m.x + (1 - k) * 2.5, m.gy + 0.3 + 13 * (1 - k), m.z - (1 - k) * 1.5);
+        m.rock.rotation.x += dt * 9;
+      }
+      if (m.t < m.at) continue;
+      this.meteors.splice(i, 1);
+      disposeTree(m.ring); disposeTree(m.rock);
+      explode(A.set(m.x, m.gy + 0.4, m.z), { by: this.body, radius: m.R, dmg: c.dmg ?? 2, exclude: this.body, shake: 0.22, smoke: 10, light: 12, spell: 'boss-meteor' });
+      ctx.sfx('boom', A);
+    }
+  }
+
+  // 被围攻：身边 mob 个以上英雄，或 hitWindow 秒内挨了 hits 下
+  mobbed(heroes) {
+    const c = this.cfg.blink ?? {}, b = this.body, now = this.env.physics.time;
+    while (this.hitLog.length && now - this.hitLog[0] > (c.hitWindow ?? 2)) this.hitLog.shift();
+    if (this.hitLog.length >= (c.hits ?? 4)) return true;
+    let n = 0;
+    for (const h of heroes ?? []) if (alive(h) && Math.hypot(h.body.pos.x - b.pos.x, h.body.pos.z - b.pos.z) < (c.mobRadius ?? 3.2)) n++;
+    return n >= (c.mob ?? 2);
+  }
+
+  // 闪现：岛上随机一处平地（离岛边、建筑、喷泉都远一点，离英雄至少 minGap 米），落地后很快出手
+  blink(heroes, text) {
+    const b = this.body, ph = this.env.physics, c = this.cfg.blink ?? {};
+    const team = (heroes ?? []).filter(alive);
+    let to = null;
+    for (let i = 0; i < 80 && !to; i++) {
+      const a = Math.random() * TAU, r = 4 + Math.random() * (APOTHEM - 8);
+      const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      if (octagonExtent(x, z) > APOTHEM - 3.2 || Math.hypot(x - b.pos.x, z - b.pos.z) < 5) continue;
+      const g = ph.groundAt(x, z);
+      if (!Number.isFinite(g) || Math.abs(g) > 0.3) continue;
+      if (ph.circles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + b.radius + 0.6)) continue;
+      if (team.some((h) => Math.hypot(x - h.body.pos.x, z - h.body.pos.z) < (c.minGap ?? 5))) continue;
+      to = { x, y: g, z };
+    }
+    if (!to) return false;
+    const P = this.env.particles;
+    P.emit('burst', A.set(b.pos.x, b.pos.y + 1.2, b.pos.z), { color: '#b98cff', count: 36, size: 0.16 });
+    P.emit('smoke', A, { count: 12, size: 0.35, colors: ['#e2d2ff', '#a98ce0'] });
+    b.pos.set(to.x, to.y, to.z);
+    b.prevPos.copy(b.pos);
+    b.vel.set(0, 0, 0);
+    b.stun = 0; b.offIsland = false; b.grounded = true;
+    this.renderPos.copy(b.pos);
+    this.hovering = null;
+    this.cancelWind(); this.cancelStomp(); this.channelT = 0;
+    this.blinkCd = c.cd ?? 5;
+    this.hitLog.length = 0;
+    this.castT = Math.min(this.castT, c.castAfter ?? 0.35);
+    P.emit('burst', A.set(to.x, to.y + 1.2, to.z), { color: '#b98cff', count: 36, size: 0.16 });
+    P.emit('ring', A.set(to.x, to.y + 0.05, to.z), { color: '#c9a2ff' });
+    ctx.sfx('portal', b.pos);
+    this.bubble(text);
+    this.visual.kick('nova');
+    ctx.events.emit('bossBlink', { boss: this });
+    return true;
+  }
+
+  // 狂怒后：污染离自己最近的一块元素石（停止充能，我方任意法术打一下才解除，见 spells/stonePower.js）
+  corrupt() {
+    if (!STONE_POWER.enabled) return false;
+    const b = this.body;
+    let st = null, bd = Infinity;
+    for (const s of ctx.world?.stones?.stones ?? []) {
+      if (s.corrupt) continue;
+      const d = Math.hypot(s.x - b.pos.x, s.z - b.pos.z);
+      if (d < bd) { bd = d; st = s; }
+    }
+    if (!st || !corruptStone(st)) return false;
+    ctx.arcs?.zap(A.set(b.pos.x, b.pos.y + 2.6, b.pos.z), B.set(st.x, st.pivot.position.y, st.z), { color: '#a24dff', width: 0.08, life: 0.45 });
+    this.bubble('这块元素石，归老夫了！');
+    this.visual.kick('nova');
+    return true;
   }
 
   remove() {
@@ -274,8 +462,13 @@ export class Headmaster {
     this.env.physics.remove(this.body);
     this.visualRoot.removeFromParent(); this.visual.aim.group.removeFromParent();
     this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();
+    this.aura.group.removeFromParent();
+    endIntro(this);
+    for (const m of this.meteors) { disposeTree(m.ring); disposeTree(m.rock); }
+    this.meteors.length = 0;
     if (this.disposed) return;
     this.disposed = true;
+    this.aura.dispose();
     const mats = new Set();
     for (const g of [this.warning, this.stompRing]) g.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });
     for (const m of mats) m.dispose();
@@ -285,6 +478,7 @@ export class Headmaster {
   die(by = null) {
     if (this.dead) return;
     this.remove();
+    for (const st of ctx.world?.stones?.stones ?? []) purifyStone(st, null, true); // 院长倒下：被污染的石头全部恢复
     this.env.particles.emit('burst', V().set(this.body.pos.x, this.body.pos.y + 1, this.body.pos.z), { color: '#d9a8ff', count: 64, size: 0.22 });
     this.env.particles.emit('burst', this.body.pos, { color: '#ffd24a', count: 36, size: 0.15 });
     ctx.shake(0.9); ctx.hitStop(0.06); ctx.sfx('victory', this.body.pos);
@@ -295,6 +489,9 @@ export class Headmaster {
     if (this.dead) return;
     this.env.physics.interpolate(this.body, this.renderPos);
     this.visual.update(dt, time, { pos: this.renderPos, vel: this.body.vel, grounded: this.body.grounded, aimPoint: this.aimPoint, aimY: 0, statuses: this.body.statuses, falling: false, inWater: this.body.inWater, downed: false });
+    const ag = this.env.physics.groundAt(this.renderPos.x, this.renderPos.z);
+    this.aura.group.visible = Number.isFinite(ag);
+    if (this.aura.group.visible) this.aura.update(dt, this.renderPos.x, this.renderPos.z, ag, this.enraged);
     this.stompRing.visible = !!this.stomp;
     if (this.stomp) {
       const g = this.env.physics.groundAt(this.renderPos.x, this.renderPos.z);
@@ -304,7 +501,7 @@ export class Headmaster {
     }
     const spell = this.wind?.spell;
     this.warning.visible = !!spell?.radius;
-    this.warningLine.visible = !!spell && !spell.radius;
+    this.warningLine.visible = !!spell && !spell.radius && !spell.meteor;
     if (!spell) return;
     const pulse = 0.65 + Math.sin(this.t * 25) * 0.25;
     this.visual.m.crystalLight.color.set('#ff392a');
@@ -313,7 +510,7 @@ export class Headmaster {
       const p = groundTarget(this, spell.range, V()), g = this.env.physics.groundAt(p.x, p.z);
       this.warning.position.set(p.x, Number.isFinite(g) ? g + 0.06 : 0.06, p.z);
       this.warning.scale.setScalar(spell.radius); this.warning.userData.mat.opacity = pulse;
-    } else {
+    } else if (!spell.meteor) {
       const a = this.warningLine.geometry.attributes.position, b = this.body;
       a.setXYZ(0, b.pos.x, b.pos.y + 0.12, b.pos.z);
       a.setXYZ(1, b.pos.x + this.aimDir.x * 14, b.pos.y + 0.12, b.pos.z + this.aimDir.z * 14);

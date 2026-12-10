@@ -3,6 +3,7 @@
 //   同元素法术打进石头的判定范围 +20%，每块石头 0.5 秒最多算一次。判定范围是只给法术用的圆柱（不进物理），人和怪照样从石头下面走过去；
 //   弹道法术等弹道真正飞进圆柱才算；喷火 / 雷电 / 激光这类即时法术按施法方向的射线和落点算；冰面、带电水洼、火径落到石头脚下也算（每片一次）；
 //   院长的元素技能同样会帮石头充能。
+// 老院长狂怒后会污染离自己最近的石头（corruptStone）：停止充能、变暗紫色；我方任意法术打中一下就净化（purifyStone），院长倒下全部净化。
 // 充满立刻自动释放，再从 0 重新充。进度画在石座的 10 道分格上，石头越满越亮（elementStones.js 读 charge / burst）。
 // 释放只打敌人、只给我方加益处：元素石的伤害不会落到玩家和队友身上。
 //   火 烈焰新星：6 米内敌人点燃、推开（湿身的点不着）
@@ -51,6 +52,7 @@ function enemies() {
 
 // 同元素法术打中：+20%，每块石头 0.5 秒最多算一次
 function bump(st) {
+  if (st.corrupt) return false;
   const now = ctx.physics.time;
   if (now - (st.lastHit ?? -Infinity) < STONE_POWER.hitCd) return false;
   st.lastHit = now;
@@ -58,6 +60,14 @@ function bump(st) {
   st.burst = Math.max(st.burst ?? 0, 0.35);
   ctx.particles.emit('spark', centerOf(st), { color: COLOR[st.id], count: 10 });
   return true;
+}
+
+// 打中石头：被院长污染的石头，我方任意法术打一下就净化；干净的石头只认同元素（调用方已经筛过）
+function touch(st, by) {
+  if (!st.corrupt) return bump(st);
+  const a = by?.userData?.actor ?? by;
+  if (a?.team === 'player') purifyStone(st, a);
+  return false;
 }
 
 // 石头判定圆柱和一条贴地射线（起点 o、方向 d、长 len、半宽 w）是否相交
@@ -74,24 +84,23 @@ export function initStonePower(o = {}) {
     const c = e.caster, b = c?.body;
     if (e.backfire || !b) return;
     for (const st of stones()) {
-      if (!has(e.key, st.id)) continue;
-      if (e.mode === 'nova') { if (flat(st, b.pos.x, b.pos.z) < 4 + SR) bump(st); continue; }
+      if (!st.corrupt && !has(e.key, st.id)) continue;
+      if (e.mode === 'nova') { if (flat(st, b.pos.x, b.pos.z) < 4 + SR) touch(st, c); continue; }
       if (e.shots) continue; // 放出了弹道：等弹道真正飞进判定范围再算（updateStonePower）
       const ap = c.aimPoint, d = c.aimDir;
-      if ((ap && flat(st, ap.x, ap.z) < 1.2 + SR) || (d && onLine(st, b.pos.x, b.pos.z, d.x, d.z, 10, 0.5))) bump(st);
+      if ((ap && flat(st, ap.x, ap.z) < 1.2 + SR) || (d && onLine(st, b.pos.x, b.pos.z, d.x, d.z, 10, 0.5))) touch(st, c);
     }
   });
   // 喷火是持续施法：每次结算扇形都算一下（0.5 秒冷却兜底）
   ctx.events.on('fireCone', (e) => {
     for (const st of stones()) {
-      if (st.id !== 'fire') continue;
+      if (st.id !== 'fire' && !st.corrupt) continue;
       const dx = st.x - e.origin.x, dz = st.z - e.origin.z, d = Math.hypot(dx, dz);
-      if (d < e.range + SR && (d < SR || (dx * e.dir.x + dz * e.dir.z) / d > Math.cos(e.halfAngle + 0.3))) bump(st);
+      if (d < e.range + SR && (d < SR || (dx * e.dir.x + dz * e.dir.z) / d > Math.cos(e.halfAngle + 0.3))) touch(st, e.by);
     }
   });
   ctx.events.on('explode', (e) => {
-    if (!e.fire) return;
-    for (const st of stones()) if (st.id === 'fire' && flat(st, e.pos.x, e.pos.z) < (e.radius ?? 2) + SR) bump(st);
+    for (const st of stones()) if ((st.corrupt || (e.fire && st.id === 'fire')) && flat(st, e.pos.x, e.pos.z) < (e.radius ?? 2) + SR) touch(st, e.by);
   });
 }
 
@@ -103,10 +112,10 @@ export function updateStonePower(dt) {
   for (const p of projectiles) {
     if (!p.castKey || p.done) continue;
     for (const st of list) {
-      if (!has(p.castKey, st.id) || p.stoneHits?.has(st.id)) continue;
+      if ((!st.corrupt && !has(p.castKey, st.id)) || p.stoneHits?.has(st.id)) continue;
       if (flat(st, p.pos.x, p.pos.z) > SR + p.radius || p.pos.y > STONE_POWER.sensorTop) continue;
       (p.stoneHits ??= new Set()).add(st.id);
-      bump(st);
+      touch(st, p.o.caster);
     }
   }
   // 地面区域（冰面 / 带电水洼 / 火径）落到石头脚下：每片对每块石头算一次
@@ -124,13 +133,14 @@ export function updateStonePower(dt) {
     let n = 0;
     for (const a of team) if (flat(st, a.body.pos.x, a.body.pos.z) < STONE_POWER.near) n++;
     st.near = n;
+    if (st.corrupt) continue; // 被院长污染：停止充能，等我方法术打一下净化
     st.charge = Math.min(1, (st.charge ?? 0) + (dt * (1 + n)) / STONE_POWER.time);
     if (st.charge >= 1 - 1e-9) { st.charge = 0; release(st); }
   }
 }
 
 export function clearStonePower() {
-  for (const st of ctx.world?.stones?.stones ?? []) { st.charge = 0; st.lastHit = -Infinity; st.burst = 0; st.near = 0; }
+  for (const st of ctx.world?.stones?.stones ?? []) { st.charge = 0; st.lastHit = -Infinity; st.burst = 0; st.near = 0; st.corrupt = false; }
 }
 
 // 地面一圈元素色冲击波
@@ -206,3 +216,29 @@ const EFFECT = {
     ctx.particles.emit('land', V(st.x, 0, st.z), { radius: 1.6, strength: 10 });
   },
 };
+
+// 老院长狂怒后污染元素石（entities/boss.js）：停止充能、变成暗紫色，我方任意法术打一下就净化
+export function corruptStone(st) {
+  if (!st || st.corrupt) return false;
+  st.corrupt = true;
+  st.burst = 1;
+  const at = centerOf(st);
+  ctx.particles.emit('smoke', at, { count: 16, size: 0.4, colors: ['#4a2a6e', '#7b3fc4'] });
+  ctx.say(V(st.x, at.y + 1.8, st.z), '元素石被污染了！打它一下净化', '#c18cff', { big: true });
+  ctx.sfx('overload', at);
+  ctx.events.emit('stoneCorrupt', { id: st.id });
+  return true;
+}
+
+export function purifyStone(st, by = null, quiet = false) {
+  if (!st?.corrupt) return false;
+  st.corrupt = false;
+  st.burst = 1;
+  if (quiet) return true;
+  const at = centerOf(st);
+  ctx.particles.emit('burst', at, { color: COLOR[st.id], count: 24, size: 0.14 });
+  ctx.say(V(st.x, at.y + 1.8, st.z), '净化！', COLOR[st.id], { big: true });
+  ctx.sfx('harp', at);
+  ctx.events.emit('stonePurify', { id: st.id, by });
+  return true;
+}

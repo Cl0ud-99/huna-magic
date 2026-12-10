@@ -4,6 +4,7 @@ import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
 import { ENEMY_CLASSES } from './entities/enemies.js';
 import { Headmaster } from './entities/boss.js';
+import { dropIn } from './entities/champion.js';
 import { glowMaterial, haloSprite } from './util.js';
 import { spellCtx as ctx } from './spells.js';
 
@@ -46,6 +47,13 @@ export class Battle {
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
   }
 
+  // 精英 / 老院长的出生点：喷泉池边（岛中央，离岛边最远），在玩家所在的那一侧
+  center(r) {
+    const p = this.heroes?.[0]?.body?.pos;
+    const a = p && Math.hypot(p.x, p.z) > 0.5 ? Math.atan2(p.x, p.z) : Math.random() * Math.PI * 2;
+    return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+  }
+
   spawnEnemy(kind, x, z) {
     if (kind === 'boss') {
       this.boss = new Headmaster(this, x, z);
@@ -66,18 +74,26 @@ export class Battle {
     this.completed = false;
     const def = WAVES[index - 1];
     if (!def) return;
-    const lead = def.boss ? 1 : 0; // Boss 占第一个刷新点，护卫排在后面
-    const kinds = (def.list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind)).filter((k) => k !== 'boss');
+    // 老院长和精英从天而降，落在喷泉池边（岛中央，离岛边最远）；护卫和小怪照旧从外圈刷新点出来
+    const all = (def.list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
+    const kinds = all.filter((k) => k !== 'boss' && k !== 'elite');
     if (def.boss) {
-      const p = this.position(0, kinds.length + 1);
-      makePortal(this.scene, p.x, p.z);
-      this.spawnEnemy('boss', p.x, p.z);
+      const p = this.center(3.9);
+      dropIn(this.spawnEnemy('boss', p.x, p.z));
     }
+    all.filter((k) => k === 'elite').forEach((kind, i) => {
+      const p = this.center(3.6);
+      if (i) { const a = Math.atan2(p.x, p.z) + i * 2.1; p.x = Math.sin(a) * 3.6; p.z = Math.cos(a) * 3.6; }
+      const e = dropIn(this.spawnEnemy(kind, p.x, p.z));
+      if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
+    });
     kinds.forEach((kind, i) => {
-      const p = this.position(i + lead, kinds.length + lead);
+      const p = this.position(i, kinds.length);
       if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
       const e = this.spawnEnemy(kind, p.x, p.z);
-      if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
+      if (!e) return;
+      if (def.boss) e.guard = true; // 院长的护卫：不占召唤上限
+      if (def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });
   }
 
@@ -96,6 +112,7 @@ export class Battle {
   }
 
   update(dt, t, heroes) {
+    this.heroes = heroes;
     for (let i = portals.length - 1; i >= 0; i--) {
       const p = portals[i];
       p.t += dt;

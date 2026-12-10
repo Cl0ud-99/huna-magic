@@ -5,6 +5,8 @@ import { goblinModel, shieldModel, boarModel, slimeModel } from './enemyModels.j
 import { spellCtx as ctx, hit } from '../spells.js';
 import { explode, chest } from '../spells/core.js';
 import { warningRing } from '../spells/models.js';
+import { PHYSICS } from '../config.js';
+import { createAura, updateIntro, endIntro, hover } from './champion.js';
 import { octagonExtent, APOTHEM } from '../physics.js';
 
 const tmp = new THREE.Vector3();
@@ -193,57 +195,159 @@ function eliteModel() {
   return m;
 }
 
+// 哥布林头目：猛砸 + 跳砸 + 分段喊人 + 半血狂暴连砸；脚下金色光环，击退减半，抬手 / 跳砸时霸体，被推出岛外会浮空飘回（champion.js）
 export class EliteGoblin extends Enemy {
   constructor(env, x, z) {
     super('elite', env, x, z, eliteModel());
+    this.cfg = { ...this.cfg }; // 狂暴会改移速 / 攻击间隔：复制一份，不动全局配置
     this.elite = true;
-    this.rallied = false;
+    this.body.knock = this.cfg.knock ?? 1;
+    this.rallyIdx = 0;
     this.rallyNow = false;
+    this.frenzy = false;
+    this.goFrenzy = false;
+    this.combo = false;
     this.heroes = [];
+    this.leap = null;
+    this.leapCd = this.cfg.leap?.first ?? 2.5;
+    this.intro = null;
+    this.hovering = null;
     this.ring = warningRing(1);
     this.ring.visible = false;
-    env.scene.add(this.ring);
+    this.leapRing = warningRing(1);
+    this.leapRing.visible = false;
+    env.scene.add(this.ring, this.leapRing);
+    this.aura = createAura(env.scene, [{ tex: 'outer', size: 3.4, color: '#ffc23a', rage: '#ff4a2a', spin: 0.5, opacity: 0.8 }]);
   }
 
   onHit(h) {
     super.onHit(h);
-    // 在物理回调里只记一笔，下次 think 再刷怪（不在遍历刚体时改敌人列表）
-    if (!this.rallied && !this.dead && this.hp > 0 && this.hp <= this.maxHp / 2) { this.rallied = true; this.rallyNow = true; }
+    if (this.dead || this.hp <= 0) return;
+    // 在物理回调里只记一笔，下次 think 再刷怪 / 进狂暴（不在遍历刚体时改敌人列表）
+    const at = this.cfg.rallyAt ?? [0.5];
+    while (this.rallyIdx < at.length && this.hp <= this.maxHp * at[this.rallyIdx]) { this.rallyIdx++; this.rallyNow = true; }
+    if (!this.frenzy && this.hp <= this.maxHp * (this.cfg.frenzyAt ?? 0)) this.goFrenzy = true;
+  }
+
+  control(dt, heroes) {
+    if (this.dead) return;
+    this.heroes = heroes ?? [];
+    const b = this.body, step = Number.isFinite(dt) ? Math.min(0.1, Math.max(0, dt)) : 0;
+    if (this.intro) { this.t += step; if (updateIntro(this, step, heroes)) return; }
+    // 霸体：抬手 / 跳砸时推不动；变羊时随便推
+    b.knock = b.statuses.sheep > 0 ? 1 : this.windT > 0 || this.leap ? 0 : this.cfg.knock ?? 1;
+    if (!this.pendingDeath && !b.fallen && hover(this, step)) { this.interrupt(); return; }
+    // 跳砸在空中：落地前不吃硬直（落到人旁边撞一下也照样砸下去）
+    if (this.leap?.phase === 'air' && !this.pendingDeath && !b.fallen && b.pos.y > -6) { this.t += step; b.stun = 0; this.updateLeap(step); return; }
+    super.control(dt, heroes);
+  }
+
+  interrupt() {
+    super.interrupt();
+    this.combo = false;
+    if (this.leap) { this.leap = null; this.leapRing.visible = false; }
   }
 
   think(dt, heroes) {
-    this.heroes = heroes;
-    if (this.rallyNow) {
-      this.rallyNow = false;
-      const n = this.cfg.rallyCount ?? 2, limit = APOTHEM - 1.2;
-      for (let i = 0; i < n; i++) {
-        const a = this.yaw + Math.PI + (i - (n - 1) / 2) * 1.2;
-        let x = this.body.pos.x + Math.sin(a) * 1.8, z = this.body.pos.z + Math.cos(a) * 1.8;
-        const ext = octagonExtent(x, z);
-        if (ext > limit) { x *= limit / ext; z *= limit / ext; }
-        this.env.spawnEnemy?.('goblin', x, z);
-        this.env.particles.emit('burst', tmp.set(x, 0.6, z), { color: '#a55bff', count: 16, size: 0.12 });
-      }
-      ctx.say(this.body, '小的们，上！', '#ffb347');
-      ctx.sfx('portal', this.body.pos);
+    const b = this.body, L = this.cfg.leap;
+    if (this.goFrenzy) this.enterFrenzy();
+    if (this.rallyNow) { this.rallyNow = false; this.rally(); }
+    this.leapCd -= dt;
+    if (this.leap) { this.updateLeap(dt); return; }
+    // 离目标远：跳过去砸，不让人一直风筝
+    const t = this.windT > 0 ? null : this.pickTarget(heroes);
+    if (L && t && this.leapCd <= 0 && b.grounded) {
+      const d = Math.hypot(t.body.pos.x - b.pos.x, t.body.pos.z - b.pos.z);
+      if (d >= L.min && d <= L.max) { this.startLeap(t); return; }
     }
     super.think(dt, heroes);
   }
 
+  startLeap(t) {
+    const b = this.body, lim = APOTHEM - 2;
+    const dx0 = t.body.pos.x - b.pos.x, dz0 = t.body.pos.z - b.pos.z, d0 = Math.hypot(dx0, dz0) || 1;
+    let x = t.body.pos.x - (dx0 / d0) * 1.1, z = t.body.pos.z - (dz0 / d0) * 1.1; // 落在目标身前，不砸到头顶上
+    const ext = octagonExtent(x, z);
+    if (ext > lim) { x *= lim / ext; z *= lim / ext; } // 落点收回岛内
+    this.leap = { phase: 'crouch', t: 0, x, z };
+    this.windT = 0;
+    this.leapCd = this.cfg.leap.cd;
+    b.drive.set(0, 0, 0);
+    ctx.say(b, '看我跳砸！', '#ffb347');
+    ctx.sfx('warn', b.pos);
+  }
+
+  updateLeap(dt) {
+    const L = this.cfg.leap, b = this.body, p = this.leap;
+    p.t += dt;
+    b.drive.set(0, 0, 0);
+    if (p.phase === 'crouch') {
+      this.yaw = Math.atan2(p.x - b.pos.x, p.z - b.pos.z);
+      if (p.t < L.warn) return;
+      // 起跳：按 air 秒落到落点算初速度（空中阻力会吃掉一点，水平速度略微放大）
+      const T = L.air, dx = p.x - b.pos.x, dz = p.z - b.pos.z;
+      b.vel.set((dx / T) * 1.06, -0.5 * PHYSICS.gravity * T, (dz / T) * 1.06);
+      b.grounded = false;
+      p.phase = 'air';
+      p.t = 0;
+      ctx.sfx('whoosh', b.pos);
+      return;
+    }
+    if ((b.grounded && p.t > 0.15) || p.t > 2) {
+      this.leap = null;
+      this.leapRing.visible = false;
+      this.slam(L.radius, L.dmg, 9);
+      this.attackT = Math.max(this.attackT, 0.6);
+    }
+  }
+
+  enterFrenzy() {
+    this.goFrenzy = false;
+    this.frenzy = true;
+    const f = this.cfg.frenzy ?? {}, b = this.body;
+    this.cfg.speed *= f.speed ?? 1;
+    this.cfg.attackCd *= f.attackCd ?? 1;
+    ctx.say(b, '头目暴怒了！', '#ff5a3a');
+    this.env.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 1, b.pos.z), { color: '#ff5a3a', count: 30, size: 0.15 });
+    ctx.shake(0.3);
+  }
+
+  rally() {
+    const n = this.cfg.rallyCount ?? 2, limit = APOTHEM - 1.2;
+    for (let i = 0; i < n; i++) {
+      const a = this.yaw + Math.PI + (i - (n - 1) / 2) * 1.0;
+      let x = this.body.pos.x + Math.sin(a) * 1.8, z = this.body.pos.z + Math.cos(a) * 1.8;
+      const ext = octagonExtent(x, z);
+      if (ext > limit) { x *= limit / ext; z *= limit / ext; }
+      this.env.spawnEnemy?.('goblin', x, z);
+      this.env.particles.emit('burst', tmp.set(x, 0.6, z), { color: '#a55bff', count: 16, size: 0.12 });
+    }
+    ctx.say(this.body, '小的们，上！', '#ffb347');
+    ctx.sfx('portal', this.body.pos);
+  }
+
   // 猛砸：不只打目标，圈内所有英雄都挨
-  strike() {
-    const b = this.body, c = this.cfg;
+  slam(R = this.cfg.slamRadius, dmg = this.cfg.dmg, push = 8) {
+    const b = this.body;
     for (const t of this.heroes ?? []) {
       if (t?.state !== 'alive' || t.body.fallen) continue;
       const dx = t.body.pos.x - b.pos.x, dz = t.body.pos.z - b.pos.z, d = Math.hypot(dx, dz);
-      if (d > c.slamRadius + t.body.radius || Math.abs(t.body.pos.y - b.pos.y) > 1.4) continue;
+      if (d > R + t.body.radius || Math.abs(t.body.pos.y - b.pos.y) > 1.4) continue;
       const k = 1 / (d || 1);
-      hit(t.body, { by: b, dmg: c.dmg, heavy: true, impulse: tmp.set(dx * k * 8, 5, dz * k * 8), stun: 0.55, spell: 'elite-slam' });
+      hit(t.body, { by: b, dmg, heavy: true, impulse: tmp.set(dx * k * push, 5, dz * k * push), stun: 0.55, spell: 'elite-slam' });
     }
     this.env.particles.emit('dust', b.pos);
     this.env.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 0.2, b.pos.z), { color: '#c9a36a', count: 22, size: 0.14 });
+    this.env.particles.emit('ring', tmp.set(b.pos.x, b.pos.y + 0.05, b.pos.z), { color: '#ffc94a' });
     ctx.shake(0.3);
     ctx.sfx('bonk', b.pos);
+  }
+
+  strike() {
+    this.slam();
+    // 狂暴：紧接着再砸一下
+    if (this.frenzy && !this.combo) { this.combo = true; this.windT = 0.32; }
+    else this.combo = false;
   }
 
   update(dt) {
@@ -256,20 +360,35 @@ export class EliteGoblin extends Enemy {
       this.ring.scale.setScalar(this.cfg.slamRadius);
       this.ring.userData.mat.opacity = 0.55 + Math.sin(this.t * 25) * 0.25;
     }
+    const p = this.leap;
+    this.leapRing.visible = !!p;
+    if (p) {
+      const g = this.env.physics.groundAt(p.x, p.z);
+      this.leapRing.position.set(p.x, (Number.isFinite(g) ? g : 0) + 0.06, p.z);
+      this.leapRing.scale.setScalar(this.cfg.leap.radius);
+      this.leapRing.userData.mat.opacity = 0.55 + Math.sin(this.t * 25) * 0.3;
+    }
+    const g = this.env.physics.groundAt(this.renderPos.x, this.renderPos.z);
+    this.aura.group.visible = Number.isFinite(g);
+    if (this.aura.group.visible) this.aura.update(dt, this.renderPos.x, this.renderPos.z, g, this.frenzy);
   }
 
   animate(dt, sp) {
-    this.m.arm.rotation.x = this.windT > 0 ? -2.6 : Math.sin(this.t * 10) * 0.4 * Math.min(1, sp / 2);
+    this.m.arm.rotation.x = this.windT > 0 || this.leap ? -2.6 : Math.sin(this.t * 10) * 0.4 * Math.min(1, sp / 2);
     this.m.head.rotation.z = Math.sin(this.t * 5) * 0.1;
   }
 
   remove() {
     super.remove();
+    endIntro(this);
     this.ring.removeFromParent();
+    this.leapRing.removeFromParent();
+    this.aura.group.removeFromParent();
     if (this.ringDisposed) return;
     this.ringDisposed = true;
+    this.aura.dispose();
     const mats = new Set();
-    this.ring.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });
+    for (const r of [this.ring, this.leapRing]) r.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });
     for (const m of mats) m.dispose();
   }
 }

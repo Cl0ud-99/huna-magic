@@ -237,13 +237,21 @@ export const ENEMIES = {
   shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
   boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
   slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
-  // 精英「哥布林头目」：抬手 windup 秒（脚下红圈预警）后原地猛砸，slamRadius 内的英雄全挨 dmg 并被震开；半血时喊来 rallyCount 只哥布林
-  elite: { name: '哥布林头目', hp: 12, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 2.4, windup: 0.7, slamRadius: 2.4, rallyCount: 2 },
+  // 精英「哥布林头目」：抬手 windup 秒（脚下红圈预警）后原地猛砸，slamRadius 内的英雄全挨 dmg 并被震开；目标在 leap.min～max 米外就跳过去砸（落点先出红圈）；
+  // 血量降到 rallyAt 各喊一次 rallyCount 只哥布林；frenzyAt 以下狂暴：连砸两下、走得更快；击退只吃 knock 倍，抬手 / 跳砸时霸体
+  elite: { name: '哥布林头目', hp: 20, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 1.8, windup: 0.55, slamRadius: 2.4,
+    rallyCount: 3, rallyAt: [0.5, 0.25], knock: 0.5, frenzyAt: 0.5, frenzy: { speed: 1.2, attackCd: 0.85 },
+    leap: { min: 4.5, max: 11, cd: 5, first: 2.5, warn: 0.6, air: 0.7, radius: 2.6, dmg: 2 } },
   // 老院长：边走边打，和最近的英雄保持 keep 米左右并绕着走；有人贴脸就跺脚（stompRadius，预警 stompWindup 秒）；
   // 开场 firstSummon 秒后第一次召怪，之后每 summonEvery 秒一次；血量 ≤ enrageAt 进入狂怒：施法 / 召怪 / 跺脚更勤、走得更快
-  boss: { name: '老院长', hp: 42, radius: 0.75, height: 2.4, mass: 6, speed: 2.4, keep: 4.5, castEvery: 2.6, telegraph: 0.8,
+  // knock = 击退倍率；summonCap 只数召来的小怪（护卫不算）；狂怒后每招接一招（chainDelay），每 corruptEvery 秒污染一块元素石；
+  // meteor = 流星雨；blink = 闪现（cd 冷却，身边 mob 个英雄或 hitWindow 秒内挨 hits 下算被围攻，被推出岛外也会闪）
+  boss: { name: '老院长', hp: 70, radius: 0.75, height: 2.4, mass: 6, speed: 2.4, keep: 4.5, castEvery: 2.0, telegraph: 0.65, knock: 0.3,
     summonEvery: 9, firstSummon: 3, summonCount: 3, stompRadius: 2.8, stompWindup: 0.55, stompCd: 3.2,
-    enrageAt: 0.5, enrage: { cast: 0.7, summon: 0.65, speed: 1.3, stomp: 0.75 }, backfire: 0.1, sheepTime: 3, sheepScale: 2.1 },
+    enrageAt: 0.5, enrage: { cast: 0.7, summon: 0.65, speed: 1.3, stomp: 0.75 }, backfire: 0.05, sheepTime: 3, sheepScale: 2.1,
+    summonCap: 8, chainDelay: 0.5, corruptEvery: 14,
+    meteor: { count: 6, radius: 1.7, warn: 0.9, gap: 0.28, dmg: 2 },
+    blink: { cd: 5, first: 3, mob: 2, mobRadius: 3.2, hits: 4, hitWindow: 2, minGap: 5, castAfter: 0.35 } },
 };
 
 // 第一层：6 波，逐波变难。第 3 波来一个精英怪；第 5 波每只怪多 hpUp 点血；第 6 波老院长，带四个铁盾兵护卫
