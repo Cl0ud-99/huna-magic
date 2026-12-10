@@ -156,7 +156,7 @@ export const SPELL_BOOK = {
   fire: { combo: 'Q', name: '喷火术', color: '#ff5a2a', cd: 0.3, desc: '左：扇形喷火点燃一切｜右：火环烘干自己' },
   water: { combo: 'F', name: '高压水枪', color: '#29c7ff', cd: 0.3, desc: '左：水柱把东西冲下悬崖｜右：给自己浇个透心凉' },
   lightning: { combo: 'E', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
-  rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：顶起 3.5 秒石护盾' },
+  rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：石甲护盾挡 1 点伤害（6 秒），顺手震开身边' },
   'fire+fire': { combo: 'Q+Q', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
   'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
   'lightning+lightning': { combo: 'E+E', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
@@ -178,7 +178,7 @@ export const ZONES = {
 };
 
 export const PROPS_FX = {
-  fuse: 0.55, // 油桶引信期
+  fuse: 0.55, // 爆炸水晶（原油桶）引信期
   chainRadius: 4.2, // 引燃半径
   blastRadius: 4.4,
   blastPower: 13,
@@ -187,7 +187,7 @@ export const PROPS_FX = {
   shardLife: 2,
 };
 
-// —— 可破坏建筑（world/buildings.js）——
+// —— 可破坏建筑（已移出游戏，代码在 archive/world/buildings.js；参数留着备用）——
 // shed 木棚：怕火，着火后持续掉血；tower 石塔：只吃重击（石头 / 爆炸 / 铁砧 / 高速撞击）；stall 药剂摊：很脆，塌了会殉爆
 export const BUILDINGS = {
   shed: { name: '木棚', hp: 6, radius: 1.3, height: 2.7, flammable: true },
@@ -217,6 +217,7 @@ export const OVERLOAD = { sheepRadius: 5, sheepTime: 3, chickens: 4 };
 export const COMBAT = {
   heroHp: 5,
   invuln: 0.7,
+  stoneArmor: { hp: 1, time: 6 }, // 石系右键石甲：能挡几点伤害、持续几秒
   friendlyFireScale: 0.5, // 队友误伤倍率（向上取整）：1 = 全额，0.5 = 减半，0 = 不掉血
   reviveRadius: 2.6,
   reviveTime: 1.4,

@@ -4,7 +4,7 @@
 // 爆炸 explode、铁砧落地 anvilImpact、弹道撞墙 projectileWall、喷火扇形 fireCone、雷电打墙 boltWall、高速物体撞墙 wallHit。
 import * as THREE from 'three';
 import { BUILDINGS, PHYSICS } from '../config.js';
-import { mulberry32, shadows, mergeStatic } from '../util.js';
+import { mulberry32, shadows, mergeStatic, trimCasters } from '../util.js';
 import { MODELS, waveFlag } from './buildingModels.js';
 import { groundAO } from './contactShadows.js';
 import { ctx, explode, hit } from '../spells/core.js';
@@ -46,6 +46,7 @@ export function createBuildings(scene, physics, particles) {
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
     shadows(g);
+    trimCasters(g); // 发光件（MeshBasic）和没并进去的小零件不投影
     scene.add(g);
     const flashMats = Object.values(mats);
     for (const m of flashMats) groundAO(m); // 墙根压暗：越贴地越暗（碎块落地后也一样）

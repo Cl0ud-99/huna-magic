@@ -30,17 +30,22 @@ function health(row, hero) {
   if (!hero) return;
   const max = Math.max(0, hero.maxHp), hp = Math.min(max, Math.max(0, hero.hp));
   const filled = Math.ceil(hp);
-  const total = Math.ceil(max), pips = row.querySelector('.hm-pips'), key = `${filled}/${total}`;
+  // 石甲护盾：心形后面多一格盾牌，盾里的填充随剩余时间往下掉（--s）
+  const sh = !hero.downed && (hero.shield ?? 0) > 0 ? 1 : 0;
+  const total = Math.ceil(max), pips = row.querySelector('.hm-pips'), key = `${filled}/${total}/${sh}`;
   if (pips.dataset.k !== key) {
     pips.dataset.k = key;
-    pips.innerHTML = '<i class="on"></i>'.repeat(filled) + '<i></i>'.repeat(Math.max(0, total - filled));
+    pips.innerHTML = '<i class="on"></i>'.repeat(filled) + '<i></i>'.repeat(Math.max(0, total - filled)) + (sh ? '<i class="shield"></i>' : '');
   }
+  const s = sh ? String(Math.round(Math.min(1, Math.max(0, (hero.shieldT ?? 0) / (hero.shieldDur || 1))) * 100)) : '';
+  if (row.style.getPropertyValue('--s') !== s) row.style.setProperty('--s', s);
+  flag(row, 'shield-low', sh === 1 && (hero.shieldT ?? 0) < 1.5);
   const e = String(Math.round(Math.min(1, Math.max(0, (hero.energy ?? 0) / ULT.max)) * 100));
   if (row.style.getPropertyValue('--e') !== e) row.style.setProperty('--e', e);
   flag(row, 'down', hero.downed);
   attr(row, 'aria-valuemax', max);
   attr(row, 'aria-valuenow', hp);
-  attr(row, 'aria-valuetext', `${hp} / ${max}${hero.downed ? '，倒地，等待救援' : ''}`);
+  attr(row, 'aria-valuetext', `${hp} / ${max}${sh ? '，石甲护盾 1 格' : ''}${hero.downed ? '，倒地，等待救援' : ''}`);
 }
 
 export function createCombatHUD(hud, root) {

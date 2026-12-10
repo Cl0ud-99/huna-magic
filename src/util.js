@@ -103,6 +103,22 @@ export function shadows(obj, cast = true, receive = true) {
   return obj;
 }
 
+// 关掉投不出可见影子的投影体：每个投影体在阴影 pass 里都要单独一次 draw call。
+// - 世界半径 < minR 的小零件（眼睛、瞳孔、扣子、拇指……）：阴影贴图一个像素约 0.027，影子只有几个像素，而且几乎都落在自己身上
+// - 不受光的发光件（MeshBasic）：光源本身投影没有意义
+// 个别想保留投影的小件设置 userData.keepShadow = true。
+export function trimCasters(root, minR = 0.1) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || !o.castShadow || o.isInstancedMesh || o.userData.keepShadow) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    const g = o.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    if (m.isMeshBasicMaterial || g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < minR) o.castShadow = false;
+  });
+  return root;
+}
+
 export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;

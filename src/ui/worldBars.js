@@ -23,9 +23,9 @@ export function createWorldBars(root) {
     const kind = hero ? 'ally' : a.body?.type === 'building' ? 'bld' : 'foe';
     const el = document.createElement('div');
     el.className = `hm-hpbar ${kind}${a.body?.type === 'player' ? ' me' : ''}`;
-    el.innerHTML = '<b></b><div class="hm-hpbar-track"><i></i></div>';
+    el.innerHTML = '<b></b><div class="hm-hpbar-track"><i></i></div><div class="hm-hpbar-shield"><i></i></div>';
     layer.appendChild(el);
-    const bar = { el, kind, label: el.querySelector('b'), fill: el.querySelector('i'), track: el.querySelector('.hm-hpbar-track'), n: -1, shown: false };
+    const bar = { el, kind, label: el.querySelector('b'), fill: el.querySelector('i'), track: el.querySelector('.hm-hpbar-track'), shield: el.querySelector('.hm-hpbar-shield i'), n: -1, shown: false };
     bars.set(a, bar);
     return bar;
   }
@@ -79,10 +79,15 @@ export function createWorldBars(root) {
         : hero && !me ? a.shortName ?? a.name ?? '' : bar.kind === 'bld' ? a.name ?? '' : '');
       flag(bar.el, 'down', down);
       flag(bar.el, 'low', hero && !down && hp / max <= LOW);
+      // 石甲护盾：血条下面一根石蓝色细条，随剩余时间缩短
+      const sh = !down && (a.shield ?? 0) > 0;
+      flag(bar.el, 'shielded', sh);
+      flag(bar.el, 'shield-low', sh && (a.shieldT ?? 0) < 1.5);
+      if (sh) width(bar.shield, Math.round(Math.min(1, Math.max(0, (a.shieldT ?? 0) / (a.shieldDur || 1))) * 1000) / 10);
       const op = alpha >= 1 ? '' : alpha.toFixed(2);
       if (bar.el.style.opacity !== op) bar.el.style.opacity = op;
       placed.push({ bar, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h,
-        w: down ? 60 : me ? 64 : hero ? 50 : bar.kind === 'bld' ? 58 : 38, hgt: bar.label.textContent ? 27 : 14 });
+        w: down ? 60 : me ? 64 : hero ? 50 : bar.kind === 'bld' ? 58 : 38, hgt: (bar.label.textContent ? 27 : 14) + (sh ? 10 : 0) });
     }
     // 屏幕空间避让：挨得近时，靠上的血条往上错开，不叠在一起
     placed.sort((p, q) => q.y - p.y);

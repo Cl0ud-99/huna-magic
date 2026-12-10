@@ -1,7 +1,7 @@
-// 场景道具接入统一物理：10 个油桶（引信连环爆）、10 个木箱（重击碎裂）、3 朵弹跳蘑菇
+// 场景道具接入统一物理：10 颗爆炸水晶（引信连环爆，玩法和原来的油桶一样，内部 kind 仍叫 barrel）、10 个木箱（重击碎裂）、3 朵弹跳蘑菇
 import * as THREE from 'three';
 import { createBody } from '../physics.js';
-import { buildBarrel, buildCrate, buildMushroom } from './propModels.js';
+import { buildCrystal, buildCrate, buildMushroom } from './propModels.js';
 import { createPropFx } from './propFx.js';
 
 // 岛放大到 1.95 倍：每堆道具的中心按比例外移，堆内相对位置不变（木箱叠放才不会散）；另在内圈补了几堆
@@ -39,7 +39,7 @@ export function createProps(scene, physics, particles) {
       friction: barrel ? 7 : 9,
       restitution: barrel ? 0.3 : 0.45,
     });
-    const model = barrel ? buildBarrel() : buildCrate();
+    const model = barrel ? buildCrystal() : buildCrate();
     const upright = new THREE.Quaternion().setFromAxisAngle(UP, (i * 1.7) % (Math.PI * 2));
     scene.add(model.pivot);
     physics.add(body);

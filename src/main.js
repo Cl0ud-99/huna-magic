@@ -22,7 +22,8 @@ import { createFpsPanel } from './ui/fpsPanel.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// 像素比上限 1.5：高分屏上 2 倍要画 4 倍像素，而这个场景主要卡在像素填充；1.5 肉眼差别很小，像素量少 44%
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.94;
@@ -163,7 +164,7 @@ setGameState('MENU');
 player = new Player({ scene, physics, particles, slots: input.slots });
 player.onShake = shake;
 menuCast = createMenuCast({
-  scene, particles, ui, getBuildings: () => world.buildings?.list ?? [], getRole: () => ui.role,
+  scene, particles, ui, getRole: () => ui.role,
   getLayout: () => ui.menuLayout(), placePlates: (list) => ui.placePlates(list),
   onSpeak: (c) => { try { audio.play('gibberish', c.pos, { voice: c.voice, n: 3 + Math.floor(Math.random() * 3) }); } catch {} },
 });
@@ -465,7 +466,7 @@ function tick(dt) {
   updateCamera(h);
   ui.update(h, camera);
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
-    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], buildings: world.buildings.list, waveBreakT });
+    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT });
   if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
   // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
 }

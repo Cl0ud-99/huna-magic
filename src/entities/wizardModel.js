@@ -1,7 +1,7 @@
 // 小豆人法师程序化建模：金边深蓝长袍、分段宽檐尖帽、深色小脸 + 大白眼、悬浮手套、歪扭法杖与发光水晶
 import * as THREE from 'three';
 import { PALETTE, SPELLS } from '../config.js';
-import { clay, glowMaterial, haloSprite } from '../util.js';
+import { clay, glowMaterial, haloSprite, trimCasters } from '../util.js';
 
 const V2 = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y));
 
@@ -149,6 +149,7 @@ export function buildWizard(o = {}) {
   pointer.add(tri);
   root.add(pointer);
 
+  trimCasters(root); // 眼睛 / 瞳孔 / 扣子 / 拇指 / 帽尖这些小件不再进阴影 pass
   return { root, tilt, squash, yaw, eyes, hat, hatSegs, handL, handR, staff, crystal, crystalHalo, crystalLight, orbs, pointer, pointerMat: pMat, mats };
 }
 

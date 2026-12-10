@@ -74,6 +74,14 @@ export const CSS = `
 .hm-hpbar-track::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n, 5) - 1.5px), var(--hm-ink) calc(100% / var(--n, 5) - 1.5px) calc(100% / var(--n, 5))); }
 .hm-hpbar.down .hm-hpbar-track::after { display: none; }
+/* 石甲护盾：血条外圈换成亮蓝描边 + 下面一根亮蓝进度条，最后 1.5 秒闪烁 */
+.hm-hpbar.shielded .hm-hpbar-track { box-shadow: 0 0 0 2px var(--hm-ink), 0 0 0 4px #7cc8ff, 0 0 10px 3px rgba(124,200,255,.7); }
+.hm-hpbar-shield { display: none; width: 50px; height: 6px; margin: 4px auto 0; border-radius: 4px; overflow: hidden; background: #1c2436;
+  box-shadow: 0 0 0 2px var(--hm-ink), 0 0 8px 2px rgba(124,200,255,.8); }
+.hm-hpbar.shielded .hm-hpbar-shield { display: block; }
+.hm-hpbar.me .hm-hpbar-shield { width: 64px; height: 7px; }
+.hm-hpbar-shield i { display: block; height: 100%; width: 100%; background: linear-gradient(#f4fbff, #7cc8ff 55%, #3d8fe0); transition: width .15s; }
+.hm-hpbar.shield-low .hm-hpbar-shield i { animation: hmBlink .3s ease-in-out infinite alternate; }
 .hm-float { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 18px/1 ${FONT};
   -webkit-text-stroke: 5px var(--hm-ink); paint-order: stroke fill; letter-spacing: 1px; will-change: transform, opacity; }
 .hm-float.big { font-size: 26px; -webkit-text-stroke-width: 7px; }

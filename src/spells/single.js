@@ -4,6 +4,7 @@ import { ctx, hit, flash, chest, conduct, grabLight, releaseLight } from './core
 import { originOf, cone, sweep, nearest } from './aim.js';
 import { Projectile } from './projectile.js';
 import { rockMesh, waterSlug, pillarMesh } from './models.js';
+import { COMBAT as COMBAT_CFG } from '../config.js';
 
 const V = () => new THREE.Vector3();
 const rnd = (a, b) => a + (b - a) * Math.random();
@@ -158,37 +159,61 @@ export function rock(caster, dir, mode) {
   return null;
 }
 
-// 右键：脚下顶起一圈低矮石护盾（3.5 秒，挡飞行物、把贴身物体顶开）
+// 右键：石甲护盾。身上绕一圈小碎石，先替自己挡下 1 点伤害（COMBAT.stoneArmor），6 秒后自己散掉；顺手把贴身的东西震开一点。
+// 以前是顶起一圈有碰撞的石柱，常常把自己围死在里面，现在不留任何障碍物。
+// 护盾状态挂在施法者身上：shield（剩几格）/ shieldT（剩几秒）/ shieldDur（总时长），扣血在 hero.js 的 onHit，HUD 读这几个字段画护盾格和进度条。
 function stoneShield(caster) {
   const b = caster.body;
   const { physics, scene, particles } = ctx;
-  const parts = [];
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    const x = b.pos.x + Math.cos(a) * 1.5, z = b.pos.z + Math.sin(a) * 1.5;
-    const g = physics.groundAt(x, z);
-    if (g === -Infinity) continue;
-    const m = pillarMesh();
-    m.rotation.y = Math.random() * 6;
-    m.scale.setScalar(rnd(0.9, 1.2));
-    m.position.set(x, g - 1.2, z);
-    scene.add(m);
-    parts.push({ m, g, c: physics.addCircle({ x, z, radius: 0.3, y0: g - 1, height: 2.1, restitution: 0.6 }) });
-    particles.emit('land', V().set(x, g, z), { radius: 0.3, strength: 3 });
-  }
+  const { hp = 1, time = 6 } = COMBAT_CFG.stoneArmor ?? {};
+  caster.shield = Math.max(caster.shield ?? 0, hp);
+  caster.shieldT = time;
+  caster.shieldDur = time;
+  const token = (caster.shieldToken = (caster.shieldToken ?? 0) + 1); // 重复施放时旧的碎石圈让位
   physics.radialImpulse(V().set(b.pos.x, b.pos.y + 0.5, b.pos.z), 2.1, 7, 3, b);
-  ctx.shake(0.2);
+  particles.emit('land', V().copy(b.pos), { radius: 0.6, strength: 5 });
+  particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.8, b.pos.z), { color: '#b5895a', count: 14, size: 0.1 });
+  ctx.shake(0.15);
+  const N = 6, rocks = [];
+  for (let i = 0; i < N; i++) {
+    const m = rockMesh(1);
+    m.userData.size = rnd(0.11, 0.16);
+    m.scale.setScalar(0.001);
+    scene.add(m);
+    rocks.push(m);
+  }
   let t = 0;
   return {
     caster, done: false,
     update(dt) {
       t += dt;
-      const k = Math.min(1, t / 0.18) - (t > 3.2 ? Math.min(1, (t - 3.2) / 0.3) : 0);
-      for (const p of parts) p.m.position.y = p.g - 1.2 + 1.2 * k;
-      if (t >= 3.5) this.dispose();
+      const mine = caster.shieldToken === token;
+      if (mine) {
+        caster.shieldT = Math.max(0, (caster.shieldT ?? 0) - dt);
+        if (caster.shieldT <= 0 || caster.downed) caster.shield = 0;
+      }
+      if (!mine || !(caster.shield > 0)) {
+        // 被打碎（不是自然到时）时崩一下碎石
+        if (mine && caster.shieldT > 0) {
+          particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.7, b.pos.z), { color: '#c9b79a', count: 18, size: 0.12 });
+          particles.emit('smoke', V().set(b.pos.x, b.pos.y + 0.6, b.pos.z), { count: 5, size: 0.18, colors: ['#d9ccb4', '#bfb196'] });
+        }
+        if (mine) caster.shieldT = 0;
+        this.dispose();
+        return;
+      }
+      const p = caster.visualRoot?.position ?? b.pos;
+      const k = Math.min(1, t / 0.2) * Math.min(1, caster.shieldT / 0.6);
+      for (let i = 0; i < N; i++) {
+        const m = rocks[i], a = t * 2.4 + (i * Math.PI * 2) / N;
+        m.position.set(p.x + Math.cos(a) * 0.72, p.y + 0.55 + 0.12 * Math.sin(t * 3 + i * 1.7), p.z + Math.sin(a) * 0.72);
+        m.rotation.x += dt * 3;
+        m.rotation.y += dt * 2;
+        m.scale.setScalar(Math.max(0.001, m.userData.size * k));
+      }
     },
     dispose() {
-      for (const p of parts) { scene.remove(p.m); physics.removeCircle(p.c); }
+      for (const m of rocks) scene.remove(m);
       this.done = true;
     },
   };

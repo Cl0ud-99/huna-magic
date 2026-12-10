@@ -63,7 +63,7 @@ export function createSpellbook(root, options = {}) {
       <div class="hm-book-grid">${ROLE_ORDER.map((id, i) => heroRow(id, i)).join('')}</div>
       <h4>单元素</h4><div class="hm-book-grid">${singles.map((k, i) => row(k, i)).join('')}</div>
       <h4>双元素组合</h4><div class="hm-book-grid">${combos.map((k, i) => row(k, i + singles.length)).join('')}</div>
-      <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 油桶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>
+      <div class="hm-book-foot">元素反应：湿身 + 雷 = 抽搐 1.5 秒 · 雷劈喷泉 / 水洼 = 整池导电 · 火水互斥 · 爆炸水晶 0.55 秒后连环爆 · 木箱怕重击 · <kbd>Esc</kbd> 关闭 · <kbd>Tab</kbd> 切换焦点</div>
     </div>
     <div class="hm-book-rod bottom" aria-hidden="true"></div>
     ${ROUGH}

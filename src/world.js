@@ -1,4 +1,4 @@
-// 《浮空炼金露台》场景组装：地形高度函数 + 天空云海 + 岛体 + 喷泉 + 护栏 + 炼金锅 + 互动道具
+// 《浮空炼金露台》场景组装：地形高度函数 + 天空云海 + 岛体 + 喷泉 + 护栏 + 互动道具（爆炸水晶 / 木箱 / 弹跳蘑菇）
 import * as THREE from 'three';
 import { ISLAND } from './config.js';
 import { APOTHEM, octagonExtent } from './physics.js';
@@ -8,12 +8,9 @@ import { createIslandBase } from './world/islandBase.js';
 import { createFountain } from './world/fountain.js';
 import { createRailings } from './world/fence.js';
 import { createProps } from './world/props.js';
-import { createCauldron, CAULDRON_POS } from './world/cauldron.js';
-import { createBuildings } from './world/buildings.js';
 import { createContactShadows } from './world/contactShadows.js';
 import { createGroundDetail } from './world/groundDetail.js';
 import { createVista } from './world/vista.js';
-import { createDecor } from './world/decor.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -28,32 +25,37 @@ export function groundAt(x, z) {
 
 export function createWorld({ scene, physics, particles }) {
   physics.setGround(groundAt);
+  // ?bare：只看地面。建筑、道具（含炸药桶）、炼金锅、装饰小物件、地面细节、接触阴影全部藏起来；物理和玩法照旧，只是看不见
+  const BARE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bare');
+  const hidden = [];
+  const hide = (fn) => {
+    if (!BARE) return fn();
+    const before = new Set(scene.children);
+    const out = fn();
+    for (const o of scene.children) if (!before.has(o)) { o.visible = false; hidden.push(o); }
+    return out;
+  };
   const sky = createSky(scene);
   const top = createIslandTop(scene);
-  const ground = createGroundDetail(scene, top); // 砖缝青苔、裂砖、碎石、落叶、草丛和小花
+  const ground = hide(() => createGroundDetail(scene, top)); // 砖缝青苔、裂砖、碎石、落叶、草丛和小花
   const base = createIslandBase(scene);
   // 岛边瀑布、崖壁水晶簇、远处小岛
   const vista = createVista(scene, particles, base.layers);
   const fountain = createFountain(scene, physics, particles);
   const railings = createRailings(scene, physics, particles);
-  const cauldron = createCauldron(scene, physics, particles);
-  const props = createProps(scene, physics, particles);
-  const buildings = createBuildings(scene, physics, particles);
-  const decor = createDecor(scene); // 纯装饰小物件（长椅、花坛、晾衣绳…）：没有碰撞，不进物理
-  // 接触阴影：刚体脚下 + 建筑 / 蘑菇 / 炼金锅底下的暗片（见 contactShadows.js）
+  const props = hide(() => createProps(scene, physics, particles));
+  // 接触阴影：刚体脚下 + 蘑菇底下的暗片（见 contactShadows.js）
   const fixedSpots = [
     ...props.mushrooms.map((m) => ({ x: m.root.position.x, z: m.root.position.z, yaw: 0, hx: 0.34, hz: 0.34, rr: 0.34, spread: 0.6, a: 0.85 })),
-    { x: CAULDRON_POS.x, z: CAULDRON_POS.z, yaw: 0, hx: 0.62, hz: 0.62, rr: 0.62, spread: 0.6, a: 0.75 },
-    ...decor.spots,
   ];
   const spots = [];
-  const contact = createContactShadows(scene, physics, {
+  const contact = hide(() => createContactShadows(scene, physics, {
     statics: () => {
       spots.length = 0;
-      spots.push(...fixedSpots, ...buildings.contactSpots());
+      spots.push(...fixedSpots);
       return spots;
     },
-  });
+  }));
 
   const v = new THREE.Vector3();
 
@@ -73,14 +75,13 @@ export function createWorld({ scene, physics, particles }) {
   });
 
   function update(dt, t) {
+    for (const o of hidden) o.visible = false; // 建筑修复 / 道具重置会把自己设回可见
     sky.update(dt, t);
     ground.update(t);
     base.update(dt, t);
     vista.update(dt, t);
     fountain.update(dt, t);
-    cauldron.update(dt, t);
     props.update(dt);
-    buildings.update(dt);
     contact.update();
     for (const b of physics.bodies) {
       const ud = b.userData;
@@ -103,5 +104,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { props.reset(); buildings.reset(); railings.reset(); }, sun: sky.sun, props, buildings, railings, fountain, groundAt, contact, ground, vista, decor };
+  return { update, reset: () => { hide(() => { props.reset(); }); railings.reset(); }, sun: sky.sun, props, railings, fountain, groundAt, contact, ground, vista };
 }

@@ -3,14 +3,11 @@
 // 分布：低频噪声定出“潮湿”的片区，墙根和岛边更密；喷泉广场、道具、炼金锅、出生点和建筑门前留空。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PALETTE, ISLAND, BUILDINGS } from '../config.js';
+import { PALETTE, ISLAND } from '../config.js';
 import { APOTHEM, octagonExtent } from '../physics.js';
 import { mulberry32, range, pick, clay, jitterGeometry } from '../util.js';
-import { CAULDRON_POS } from './cauldron.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
 import { WIND, windy, grassClump, flowerStem, flowerHead } from './foliage.js';
-import { roadEdge } from './roads.js';
-import { DECOR_SITES, DECOR_FOOT } from './decorSites.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -26,21 +23,19 @@ const SLAB_Y = -0.08; // 砖缝和缺砖坑里露出的石台顶面
 export function createGroundDetail(scene, top) {
   const r = mulberry32(8080);
   const rnd = (a, b) => range(a, b, r);
-  const sites = BUILDINGS.sites.map(([kind, x, z, yaw = 0]) => ({ kind, x, z, yaw, rad: BUILDINGS[kind].radius }));
+  const sites = []; // 建筑已移出游戏（见 archive/）：墙根草丛、建筑旁的落叶都没有了
   const others = [
     ...BARRELS.map(([x, z]) => [x, z, 0.55]),
     ...CRATES.map(([x, z]) => [x, z, 0.55]),
     ...MUSHROOMS.map(([x, z]) => [x, z, 0.85]),
-    [CAULDRON_POS.x, CAULDRON_POS.z, 1.4],
     [ISLAND.spawn.x, ISLAND.spawn.z, 1.2],
   ];
   const onIsland = (x, z) => octagonExtent(x, z) <= APOTHEM - 0.75 && Math.hypot(x, z) >= ISLAND.rimOuter + 1.3;
   // 小物件（长椅、花盆…）脚下也不长草、不撒碎石：按各自占地半径的包围圆让开
-  const decor = DECOR_SITES.map((d) => [d.x, d.z, DECOR_FOOT[d.kind].r + 0.1]);
+  const decor = [];
   const clearOfProps = (x, z) => others.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br) && decor.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) >= br);
   const wallDist = (x, z) => Math.min(...sites.map((s) => Math.hypot(x - s.x, z - s.z) - s.rad));
-  // 路面（roads.js）上不长草、不撒碎石
-  const free = (x, z) => onIsland(x, z) && clearOfProps(x, z) && wallDist(x, z) >= 0.3 && roadEdge(x, z) > 0.55;
+  const free = (x, z) => onIsland(x, z) && clearOfProps(x, z) && wallDist(x, z) >= 0.3;
   const groundY = (x, z) => top.surfaceY(x, z);
   const noise = (x, z) => 0.5 + 0.3 * Math.sin(x * 0.41 + 1.3) * Math.sin(z * 0.33 + 0.7) + 0.2 * Math.sin(x * 0.19 - z * 0.27 + 2.1);
   const wet = (x, z) => Math.max(sstep(noise(x, z), 0.62, 0.9), 0.8 * (1 - sstep(wallDist(x, z), 0.2, 1.8)),
@@ -81,6 +76,16 @@ export function createGroundDetail(scene, top) {
       if (r() < 0.15) continue;
       const u = c0 + (k / Math.max(1, n - 1) - 0.5) * len + rnd(-0.03, 0.03), w = rnd(-0.008, 0.008);
       clumps.push([s.x + (s.alongZ ? w : u), s.y, s.z + (s.alongZ ? u : w), rnd(0.026, 0.04)]);
+    }
+  }
+  // 日晷石盘的石缝（sundial.js 的 seams：[x, z, 沿缝方向 dx, dz, 长度, 破损度]）：缝里塞一串碎青苔团，越破越多
+  for (const [x, z, dx, dz, len, w] of top.seams ?? []) {
+    if (!clearOfProps(x, z) || r() > 0.35 + 0.6 * w) continue;
+    const L = len * rnd(0.5, 1), n = Math.max(2, Math.round(L * rnd(5, 8)));
+    for (let k = 0; k < n; k++) {
+      if (r() < 0.2) continue;
+      const u = (k / Math.max(1, n - 1) - 0.5) * L + rnd(-0.03, 0.03), v = rnd(-0.01, 0.01);
+      clumps.push([x + dx * u - dz * v, 0.018, z + dz * u + dx * v, rnd(0.024, 0.038)]);
     }
   }
   const moss = inst(clumpGeo, seamMat, clumps.length);
@@ -157,37 +162,19 @@ export function createGroundDetail(scene, top) {
     const c = pick(FLOWER, r);
     for (let k = 0; k < n; k++) flowers.push([x + rnd(-spread, spread), y, z + rnd(-spread, spread), c, rnd(0.9, 1.35)]);
   };
+  // 石缝里冒出的小草（破损越厉害越多），偶尔一两朵小花
+  for (const [x, z, dx, dz, len, w] of top.seams ?? []) {
+    if (!onIsland(x, z) || !clearOfProps(x, z) || r() > 0.15 + 0.55 * w) continue;
+    const n = 1 + Math.floor(r() * 3);
+    for (let k = 0; k < n; k++) { const u = rnd(-0.5, 0.5) * len; tufts.push([x + dx * u, SLAB_Y, z + dz * u, rnd(0.45, 0.8)]); }
+    if (r() < 0.12) bloom(x, SLAB_Y, z, 1 + Math.floor(r() * 2), 0.08);
+  }
   for (const [gx, gz] of top.holes) {
     if (!onIsland(gx, gz) || !clearOfProps(gx, gz) || wallDist(gx, gz) < 0.2) continue;
     pads.push([gx, SLAB_Y, gz, rnd(0.34, 0.42)]);
     const n = 3 + Math.floor(r() * 3);
     for (let k = 0; k < n; k++) tufts.push([gx + rnd(-0.3, 0.3), SLAB_Y, gz + rnd(-0.3, 0.3), rnd(0.7, 1.15)]);
     if (r() < 0.6) bloom(gx, SLAB_Y, gz, 2 + Math.floor(r() * 3), 0.28);
-  }
-  // 墙根：按建筑局部坐标（门朝 +z）取点，门前不长；木棚 / 药剂摊按地基矩形，石塔按基座圆
-  const FOOTPRINT = { shed: [1.22, 1.12], stall: [1.0, 0.56] };
-  // 新建筑按 config 里的 foot；圆形底座（水井、观星台、风车）和石塔一样绕一圈长草
-  const footOf = (k) => FOOTPRINT[k] ?? [BUILDINGS[k].foot.hx + 0.1, BUILDINGS[k].foot.hz + 0.1];
-  const isRound = (k) => k === 'tower' || (BUILDINGS[k].foot && BUILDINGS[k].foot.rr >= BUILDINGS[k].foot.hx * 0.9);
-  for (const s of sites) {
-    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
-    for (let k = 0; k < 14; k++) {
-      let lx, lz;
-      if (isRound(s.kind)) {
-        const a = rnd(0.75, Math.PI * 2 - 0.75), d = (s.kind === 'tower' ? 1.3 : BUILDINGS[s.kind].foot.hx + 0.12) + rnd(0.02, 0.25);
-        lx = Math.sin(a) * d; lz = Math.cos(a) * d;
-      } else {
-        const [hx, hz] = footOf(s.kind), side = Math.floor(r() * 3), o = rnd(0.03, 0.25);
-        if (side === 0) { lx = rnd(-hx, hx); lz = -hz - o; } else { lx = (side === 1 ? -1 : 1) * (hx + o); lz = rnd(-hz, hz * 0.6); }
-        if (s.kind === 'stall' && lx < 0 && lz > -0.05) continue; // 摊边木箱那一块
-      }
-      const x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c;
-      if (!onIsland(x, z) || !clearOfProps(x, z) || roadEdge(x, z) < 0.35) continue;
-      const y = top.surfaceY(x, z);
-      tufts.push([x, y, z, rnd(0.75, 1.2)]);
-      if (r() < 0.25) bloom(x, null, z, 1 + Math.floor(r() * 3), 0.18);
-      if (r() < 0.3) pads.push([x, y, z, rnd(0.2, 0.32)]);
-    }
   }
   for (let gx = -G; gx < G; gx++) for (let gz = -G; gz < G; gz++) {
     const x = gx + 0.5, z = gz + 0.5;

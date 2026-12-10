@@ -1,7 +1,7 @@
 // 怪物程序化黏土模型：哥布林（大耳朵小木棒）/ 铁盾兵（头盔红缨 + 大圆铁盾）/ 冲锋野猪（獠牙猪鼻）/ 油桶史莱姆（果冻 + 头顶迷你油桶）
 // 层级统一为 root(脚底) → squash(压扁缩放) → yaw(朝向)；材质每只独立，便于受击闪白
 import * as THREE from 'three';
-import { clay, glowMaterial } from '../util.js';
+import { clay, glowMaterial, trimCasters } from '../util.js';
 import { buildBarrel } from '../world/propModels.js';
 
 const S = new THREE.SphereGeometry(1, 16, 12);
@@ -55,6 +55,7 @@ export function goblinModel() {
   r.yaw.add(arm);
   r.add(arm, S, skin, 0, 0, 0, 0.08);
   r.add(arm, new THREE.CylinderGeometry(0.045, 0.075, 0.5, 6).translate(0, 0.25, 0), r.mat('#7a5230'), 0, 0, 0.05).rotation.x = 0.5;
+  trimCasters(r.root);
   return { ...r, head, arm };
 }
 
@@ -77,6 +78,7 @@ export function shieldModel() {
   r.add(shield, new THREE.CylinderGeometry(0.46, 0.46, 0.08, 20).rotateX(Math.PI / 2), iron, 0, 0, 0);
   r.add(shield, new THREE.TorusGeometry(0.44, 0.035, 6, 24), r.mat('#d9b04a', { metalness: 0.6, roughness: 0.3 }), 0, 0, 0.04);
   r.add(shield, S, r.mat('#d9b04a', { metalness: 0.6, roughness: 0.3 }), 0, 0, 0.05, 0.1, 0.1, 0.06);
+  trimCasters(r.root);
   return { ...r, head, shield, steel };
 }
 
@@ -108,6 +110,7 @@ export function boarModel() {
   alert.position.y = 1.55;
   alert.visible = false;
   r.root.add(alert);
+  trimCasters(r.root);
   return { ...r, head, legs, alert };
 }
 
@@ -139,5 +142,6 @@ export function slimeModel() {
   pivot.rotation.z = 0.15;
   r.yaw.add(pivot);
   r.mats.push(bodyMat);
+  trimCasters(r.root);
   return { ...r, blob, barrel: pivot, barrelMat: bodyMat };
 }

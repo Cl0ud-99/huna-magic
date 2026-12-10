@@ -121,6 +121,16 @@ export class Hero {
     const from = h.by?.userData?.actor;
     if (dmg > 0 && from && from !== this && from.team === this.team) dmg = Math.ceil(dmg * (COMBAT.friendlyFireScale ?? 1));
     if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0) return;
+    // 石甲护盾先扣（spells/single.js 的 stoneShield）；挡下后照样给无敌时间，一击不会同时打掉护盾又扣心
+    if ((this.shield ?? 0) > 0) {
+      const soak = Math.min(this.shield, dmg);
+      this.shield -= soak;
+      dmg -= soak;
+      this.invuln = COMBAT.invuln;
+      ctx.events.emit('shieldHit', { victim: this, by: h.by ?? null, soaked: soak, broken: this.shield <= 0 });
+      if (this.shield <= 0) ctx.say(this.body, '石甲碎了！', '#d9ccb4');
+      if (dmg <= 0) return;
+    }
     const dealt = Math.min(this.hp, dmg);
     this.hp = Math.max(0, this.hp - dmg);
     this.invuln = COMBAT.invuln;
@@ -132,6 +142,7 @@ export class Hero {
   goDown() {
     this.state = 'downed';
     this.hp = 0;
+    this.shield = 0;
     this.overloadT = 0;
     this.slots.clear();
     this.reviveProgress = 0;
@@ -208,6 +219,8 @@ export class Hero {
     this.state = 'alive';
     this.hp = this.maxHp;
     this.invuln = 0;
+    this.shield = 0;
+    this.shieldT = 0;
     this.reviveProgress = 0;
     this.cooldowns = {};
     this.dashT = 0;

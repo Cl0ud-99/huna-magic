@@ -3,6 +3,8 @@
 // 宽屏（宽 > 820 且高 > 460）波次横幅挂在画面顶部正中；窄屏 / 矮屏仍放在左上队伍栏下面。
 const HEART = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.5C5 15.6 1 11.6 1 6.8 1 3.5 3.5 1 6.6 1c2.3 0 4.3 1.3 5.4 3.3C13.1 2.3 15.1 1 17.4 1 20.5 1 23 3.5 23 6.8c0 4.8-4 8.8-11 14.7Z'/%3E%3C/svg%3E") center / contain no-repeat`;
 
+const SHIELD = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M10 1 19 4v6c0 5.6-3.8 9.6-9 11C4.8 19.6 1 15.6 1 10V4Z'/%3E%3C/svg%3E")`;
+
 export const HUD_CSS = `
 .hm-ui { --pp1: #fdf6e3; --pp2: #ecdcb2; --pp3: #d6bb80; --pk: #2a2238; --pk2: #6b5f70; --pac: #b5502a; --pgold: #e3a73a;
   --hm-hand: 'HM Hand', 'HM Book', KaiTi, STKaiti, serif; --hm-body: 'HM Book', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -31,6 +33,11 @@ export const HUD_CSS = `
 .hm-ui .hm-pips i { position: relative; flex: 0 0 auto; width: 14px; height: 13px; background: var(--pk); -webkit-mask: ${HEART}; mask: ${HEART}; }
 .hm-ui .hm-pips i::before { content: ''; position: absolute; inset: 2px; background: var(--pp1); -webkit-mask: ${HEART}; mask: ${HEART}; }
 .hm-ui .hm-pips i.on::before { background: radial-gradient(circle at 35% 30%, #ff8d9b, #e0394f 55%, #a51e36); }
+/* 石甲护盾格：盾牌形，填充从下往上表示剩余时间 */
+.hm-ui .hm-pips i.shield { width: 15px; height: 16px; margin: -2px 0 -1px 4px; -webkit-mask: ${SHIELD}; mask: ${SHIELD}; }
+.hm-ui .hm-pips i.shield::before { inset: 2px; -webkit-mask: ${SHIELD}; mask: ${SHIELD};
+  background: linear-gradient(to top, #2f86e6 0, #9ad6ff calc(var(--s, 100) * 1%), rgba(42,34,56,.18) calc(var(--s, 100) * 1%)); }
+.hm-ui .hm-hearts .shield-low .hm-pips i.shield::before { animation: hmBlink .3s ease-in-out infinite alternate; }
 .hm-ui .hm-hearts .me { background: var(--p-warm); box-shadow: 0 0 0 2px var(--pk), 0 3px 0 2px var(--pk), 0 0 0 5px rgba(227,167,58,.35); }
 .hm-ui .hm-hearts .me .hm-hero-tag b::after { content: ' 你'; font: 700 11px/1 var(--hm-body); color: var(--pac); letter-spacing: 0; }
 .hm-ui .hm-hearts .down { background: linear-gradient(#e6decd, #cfc4ad); color: var(--pk2); }

@@ -1,4 +1,4 @@
-// 可互动道具的程序化模型：红色油桶、木箱、红底白点弹跳蘑菇
+// 可互动道具的程序化模型：爆炸水晶（场上的“油桶”）、红色油桶（只剩油桶史莱姆头顶在用）、木箱、红底白点弹跳蘑菇
 // 返回的 pivot 位于物体几何中心，便于被击飞时绕中心翻滚。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -119,4 +119,38 @@ export function buildMushroom(seed) {
   }
   mergeStatic(cap);
   return { root: shadows(root), cap };
+}
+
+// 爆炸水晶：替代场上的红色油桶，玩法不变（props.js 里 kind 仍叫 'barrel'：火 / 电 / 爆炸点燃，引信后连环爆）。
+// 岩石底座 + 一根主晶 + 5 根斜着长出去的小晶；晶体自带红橙微光，引信期 propFx 照旧让它红白急闪、鼓胀。
+// 高 1.0、半径约 0.43，和原来油桶的碰撞体一样大；每颗只有 2 个网格（油桶是 4 个）。
+let crystalShared = null;
+function crystalAssets() {
+  if (crystalShared) return crystalShared;
+  const r = mulberry32(4242);
+  const shard = (h, w) => new THREE.LatheGeometry([[0, 0], [w, h * 0.1], [w * 0.9, h * 0.7], [0, h]].map(([x, y]) => new THREE.Vector2(x, y)), 6);
+  const parts = [shard(0.94, 0.19).translate(0, 0.06, 0)];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + range(-0.3, 0.3, r), h = range(0.35, 0.55, r), w = range(0.09, 0.12, r);
+    parts.push(shard(h, w).rotateX(range(0.3, 0.55, r)).rotateY(a).translate(Math.sin(a) * 0.14, 0.05, Math.cos(a) * 0.14));
+  }
+  crystalShared = {
+    shards: mergeGeometries(parts),
+    base: new THREE.DodecahedronGeometry(1, 0).scale(0.4, 0.13, 0.4).translate(0, 0.05, 0),
+    baseMat: clay('#7d6f66', { roughness: 0.95, flatShading: true }),
+    shardMat: clay('#ff5b3d', { roughness: 0.22, metalness: 0.05, flatShading: true, emissive: '#ff3a1a', emissiveIntensity: 0.45 }),
+  };
+  return crystalShared;
+}
+
+export function buildCrystal() {
+  const a = crystalAssets();
+  const pivot = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.position.y = -0.5;
+  pivot.add(inner);
+  const bodyMat = a.shardMat.clone(); // 每颗独立材质：引信期可以单独红白急闪
+  mesh(a.base, a.baseMat, inner);
+  mesh(a.shards, bodyMat, inner);
+  return { pivot: shadows(pivot), halfHeight: 0.5, bodyMat };
 }

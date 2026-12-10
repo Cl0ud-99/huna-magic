@@ -25,7 +25,7 @@ function awards(stats) {
   return [
     { icon: '🔪', title: '头号内鬼', winner: traitor, data: `${stats[traitor].friendlyHits} 次误伤 · ${value(stats[traitor].friendlyDamage)} 点友伤`, quote: TRAITOR_QUOTES[traitor] ?? TRAITOR_QUOTES.master },
     { icon: '💥', title: '自爆卡车', winner: bomb, data: `${stats[bomb].selfHarmCount} 次自残 / 自爆 / 自电 / 自摔`, quote: '敌方还没出手，自己已经炸成烟花。' },
-    { icon: '🧲', title: '物理学圣剑', winner: physics, data: `${stats[physics].cliffKills} 次悬崖击杀 · ${stats[physics].barrelKills} 次油桶炸杀`, quote: '牛顿看了都要鼓掌的悬崖推土机。' },
+    { icon: '🧲', title: '物理学圣剑', winner: physics, data: `${stats[physics].cliffKills} 次悬崖击杀 · ${stats[physics].barrelKills} 次水晶炸杀`, quote: '牛顿看了都要鼓掌的悬崖推土机。' },
     last,
   ];
 }

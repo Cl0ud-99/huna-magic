@@ -5,7 +5,7 @@
 // 约定：物件正面朝局部 +z，底面轮廓见 decorSites.js 的 DECOR_FOOT。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { clay, glowMaterial, mergeStatic, mulberry32, canvasTexture } from '../util.js';
+import { clay, glowMaterial, mergeStatic, trimCasters, mulberry32, canvasTexture } from '../util.js';
 import { surface, scaleUV } from './textures.js';
 import { groundAO } from './contactShadows.js';
 import { DECOR_SITES, DECOR_FOOT } from './decorSites.js';
@@ -423,6 +423,7 @@ export function createDecor(scene) {
     if (f.spot !== false) spots.push({ x: s.x, z: s.z, yaw: s.yaw, hx: f.hx ?? f.r, hz: f.hz ?? f.r, rr: f.rr ?? f.hx ?? f.r, spread: f.spread ?? 0.5, a: f.a ?? 0.85 });
   });
   mergeStatic(root);
+  trimCasters(root); // 合并后的发光件（MeshBasic，半径能有十几米）不再进阴影 pass
   scene.add(root);
   return { root, sites: DECOR_SITES, spots, counts, tris, sizes };
 }
