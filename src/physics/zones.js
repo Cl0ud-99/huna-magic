@@ -52,8 +52,8 @@ function applyZone(z, b) {
     b.onIce = true;
     b.surfaceFriction = PHYSICS.iceFriction / Math.max(0.01, b.friction);
   } else if (z.type === 'shock') {
+    // 带电水洼：只负责打湿 + 减速。僵直交给 spells.js 的进入 / 每秒电击（走 core.js hit()，我方角色有 3 秒水电保护期）
     s.wet = Math.max(s.wet, 2);
-    s.shock = Math.max(s.shock, 0.35);
     b.slow = Math.min(b.slow, 0.3);
   } else if (z.type === 'fire') {
     if (s.wet > 0) s.wet = 0;

@@ -211,7 +211,7 @@ export const BUILDINGS = {
   slamMin: 7, // 物体撞墙速度超过此值才算撞击伤害
 };
 
-export const OVERLOAD = { sheepRadius: 5, sheepTime: 3, chickens: 4 };
+export const OVERLOAD = { sheepRadius: 5, sheepTime: 2, chickens: 4 }; // 炸膛变羊 2 秒（原 3 秒）
 
 // —— 第 3 轮：战斗参数 ——
 export const COMBAT = {

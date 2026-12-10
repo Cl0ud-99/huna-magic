@@ -105,8 +105,15 @@ export function hit(body, h) {
   if (h.shock) {
     shocked = true;
     const wet = s.wet > 0;
-    s.shock = Math.max(s.shock, wet ? 1.5 : 0.6);
-    if (wet && body.type !== 'barrel' && body.type !== 'crate') ctx.say(body, '潮湿导电！', '#ffe135');
+    // 水电僵直（湿身被电 1.5 秒）：我方角色 WET_SHOCK_GUARD 秒内只吃一次，免得站在漏电水洼里 / 连续导电被控到死。
+    // 保护期内再被电：照样掉血、冒电火花，只是不僵直
+    const ally = !!body.userData.actor && body.userData.actor.team !== 'enemy';
+    const now = ctx.physics.time ?? 0;
+    if (!(wet && ally && now < (body.wetShockUntil ?? -Infinity))) {
+      s.shock = Math.max(s.shock, wet ? 1.5 : 0.6);
+      if (wet && ally) body.wetShockUntil = now + WET_SHOCK_GUARD;
+      if (wet && body.type !== 'barrel' && body.type !== 'crate') ctx.say(body, '潮湿导电！', '#ffe135');
+    }
     ctx.arcs?.burst(chest(body), wet ? 5 : 3);
   }
   if (h.impulse) ctx.physics.applyImpulse(body, h.impulse, h.stun ?? 0.45);
@@ -140,6 +147,8 @@ export function explode(pos, o = {}) {
   ctx.events.emit('explode', { pos: pos.clone(), by: o.by ?? null, hits, radius, dmg: o.dmg ?? 2, fire: o.fire ?? true, spell: o.spell ?? 'explosion' });
   return hits;
 }
+
+const WET_SHOCK_GUARD = 3; // 水电僵直保护期（秒）
 
 // 雷电落点若在喷泉或带电水洼里：电弧沿整片水域瞬间传导
 export function conduct(pos, by) {
