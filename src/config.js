@@ -218,7 +218,7 @@ export const COMBAT = {
   heroHp: 5,
   invuln: 0.7,
   stoneArmor: { hp: 1, time: 6 }, // 石系右键石甲：能挡几点伤害、持续几秒
-  friendlyFireScale: 0.5, // 队友误伤倍率（向上取整）：1 = 全额，0.5 = 减半，0 = 不掉血
+  friendlyFireScale: 0.5, // 队友误伤倍率（向下取整）：1 = 全额，0.5 = 减半（1 点误伤不掉血），0 = 不掉血
   reviveRadius: 2.6,
   reviveTime: 1.4,
   reviveHp: 3,

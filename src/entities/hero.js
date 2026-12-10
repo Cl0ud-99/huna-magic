@@ -117,9 +117,9 @@ export class Hero {
     if (this.state === 'falling') return;
     if (h.blast || h.heavy) this.visual.kick('boom');
     let dmg = h.dmg ?? 0;
-    // 误伤减半（向上取整）：来源是同阵营的另一位角色时生效；自伤、敌人伤害不变
+    // 误伤减半（向下取整）：来源是同阵营的另一位角色时生效，1 点误伤不掉血、2 点变 1 点；自伤、敌人伤害不变（击退照常）
     const from = h.by?.userData?.actor;
-    if (dmg > 0 && from && from !== this && from.team === this.team) dmg = Math.ceil(dmg * (COMBAT.friendlyFireScale ?? 1));
+    if (dmg > 0 && from && from !== this && from.team === this.team) dmg = Math.floor(dmg * (COMBAT.friendlyFireScale ?? 1));
     if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0) return;
     // 石甲护盾先扣（spells/single.js 的 stoneShield）；挡下后照样给无敌时间，一击不会同时打掉护盾又扣心
     if ((this.shield ?? 0) > 0) {
