@@ -87,7 +87,8 @@ const H = { base: 0.6, inlay: 0.5, engrave: 0.36, crack: 0.42 };
 
 // 石块参数：bevel 倒角，seg 倒角段数，depth 厚度，lift 抬高，jitter 顶面随机下沉，tilt 随机倾斜，shade 明暗随机
 const STONE = { bevel: 0.045, seg: 1, depth: 0.12, lift: 0, jitter: 0.01, tilt: 0.006, shade: 0.045, ruin: 1 }; // ruin：1 = 参与残破，2 = 只会整条缺掉（古铜条），0 = 不破
-const BRICK = { bevel: 0.03, seg: 1, depth: 0.08, lift: 0, jitter: 0.012, tilt: 0.014, shade: 0.06, ruin: 1 };
+// 外廊人字砖：boost 把破损度放大（原来缺砖 2.3%、崩角 12.9%，看着太新），loose = 没崩没缺的砖也有一部分松动下沉、歪斜、发暗（不加三角面）
+const BRICK = { bevel: 0.03, seg: 1, depth: 0.08, lift: 0, jitter: 0.012, tilt: 0.014, shade: 0.06, ruin: 1, boost: 1.8, loose: 0.45 };
 const STRIP = { bevel: 0.012, seg: 1, depth: 0.06, lift: -0.007, jitter: 0, tilt: 0, shade: 0.02, ruin: 2 };
 const FLAT = { jitter: 0, tilt: 0, ruin: 0 }; // 元素徽：平、不破
 
@@ -314,7 +315,7 @@ function builder(r) {
   }
   function slab(raw, hex, o = STONE) {
     if (!o.ruin || raw.length < 3) return emit(raw, hex, o);
-    const A = Math.abs(area(raw)), [cx, cz] = centroid(raw), w = ruinAt(cx, cz);
+    const A = Math.abs(area(raw)), [cx, cz] = centroid(raw), w = Math.min(1, ruinAt(cx, cz) * (o.boost ?? 1));
     if (o.ruin === 2) { if (r() < 0.25 * w) return; return emit(raw, hex, o); }
     if (w < 0.04 || A < 0.004) return emit(raw, hex, o);
     const big = A > 0.35;
@@ -339,6 +340,11 @@ function builder(r) {
       }
     }
     if (r() < 0.6 * w) seamOn(raw, w);
+    if (!hurt && o.loose && r() < o.loose * w) {
+      // 松动的砖：整块往下沉、歪一点、颜色暗一点
+      stat.loose = (stat.loose ?? 0) + 1;
+      return emit(raw, darker(hex, 0.25 + 0.35 * w * r()), { ...o, lift: (o.lift ?? 0) - (0.008 + 0.03 * w * r()), tilt: (o.tilt ?? 0) + 0.035 + 0.04 * w * r(), jitter: 0 });
+    }
     for (const p of pieces) {
       if (!hurt) { emit(p, hex, o); continue; }
       // 破了的石块：各自往下沉一点、歪一点、颜色暗一点
@@ -415,6 +421,7 @@ export function createSundialGround(scene) {
 
   // ④ 八边形一圈：古铜条 → 收边条石 → 人字拼外廊 → 路缘石
   const hh = GAP / 2, W = 0.34; // 外廊砖宽，砖长 2W
+  const hall = (B.stat.hall = { n: 0, holes: 0, chips: 0, loose: 0 }); // 外廊人字砖的破损统计
   const c45 = Math.SQRT1_2;
   for (let k = 0; k < 8; k++) {
     B.slab(edgeQuad(k, A_FAN - 0.045, A_FAN + 0.045), COL.bronze, STRIP);
@@ -434,7 +441,9 @@ export function createSundialGround(scene) {
       const cx = x + w / 2, cy = y + h / 2;
       if (Math.abs((cx - cy) * c45) > lim || Math.abs((cx + cy) * c45) > wl) return;
       const pts = [[x + hh, y + hh], [x + w - hh, y + hh], [x + w - hh, y + h - hh], [x + hh, y + h - hh]].map(([a, b]) => toWorld(a, b));
+      const h0 = B.stat.holes, c0 = B.stat.chips, l0 = B.stat.loose ?? 0;
       B.slab(clipConvex(pts, trap), pick(HALL_TINTS), BRICK);
+      hall.n++; hall.holes += B.stat.holes - h0; hall.chips += B.stat.chips - c0; hall.loose += (B.stat.loose ?? 0) - l0;
     };
     for (let a = -M; a <= M; a++) {
       for (let s = -M; s <= M; s++) {

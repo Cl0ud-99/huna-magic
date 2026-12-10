@@ -162,20 +162,26 @@ export function createGroundDetail(scene, top) {
     const c = pick(FLOWER, r);
     for (let k = 0; k < n; k++) flowers.push([x + rnd(-spread, spread), y, z + rnd(-spread, spread), c, rnd(0.9, 1.35)]);
   };
+  const tuftSrc = {}; // 每个来源各撒了多少簇草（进 counts，方便量开销）
+  let tuftMark = 0;
+  const tally = (k) => { tuftSrc[k] = tufts.length - tuftMark; tuftMark = tufts.length; };
   // 石缝里冒出的小草（破损越厉害越多），偶尔一两朵小花
   for (const [x, z, dx, dz, len, w] of top.seams ?? []) {
-    if (!onIsland(x, z) || !clearOfProps(x, z) || r() > 0.15 + 0.55 * w) continue;
-    const n = 1 + Math.floor(r() * 3);
+    // 石缝草只点缀破损最重的缝（原来 0.15 + 0.55w、每缝 1–3 簇，整场 356 簇，太密也太费三角面）
+    if (!onIsland(x, z) || !clearOfProps(x, z) || r() > 0.03 + 0.24 * w) continue;
+    const n = 1 + Math.floor(r() * 2);
     for (let k = 0; k < n; k++) { const u = rnd(-0.5, 0.5) * len; tufts.push([x + dx * u, SLAB_Y, z + dz * u, rnd(0.45, 0.8)]); }
     if (r() < 0.12) bloom(x, SLAB_Y, z, 1 + Math.floor(r() * 2), 0.08);
   }
+  tally('seam');
   for (const [gx, gz] of top.holes) {
     if (!onIsland(gx, gz) || !clearOfProps(gx, gz) || wallDist(gx, gz) < 0.2) continue;
     pads.push([gx, SLAB_Y, gz, rnd(0.34, 0.42)]);
-    const n = 3 + Math.floor(r() * 3);
+    const n = 1 + Math.floor(r() * 2); // 原来 3–5 簇；外廊缺砖变多后再减到 1–2 簇
     for (let k = 0; k < n; k++) tufts.push([gx + rnd(-0.3, 0.3), SLAB_Y, gz + rnd(-0.3, 0.3), rnd(0.7, 1.15)]);
-    if (r() < 0.6) bloom(gx, SLAB_Y, gz, 2 + Math.floor(r() * 3), 0.28);
+    if (r() < 0.4) bloom(gx, SLAB_Y, gz, 2 + Math.floor(r() * 3), 0.28);
   }
+  tally('hole');
   for (let gx = -G; gx < G; gx++) for (let gz = -G; gz < G; gz++) {
     const x = gx + 0.5, z = gz + 0.5;
     if (!free(x, z) || wet(x, z) < 0.55 || r() > 0.1) continue;
@@ -183,6 +189,7 @@ export function createGroundDetail(scene, top) {
     tufts.push([x, -0.05, z, rnd(0.55, 0.9)]);
     if (r() < 0.3) bloom(x, null, z, 1 + Math.floor(r() * 2), 0.15);
   }
+  tally('wet');
 
   // 青苔垫：压扁、边缘抖动成不规则一摊，颜色比草暗，免得像一块绿色果冻
   // 岛边草皮：越靠外越密的草丛，偶尔一小丛花（只撒在没被砖压住的草皮上）
@@ -194,15 +201,17 @@ export function createGroundDetail(scene, top) {
     n++;
     if (r() < 0.1) bloom(x, null, z, 1 + Math.floor(r() * 3), 0.2);
   }
+  tally('turf');
 
   // 垫子边上补几簇矮草，打散圆片轮廓
   for (const [x, y, z, s] of pads) {
-    const n = 2 + Math.floor(r() * 3);
+    const n = r() < 0.6 ? 1 : 0; // 原来 2–4 簇
     for (let k = 0; k < n; k++) {
       const a = r() * 6.28, d = s * rnd(0.75, 1);
       tufts.push([x + Math.sin(a) * d, y, z + Math.cos(a) * d, rnd(0.4, 0.65)]);
     }
   }
+  tally('pad');
   const padMat = clay('#6a8f48', { roughness: 1, flatShading: true, envMapIntensity: 0.4 });
   const padMesh = inst(jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.14, { r, yScale: 0.2 }), padMat, pads.length);
   pads.forEach(([x, y, z, s], i) => {
@@ -230,6 +239,6 @@ export function createGroundDetail(scene, top) {
 
   scene.add(...meshes);
   const counts = { ...(top.counts ?? {}), seams: seams.length, seamClumps: clumps.length, cracks: cracked.length, pebbles: pebbles.length, leaves: leaves.length,
-    tufts: tufts.length, pads: pads.length, flowers: flowers.length, holes: top.holes.length, meshes: meshes.length };
+    tufts: tufts.length, tuftSrc, seamCount: top.seams?.length ?? 0, pads: pads.length, flowers: flowers.length, holes: top.holes.length, meshes: meshes.length };
   return { update: (t) => { WIND.value = t; }, counts, holes: top.holes };
 }
