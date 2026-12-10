@@ -202,6 +202,7 @@ export class EliteGoblin extends Enemy {
     this.cfg = { ...this.cfg }; // 狂暴会改移速 / 攻击间隔：复制一份，不动全局配置
     this.elite = true;
     this.body.knock = this.cfg.knock ?? 1;
+    this.body.tenacity = this.cfg.tenacity ?? 0; // 韧性：控制时长减半
     this.rallyIdx = 0;
     this.rallyNow = false;
     this.frenzy = false;

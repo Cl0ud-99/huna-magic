@@ -21,6 +21,7 @@ export function createBody(opts = {}) {
     restitution: opts.restitution ?? 0.2,
     pushable: opts.pushable ?? true,
     knock: opts.knock ?? 1, // 击退倍率：1 = 正常，0 = 推不动（霸体）；精英 / 老院长更难推开
+    tenacity: opts.tenacity ?? 0, // 韧性：控制时长（击飞硬直 / 麻痹 / 变羊 / 压扁）按 1 - tenacity 缩短；头目 0.5、老院长 0.7
     statuses: { wet: 0, burn: 0, shock: 0, squashed: 0, sheep: 0 },
     // —— 运行时辅助字段 ——
     prevPos: pos.clone(), // 渲染插值用
@@ -226,7 +227,7 @@ export class PhysicsWorld {
     if (!b.pushable || b.mass <= 0 || k <= 0) return;
     b.vel.addScaledVector(j, k / b.mass);
     if (j.y * k > 0.01) b.grounded = false;
-    b.stun = Math.max(b.stun, stun * Math.min(1, k));
+    b.stun = Math.max(b.stun, stun * Math.min(1, k, 1 - (b.tenacity ?? 0)));
   }
 
   // 径向冲击：速度增量按 1/√质量 缩放（轻的木箱飞得更高更远，重的油桶也能被掀起）

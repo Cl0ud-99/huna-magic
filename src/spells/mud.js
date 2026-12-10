@@ -1,10 +1,13 @@
-// FR 滚动大泥球：边滚边从半径 0.6 长到 1.4，把沿途油桶 / 木箱 / 角色粘在球面上一起滚；3 秒、撞墙或滚出悬崖时炸开
+// FR 滚动大泥球：左键前放 / 右键把自己裹进去，每秒 6 米滚 2 秒（约 12 米），边滚边从半径 0.6 长到 1.4，最多粘 4 个油桶 / 木箱 / 角色一起滚；
+// 到时间、撞墙或滚出悬崖时炸开：粘住的东西先停下（不带球的前冲速度），再向外 5、向上 4 弹开（约 3 米）。滚出岛边照样连人带怪一起掉下去（游戏特色）。
+// 有韧性的头目 / 老院长粘不住：被球撞到吃 1 伤害、打湿，并被向外 5、向上 4 击退（再按各自的击退抗性缩放）
 import * as THREE from 'three';
 import { ctx, hit } from './core.js';
 import { originOf } from './aim.js';
 import { Projectile } from './projectile.js';
 import { mudMesh } from './models.js';
 
+export const MUD = { speed: 6, life: 2, maxStuck: 4, out: 5, up: 4 };
 const V = () => new THREE.Vector3();
 const rnd = (a, b) => a + (b - a) * Math.random();
 
@@ -12,12 +15,25 @@ export function mudBall(caster, dir, mode) {
   const b = caster.body;
   const { physics, particles } = ctx;
   const self = mode === 'nova';
-  const LIFE = self ? 2 : 3;
+  const LIFE = MUD.life;
   const mesh = mudMesh();
   const stuck = [];
   const start = self ? V().set(b.pos.x, b.pos.y + 0.6, b.pos.z) : originOf(caster, V()).addScaledVector(dir, 0.6);
+  // 向外 MUD.out、向上 MUD.up 的速度（冲量乘质量，applyImpulse 再除回去，并按击退抗性缩放）
+  const knock = (body, p) => {
+    let dx = body.pos.x - p.pos.x, dz = body.pos.z - p.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) { dx = p.vel.x; dz = p.vel.z; d = Math.hypot(dx, dz) || 1; }
+    return V().set((dx / d) * MUD.out * body.mass, MUD.up * body.mass, (dz / d) * MUD.out * body.mass);
+  };
   const stick = (body, p) => {
-    if (stuck.length >= 8 || !body.pushable || stuck.some((s) => s.body === body)) return;
+    if (!body.pushable || stuck.some((s) => s.body === body)) return;
+    if ((body.tenacity ?? 0) > 0) {
+      // 头目 / 老院长：粘不住，只吃伤害 + 击退
+      hit(body, { by: b, dmg: 1, water: true, impulse: knock(body, p), stun: 0.8, spell: 'water+rock' });
+      ctx.sfx('splat', body.pos);
+      return;
+    }
+    if (stuck.length >= MUD.maxStuck) return;
     const off = V().subVectors(body.pos, p.pos);
     off.y += body.height * 0.5;
     if (off.lengthSq() < 1e-4 || body === b && self) off.set(0, 0, 0);
@@ -32,7 +48,7 @@ export function mudBall(caster, dir, mode) {
   }
   ctx.sfx('splat', start);
   new Projectile({
-    pos: start, vel: V().set(dir.x * (self ? 10 : 8), 1, dir.z * (self ? 10 : 8)), radius: 0.6, gravity: -20, life: LIFE,
+    pos: start, vel: V().set(dir.x * MUD.speed, 1, dir.z * MUD.speed), radius: 0.6, gravity: -20, life: LIFE,
     caster: b, immune: self ? 99 : 0.3, object: mesh, ground: 'roll', wall: 'end', pierce: true,
     buildingHit: { dmg: 1, heavy: true, water: true },
     onBody(body, p) { stick(body, p); return false; },
@@ -58,9 +74,9 @@ export function mudBall(caster, dir, mode) {
     },
     onEnd(p) {
       for (const s of stuck) {
-        const dx = s.body.pos.x - p.pos.x, dz = s.body.pos.z - p.pos.z, d = Math.max(0.5, Math.hypot(dx, dz));
         s.body.statuses.wet = Math.max(s.body.statuses.wet, 3);
-        hit(s.body, { by: b, dmg: 1, water: true, impulse: V().set((dx / d) * 10 * s.body.mass, 8 * s.body.mass, (dz / d) * 10 * s.body.mass), stun: 0.8, spell: 'water+rock' });
+        s.body.vel.set(0, 0, 0); // 去掉球的前冲速度，只剩炸开的那一下
+        hit(s.body, { by: b, dmg: 1, water: true, impulse: knock(s.body, p), stun: 0.8, spell: 'water+rock' });
       }
       particles.emit('burst', p.pos, { color: '#7a5a3c', count: 34, size: 0.18 });
       particles.emit('burst', p.pos, { color: '#a07a50', count: 16, size: 0.12 });

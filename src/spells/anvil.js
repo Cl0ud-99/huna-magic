@@ -1,7 +1,7 @@
 // RR 天降巨型铁砧：红色警示圈脉冲 1.1 秒 → 从 14 米高空砸下 → 正中心压扁 2 秒 + 3.5 米冲击波 → 停留 1.5 秒后沉入地面
 // 过载惩罚复用：label=true 印 100t、更大、警示更短
 import * as THREE from 'three';
-import { ctx, hit, flash } from './core.js';
+import { ctx, hit, flash, ctrlScale } from './core.js';
 import { groundTarget } from './aim.js';
 import { buildAnvil, warningRing } from './models.js';
 
@@ -79,7 +79,7 @@ export function dropAnvil(pos, o = {}) {
       if (d > R + body.radius * 0.5 || body.pos.y > gy + 2.2 * scale || body.pos.y < gy - 1) continue;
       squashed.add(body);
       if (body.userData.actor) hitActor = true;
-      body.statuses.squashed = 2;
+      body.statuses.squashed = 2 * ctrlScale(body); // 韧性缩短压扁时间
       body.pos.y = gy;
       body.vel.set(0, 0, 0);
       hit(body, { by: o.by ?? null, dmg: 3, heavy: true, squash: true, stun: 0.3, spell: o.label ? 'overload-anvil' : 'rock+rock' });

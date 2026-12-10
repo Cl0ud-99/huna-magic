@@ -70,6 +70,9 @@ export function comboKey(elements) {
   return elements.map((e) => e.id ?? e).sort((a, b) => ELEMENT_ORDER.indexOf(a) - ELEMENT_ORDER.indexOf(b)).join('+');
 }
 
+// 韧性：控制时长倍率（头目 0.5 → 只吃一半，老院长 0.7 → 只吃 30%）
+export const ctrlScale = (body) => 1 - Math.min(1, Math.max(0, body?.tenacity ?? 0));
+
 export const chest = (b, out = tmp2) => out.set(b.pos.x, b.pos.y + b.height * 0.55, b.pos.z);
 
 // 统一受击结算：元素状态互斥 / 油桶引信 / 木箱碎裂 / 冲量 / 交给角色自己结算伤害（第 3 轮）
@@ -110,7 +113,7 @@ export function hit(body, h) {
     const ally = !!body.userData.actor && body.userData.actor.team !== 'enemy';
     const now = ctx.physics.time ?? 0;
     if (!(wet && ally && now < (body.wetShockUntil ?? -Infinity))) {
-      s.shock = Math.max(s.shock, wet ? 1.5 : 0.6);
+      s.shock = Math.max(s.shock, (wet ? 1.5 : 0.6) * ctrlScale(body));
       if (wet && ally) body.wetShockUntil = now + WET_SHOCK_GUARD;
       if (wet && body.type !== 'barrel' && body.type !== 'crate') ctx.say(body, '潮湿导电！', '#ffe135');
     }

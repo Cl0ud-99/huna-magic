@@ -51,7 +51,7 @@ export class Headmaster {
     this.dead = false;
     this.sheepScale = this.cfg.sheepScale;
     this.canSheep = true;
-    this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, knock: this.cfg.knock ?? 1, userData: { actor: this } });
+    this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, knock: this.cfg.knock ?? 1, tenacity: this.cfg.tenacity ?? 0, userData: { actor: this } });
     env.physics.add(this.body);
     this.visual = new WizardVisual(env.scene, env.particles, { palette: BOSS_PALETTE, hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, aimRing: false });
     this.visualRoot = this.visual.m.root;

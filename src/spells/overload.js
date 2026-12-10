@@ -1,7 +1,7 @@
 // 过载炸膛惩罚（第 3 颗元素塞进已满的槽位）：清空槽位后随机触发一种 —— 全员变羊 / 100t 铁砧砸头 / 4 只自爆鸡
 import * as THREE from 'three';
 import { OVERLOAD } from '../config.js';
-import { ctx } from './core.js';
+import { ctx, ctrlScale } from './core.js';
 import { dropAnvil } from './anvil.js';
 import { spawnChickens } from '../entities/chickens.js';
 
@@ -20,7 +20,7 @@ export function overload(caster, forced = null) {
       const a = t.userData.actor;
       if (!a?.visualRoot || a.canSheep === false) continue;
       if (Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z) > OVERLOAD.sheepRadius) continue;
-      t.statuses.sheep = OVERLOAD.sheepTime;
+      t.statuses.sheep = OVERLOAD.sheepTime * ctrlScale(t); // 韧性缩短变羊时间
       t.statuses.burn = 0;
     }
     return null;
