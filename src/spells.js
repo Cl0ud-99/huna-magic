@@ -6,6 +6,9 @@ import { SPELL_BOOK } from './config.js';
 import { ctx, initCore, updateCore, clearCore, comboKey, hit, chest } from './spells/core.js';
 import { Arcs } from './spells/arcs.js';
 import { projectiles } from './spells/projectile.js';
+import { initStonePower, updateStonePower, clearStonePower, STONE_POWER } from './spells/stonePower.js';
+
+export { STONE_POWER };
 import { updateZoneFx, clearZoneFx } from './spells/zoneFx.js';
 import * as single from './spells/single.js';
 import { bigFireball, iceRink, crazyBall } from './spells/combosA.js';
@@ -39,6 +42,8 @@ export function initSpells({ scene, physics, particles, world, shake, say, sfx, 
   };
   physics.on('zoneEnter', onZone(true));
   physics.on('zoneTick', onZone(false));
+  // 元素石：充能 / 释放（spells/stonePower.js）；石甲护盾这类持续效果交给这里的调度推进
+  initStonePower({ run: (a) => { if (a) active.push(a); return a; } });
 }
 
 export const spellInfo = (elements) => SPELL_BOOK[comboKey(elements)] ?? null;
@@ -77,9 +82,13 @@ export function castSpell(caster, elements, mode, aimDir) {
     ctx.events.emit('cast', { caster, key, mode, name: book?.name, backfire: true });
     return true;
   }
+  // 结算期间新建的弹道记下是哪个法术（元素石按它判断同元素），shots = 这次放出了几颗弹道
+  ctx.castKey = key;
+  ctx.castShots = 0;
   const a = fn(caster, dir.clone(), mode);
+  ctx.castKey = null;
   if (a) active.push(a);
-  ctx.events.emit('cast', { caster, key, mode, name: book?.name });
+  ctx.events.emit('cast', { caster, key, mode, name: book?.name, shots: ctx.castShots });
   return true;
 }
 
@@ -104,6 +113,7 @@ export function updateSpells(dt) {
     if (a.done) active.splice(i, 1);
   }
   for (const p of [...projectiles]) p.update(dt);
+  updateStonePower(dt);
   updateZoneFx(dt);
   updateChickens(dt);
   updateSheep(dt);
@@ -135,6 +145,7 @@ export function clearSpells() {
   for (const a of active) a.dispose();
   active.length = 0;
   for (const p of [...projectiles]) p.dispose();
+  clearStonePower();
   clearZoneFx();
   clearChickens();
   clearSheep();

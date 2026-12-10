@@ -86,6 +86,12 @@ async function load(width, height) {
   }
   if (!ready) throw new Error(`page not ready after 15 s (${await evaluate('document.readyState + " " + typeof window.__huna', 2000).catch((e) => e.message)})`);
   await sleep(400); // let a few real frames run before the suite freezes rAF
+  // 元素石会自动充能释放（打怪、回血、给护盾），会干扰这些受控夹具，回归里关掉；元素石玩法另有探针验证
+  // 刚加载完 SwiftShader 主线程很忙，单次 2 秒常超时：放宽并重试
+  for (let i = 0; ; i++) {
+    try { await evaluate('window.__huna.stonePower && (window.__huna.stonePower.enabled = false), true', 10000); break; }
+    catch (e) { if (i >= 2) throw e; await sleep(500); }
+  }
 }
 
 const suites = [

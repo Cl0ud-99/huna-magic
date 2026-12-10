@@ -11,7 +11,7 @@ import { Battle } from './battle.js';
 import { createGameStats } from './stats.js';
 import { Input } from './input.js';
 import { createAudio } from './audio.js';
-import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx } from './spells.js';
+import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx, STONE_POWER } from './spells.js';
 import { createUI } from './ui.js';
 import { createMenuCast } from './menuCast.js';
 import { initUltimates, tryUlt } from './ultimates.js';
@@ -541,7 +541,7 @@ window.__huna = {
   get state() { return state; }, get teammates() { return teammates; }, get stats() { return stats; },
   get apprentice() { return teammates.find((h) => h.statsId === 'ahdai') ?? null; },
   get sister() { return teammates.find((h) => h.statsId === 'ayan') ?? null; },
-  castSpell, overload, spellCtx, clearSpells,
+  castSpell, overload, spellCtx, clearSpells, stonePower: STONE_POWER,
   tick(seconds, dt = 1 / 60) { for (let s = 0; s < seconds - 1e-6; s += dt) tick(dt); renderer.render(scene, camera); },
   startMatch, resetSandbox,
   setMenuZoom(v) { menuZoomT = THREE.MathUtils.clamp(v, 0, 1); }, // 测试 / 截图用

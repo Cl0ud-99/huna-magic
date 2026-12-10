@@ -37,6 +37,9 @@ export class Projectile {
     this.bounces = 0;
     this.done = false;
     this.hitIds = new Set();
+    // 发射时正在结算的法术（spells.js castSpell 写入 ctx.castKey），元素石按它判断是不是同元素
+    this.castKey = ctx.castKey ?? null;
+    if (this.castKey) ctx.castShots = (ctx.castShots ?? 0) + 1;
     this.object = o.object ?? null;
     if (this.object) { this.object.position.copy(this.pos); ctx.scene.add(this.object); }
     this.light = o.light ? grabLight(o.light, o.lightPower ?? 6) : null;

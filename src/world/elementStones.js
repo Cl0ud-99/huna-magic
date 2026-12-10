@@ -10,7 +10,7 @@
 // 水：半透明水滴，里面一颗发光的小水滴，周围三粒水泡；
 // 石：粗糙的菱形石（呼应石徽上的 ◆），表面几道折线发光裂纹（带分叉），绕着三粒小菱形碎石。
 // 呼吸：石头和脚下的元素徽共用一个呼吸节拍。徽上的符号（形状和石头对应，见 sundial.js 的 GLYPHS）盖一层元素色发光片跟着明暗；
-// 石座上 10 道分格像符文一样一格格亮过去，亮过的慢慢暗下去。
+// 石座上 10 道分格是充能进度条（玩法在 spells/stonePower.js）：越满石头越亮、呼吸和自转越快，快满时高频闪，释放时整块闪一下。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ELEMENTS as EMBLEMS, glyphPts } from './sundial.js';
@@ -304,27 +304,45 @@ export function createElementStones(scene) {
   root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   console.info('[stones]', JSON.stringify({ stones: stones.length, tris: Math.round(tris) }));
 
+  // 呼吸 / 自转按帧累加：速度跟着充能变，直接拿 t 乘会跳
+  let last = null;
   function update(t) {
+    const dt = last === null ? 0 : THREE.MathUtils.clamp(t - last, 0, 0.1);
+    last = t;
     for (const s of stones) {
-      const b = 0.5 + 0.5 * Math.sin(t * 1.25 + s.ph); // 呼吸 0..1
+      // charge 0..1 由 spells/stonePower.js 写入：越满越亮、呼吸和自转越快，石座 10 道分格就是进度条；
+      // burst = 释放（1）/ 被同元素法术打中（0.35）时的闪光，自己衰减
+      const c = THREE.MathUtils.clamp(s.charge ?? 0, 0, 1);
+      s.burst = Math.max(0, (s.burst ?? 0) - dt * 1.5);
+      s.phase = (s.phase ?? s.ph) + dt * (1.25 + 3 * c * c);
+      s.turn = (s.turn ?? 0) + dt * (s.id === 'rock' ? 0.25 : 0.4) * (1 + 4 * c * c);
+      const b = 0.5 + 0.5 * Math.sin(s.phase); // 呼吸 0..1
       let flash = 0;
       if (s.id === 'lightning') { const f = (t * 0.37 + s.ph) % 1; if (f < 0.04) flash = 1 - f / 0.04; } // 雷石偶尔闪一下
-      const k = 0.72 + 0.28 * b;
-      for (const m of s.glows) m.color.copy(m.userData.base).multiplyScalar(k).lerp(WHITE, flash * 0.7);
-      s.rims.forEach((u, j) => { u.rimStrength.value = s.rimBase[j] * (0.75 + 0.5 * b + 2 * flash); });
-      s.sprite.material.opacity = s.haloA * (0.7 + 0.6 * b) + 0.25 * flash;
-      s.glow.material.opacity = 0.18 + 0.14 * b + 0.3 * flash;
-      // 地面元素徽：符号跟着呼吸；分格一格格亮过去（约 0.7 秒一格），亮过的慢慢暗下去
-      const A = s.emblem.alpha.array, seg = s.emblem.seg, head = t * 1.4 + s.ph * 2;
+      flash = Math.max(flash, s.burst);
+      const ready = c > 0.85 ? ((c - 0.85) / 0.15) * (0.5 + 0.5 * Math.sin(t * 24)) : 0; // 快满时高频闪
+      const k = (0.6 + 0.25 * b) * (1 + 1.2 * c) + 0.35 * ready;
+      for (const m of s.glows) m.color.copy(m.userData.base).multiplyScalar(k).lerp(WHITE, Math.min(1, flash * 0.7));
+      s.rims.forEach((u, j) => { u.rimStrength.value = s.rimBase[j] * ((0.6 + 0.4 * b) * (1 + 1.8 * c) + 2 * flash + ready); });
+      s.sprite.material.opacity = Math.min(0.85, s.haloA * (0.7 + 0.6 * b) * (1 + 2.2 * c) + 0.3 * flash + 0.12 * ready);
+      s.sprite.scale.setScalar(1.25 * SIZE * (1 + 0.25 * c + 0.35 * flash));
+      s.glow.material.opacity = Math.min(1, 0.14 + 0.1 * b + 0.35 * c + 0.4 * flash);
+      // 地面元素徽：符号跟着呼吸和充能变亮；分格是进度条（充到 30% 亮 3 格，正在充的那格边充边亮、轻轻闪）
+      const A = s.emblem.alpha.array, seg = s.emblem.seg, p = c * 10;
       for (let i = 0; i < seg.length; i++) {
         const j = seg[i];
-        const v = j < 0 ? 0.3 + 0.45 * b + 0.25 * flash : 0.22 + 0.18 * b + 0.85 * Math.exp(-0.55 * ((((head - j) % 10) + 10) % 10)) + 0.3 * flash;
+        let v;
+        if (j < 0) v = 0.3 + 0.3 * b + 0.35 * c + 0.3 * flash;
+        else {
+          const lit = THREE.MathUtils.clamp(p - j, 0, 1);
+          v = 0.12 + 0.06 * b + 0.78 * lit + (lit > 0 && lit < 1 ? 0.15 * (0.5 + 0.5 * Math.sin(t * 9)) : 0) + 0.5 * flash;
+        }
         A[i * 4 + 3] = Math.min(1, v);
       }
       s.emblem.alpha.needsUpdate = true;
       s.pivot.position.y = Y + Math.sin(t * 0.8 + s.ph) * 0.12;
-      s.spin.rotation.y = t * (s.id === 'rock' ? 0.25 : 0.4);
-      s.sats.rotation.y = -t * 0.55;
+      s.spin.rotation.y = s.turn;
+      s.sats.rotation.y = -s.turn * 1.4;
     }
   }
   update(0);
