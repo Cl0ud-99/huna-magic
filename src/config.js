@@ -246,12 +246,13 @@ export const ENEMIES = {
     enrageAt: 0.5, enrage: { cast: 0.7, summon: 0.65, speed: 1.3, stomp: 0.75 }, backfire: 0.1, sheepTime: 3, sheepScale: 2.1 },
 };
 
-// 第一层：6 波，逐波变难。第 3 波来一个精英怪；第 5 波每只怪多 hpUp 点血；第 6 波老院长，带两个铁盾兵护卫
+// 第一层：6 波，逐波变难。第 3 波来一个精英怪；第 5 波每只怪多 hpUp 点血；第 6 波老院长，带四个铁盾兵护卫
+// 小怪（哥布林、铁盾兵、油桶史莱姆）数量是原来的 2 倍；冲锋野猪、精英怪、老院长不翻倍（元素石上线后加的）
 export const WAVES = [
-  { title: '第 1 波', sub: '热身：哥布林小分队', list: [['goblin', 4], ['boar', 1]] },
-  { title: '第 2 波', sub: '野猪和铁盾兵来了', list: [['goblin', 5], ['boar', 2], ['shield', 1]] },
-  { title: '第 3 波', sub: '精英来袭：哥布林头目！', list: [['elite', 1], ['goblin', 4], ['slime', 2]] },
-  { title: '第 4 波', sub: '铁盾兵方阵 + 油桶史莱姆', list: [['goblin', 4], ['shield', 3], ['slime', 3], ['boar', 1]] },
-  { title: '第 5 波', sub: '全员加厚：每只怪多 1 点血', list: [['goblin', 5], ['shield', 3], ['slime', 3], ['boar', 3]], hpUp: 1 },
-  { title: '第 6 波', sub: '老院长亲自考核！', list: [['shield', 2]], boss: true },
+  { title: '第 1 波', sub: '热身：哥布林小分队', list: [['goblin', 8], ['boar', 1]] },
+  { title: '第 2 波', sub: '野猪和铁盾兵来了', list: [['goblin', 10], ['boar', 2], ['shield', 2]] },
+  { title: '第 3 波', sub: '精英来袭：哥布林头目！', list: [['elite', 1], ['goblin', 8], ['slime', 4]] },
+  { title: '第 4 波', sub: '铁盾兵方阵 + 油桶史莱姆', list: [['goblin', 8], ['shield', 6], ['slime', 6], ['boar', 1]] },
+  { title: '第 5 波', sub: '全员加厚：每只怪多 1 点血', list: [['goblin', 10], ['shield', 6], ['slime', 6], ['boar', 3]], hpUp: 1 },
+  { title: '第 6 波', sub: '老院长亲自考核！', list: [['shield', 4]], boss: true },
 ];
