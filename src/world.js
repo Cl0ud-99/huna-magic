@@ -11,6 +11,7 @@ import { createProps } from './world/props.js';
 import { createContactShadows } from './world/contactShadows.js';
 import { createGroundDetail } from './world/groundDetail.js';
 import { createVista } from './world/vista.js';
+import { createElementStones } from './world/elementStones.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -41,6 +42,8 @@ export function createWorld({ scene, physics, particles }) {
   const base = createIslandBase(scene);
   // 岛边瀑布、崖壁水晶簇、远处小岛
   const vista = createVista(scene, particles, base.layers);
+  // 元素徽上方悬浮的四块元素石（纯装饰，不进物理）
+  const stones = hide(() => createElementStones(scene));
   const fountain = createFountain(scene, physics, particles);
   const railings = createRailings(scene, physics, particles);
   const props = hide(() => createProps(scene, physics, particles));
@@ -80,6 +83,7 @@ export function createWorld({ scene, physics, particles }) {
     ground.update(t);
     base.update(dt, t);
     vista.update(dt, t);
+    stones.update(t);
     fountain.update(dt, t);
     props.update(dt);
     contact.update();
@@ -104,5 +108,5 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { hide(() => { props.reset(); }); railings.reset(); }, sun: sky.sun, props, railings, fountain, groundAt, contact, ground, vista };
+  return { update, reset: () => { hide(() => { props.reset(); }); railings.reset(); }, sun: sky.sun, props, railings, fountain, groundAt, contact, ground, vista, stones };
 }

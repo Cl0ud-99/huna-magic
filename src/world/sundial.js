@@ -28,16 +28,23 @@ const COL = {
 };
 const HALL_TINTS = [COL.hall, '#c9baa1', '#bba98f', '#c6b69c'];
 // 四元素彩石徽（世界 x / z 平面上的角度）
-const ELEMENTS = [
+export const ELEMENTS = [
   { a: -0.75 * Math.PI, color: '#be8473', glyph: 'fire' },
   { a: -0.25 * Math.PI, color: '#cbb06a', glyph: 'bolt' },
   { a: 0.75 * Math.PI, color: '#86a9b4', glyph: 'water' },
   { a: 0.25 * Math.PI, color: '#a39886', glyph: 'stone' },
 ];
-const GLYPHS = {
-  fire: [[0, -1], [0.87, 0.55], [-0.87, 0.55]],
+// 水滴符号：底下一个圆，两条切线收到尖上（尖朝 -1，和火的尖同向）；尖角约 53°，倒角不会出毛刺
+const DROP = (() => {
+  const c = 0.35, r = 0.6, b = Math.acos(r / (1 + c)), pts = [[0, -1]];
+  for (let i = 0; i <= 18; i++) { const p = b + ((TAU - 2 * b) * i) / 18; pts.push([r * Math.sin(p), c - r * Math.cos(p)]); }
+  return pts;
+})();
+// 符号形状和悬浮的元素石对应（elementStones.js 也拿它做发光层）：火 = 晶簇剪影，雷 = 闪电，水 = 水滴，石 = 菱形
+export const GLYPHS = {
+  fire: [[0, -1], [0.24, -0.42], [0.5, -0.62], [0.42, 0.1], [0.3, 0.6], [0, 0.8], [-0.3, 0.6], [-0.42, 0.1], [-0.5, -0.62], [-0.24, -0.42]],
   bolt: [[0.2, -1], [-0.5, 0.12], [-0.05, 0.12], [-0.25, 1], [0.5, -0.18], [0.05, -0.18]],
-  water: [[-0.87, -0.55], [0.87, -0.55], [0, 1]],
+  water: DROP,
   stone: [[0, -1], [0.72, 0], [0, 1], [-0.72, 0]],
 };
 // 残破分区：0 = 完好，1 = 最破。低频噪声定出几片“破损区”；日晷内盘和回纹带基本完好，越往外越破，护栏边最破；元素徽周围不破

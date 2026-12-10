@@ -16,6 +16,7 @@ work/*
 !work/vista-shots.mjs
 !work/decor-shots.mjs
 !work/book-shots.mjs
+!work/stone-shots.mjs
 !work/preview-check.ps1
 .env
 .env.*
