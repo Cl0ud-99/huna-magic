@@ -13,10 +13,38 @@ npm run dev
 
 开发服务器默认使用 http://localhost:5188/。
 
-```bash
+```powershell
 npm run build
+```
+
+```powershell
 npm run preview
 ```
+
+构建会将图鉴复制到 `dist/enemy-guide.html`。当前 Pages 工作流只在原仓库 `Cl0ud-99/huna-magic` 发布；推送到 `YSJ-cli/huna-magic` 不会自动部署线上站点。
+
+## 当前考核与敌人图鉴
+
+- 「开始考核」共六波，固定生成 87 个敌人、339 HP，不含精英与 Boss 的额外召唤。
+- 哥布林统一使用可打断的短扑打，包括召唤出的哥布林；第 2 波起出现投掷手，第 3 波起出现战鼓祭司。
+- 第 3 波保留精英，第 5 波全员 +1 HP，第 6 波仍为老院长与四名铁盾护卫。
+- 「敌人试玩」保留三波短战斗，共 15 个敌人、34 HP，用于熟悉扑打、投罐与打断战鼓。
+- 清场后的三秒等待可以施法，冷却、能量和控制限制照常生效；有飞罐时先等飞罐结束才清场。
+- 队友伤害减半后向上取整，每名受击角色共用两秒友伤保护；击退和元素状态仍结算。
+- [敌人图鉴源码](public/enemy-guide.html)随游戏发布；开发服务器中打开 http://localhost:5188/enemy-guide.html，可查看两种模式的阵容、属性与技能。
+
+### 六波固定生成
+
+| 波次 | 阵容 | 数量 | 总 HP |
+| --- | --- | ---: | ---: |
+| 1 | 哥布林 8、野猪 1 | 9 | 19 |
+| 2 | 哥布林 8、投掷手 2、野猪 2、盾兵 2 | 14 | 36 |
+| 3 | 精英 1、哥布林 6、投掷手 1、祭司 1、史莱姆 4 | 13 | 46 |
+| 4 | 哥布林 5、投掷手 2、祭司 1、盾兵 6、史莱姆 6、野猪 1 | 21 | 58 |
+| 5 | 哥布林 6、投掷手 3、祭司 1、盾兵 6、史莱姆 6、野猪 3（全员 +1 HP） | 25 | 94 |
+| 6 | 老院长 1、盾兵护卫 4 | 5 | 86 |
+
+完整自然通关、祭司混编战斗可读性与难度平衡尚未验证；逐波浏览器回归脚本已准备，但执行曾被本地审批拦截。
 
 ## 操作
 
@@ -26,6 +54,7 @@ npm run preview
 | 鼠标 | 瞄准 |
 | 鼠标左键 / 右键 | 朝准星施法 / 以自身为中心施法 |
 | Q / F / E / R | 装填 火 / 水 / 雷 / 石 元素 |
+| G | 释放满能量大招（受角色目标要求与控制状态限制） |
 | Shift | 冲刺一小段：朝移动方向，站着不动时朝准星（冷却 0.9 秒） |
 | 按住鼠标中键左右拖动 | 转动视角 |
 | Tab | 打开法术图鉴（暂停） |
@@ -38,10 +67,10 @@ npm run preview
 
 ## 测试
 
-纯 Node 的物理与弹道回归：
+全套 Node 回归（物理、弹道、敌人行为、生命周期、友伤、输入状态与图鉴一致性）：
 
-```bash
-node --test tests/physics-projectile.test.js
+```powershell
+node --test "tests/*.test.js"
 ```
 
 浏览器回归脚本位于 `tests/`，在开发页面的 `window.__huna` 测试入口上运行（会临时冻结 requestAnimationFrame，跑完刷新页面即可恢复）：
@@ -51,6 +80,10 @@ node --test tests/physics-projectile.test.js
 - `rescue-regression.js`：救援流程。
 - `match-regression.js`：波次、倒计时与结算。
 - `layout-regression.js`：各视口下的布局。
+- `enemy-trial-regression.js`：短试玩三波、重开与退出。
+- `exam-enemies-regression.js`：六波实际阵容、血量、工厂与清理。
+- `wave-break-regression.js`：两种模式的波间键鼠施法及状态限制。
+- `friendly-fire-regression.js`：真实英雄的友伤向上取整与两秒保护。
 
 ## 文档
 

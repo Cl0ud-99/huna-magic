@@ -1,7 +1,7 @@
 // 组装：渲染器 → 场景 / 物理 / 玩家 / 三位 AI 队友 / 波次 / 法术 / HUD → MENU 环绕镜头（选角色）→ 战斗状态机
 import * as THREE from 'three';
 import { createSkyEnvironment } from './world/envMap.js';
-import { CAMERA, ISLAND, COMBAT, WAVES, PLAYER } from './config.js';
+import { CAMERA, ISLAND, COMBAT, WAVES, ENEMY_TRIAL_WAVES, PLAYER } from './config.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
 import { Player, ParticleSystem } from './entities.js';
@@ -69,6 +69,7 @@ let simTime = 0;
 let state = 'MENU';
 let waveBreakT = 0;
 let matchStarted = false;
+let matchMode = 'exam';
 let menuT = 0;
 let menuZoom = 0, menuZoomT = 0, menuZoomSent = -1; // 主菜单滚轮缩放：0 = 环绕全景，1 = 凑近选中的角色
 let battle = null;
@@ -153,8 +154,9 @@ function resetSandbox() {
 ui = createUI({
   onReset: resetSandbox,
   onSquash: () => { if (input.enabled) player?.squashTest(); },
-  onStart: () => { startMatch(); startFx(); },
-  onRestart: () => { resetSandbox(); startMatch(); startFx(); },
+  onStart: () => { startMatch('exam'); startFx(); },
+  onTrial: () => { startMatch('trial'); startFx(); },
+  onRestart: () => { const mode = matchMode; resetSandbox(); startMatch(mode); startFx(); },
   onMute: () => ui.mute(audio.toggleMute()),
   onModalChange: syncInput,
   onExit: resetSandbox, // 暂停窗「回主菜单」
@@ -216,12 +218,12 @@ input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
 input.on('dash', dash);
 input.on('ult', () => {
-  if (!input.enabled || state !== 'PLAYING') return;
+  if (!input.enabled || !inGame()) return;
   updatePlayerInput(); // 铁砧雨砸在当前准星处
   tryUlt(player);
 });
 input.on('cast', ({ mode }) => {
-  if (!input.enabled || state !== 'PLAYING') return;
+  if (!input.enabled || !inGame()) return;
   updatePlayerInput(); // 点击也刷新射线和目标高度，不能沿用上一帧的瞄准点。
   player.tryCast(mode);
 });
@@ -244,10 +246,11 @@ function dash() {
 }
 
 function makeBattle() {
-  battle = new Battle({ scene, physics, particles, world, ui, player, enemies: [] });
+  battle = new Battle({ scene, physics, particles, world, ui, player,
+    trial: matchMode === 'trial', waves: matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES });
   battle.onWaveClear = (wave) => {
     if (state !== 'PLAYING') return;
-    if (wave >= WAVES.length) {
+    if (wave >= battle.waves.length) {
       finishMatch('VICTORY');
       return;
     }
@@ -259,7 +262,8 @@ function makeBattle() {
   return battle;
 }
 
-function startMatch() {
+function startMatch(mode = 'exam') {
+  matchMode = mode === 'trial' ? 'trial' : 'exam';
   setGameState('MENU');
   clearTransientEffects();
   waveBreakT = 0;
@@ -289,7 +293,7 @@ function startMatch() {
   stats.playerRole = role.id;
   setGameState('PLAYING');
   renderer.domElement.focus({ preventScroll: true });
-  ui.banner('第 1 波：开始！', WAVES[0].sub);
+  ui.banner(matchMode === 'trial' ? battle.waves[0].title : '第 1 波：开始！', battle.waves[0].sub);
   audio.play('victory');
 }
 
@@ -440,7 +444,7 @@ function tick(dt) {
       battle.startWave(next);
       stats.wave = next;
       setGameState('PLAYING');
-      ui.banner(WAVES[next - 1]?.title ?? `第 ${next} 波`, WAVES[next - 1]?.sub ?? '');
+      ui.banner(battle.waves[next - 1]?.title ?? `第 ${next} 波`, battle.waves[next - 1]?.sub ?? '');
     }
   }
   stats.elapsed += h;
@@ -538,7 +542,7 @@ window.addEventListener('resize', syncViewport);
 
 window.__huna = {
   scene, camera, renderer, physics, world, player, input, particles, ui, audio, battle,
-  get state() { return state; }, get teammates() { return teammates; }, get stats() { return stats; },
+  get state() { return state; }, get mode() { return matchMode; }, get teammates() { return teammates; }, get stats() { return stats; },
   get apprentice() { return teammates.find((h) => h.statsId === 'ahdai') ?? null; },
   get sister() { return teammates.find((h) => h.statsId === 'ayan') ?? null; },
   castSpell, overload, spellCtx, clearSpells, stonePower: STONE_POWER,

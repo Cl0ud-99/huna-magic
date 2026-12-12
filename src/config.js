@@ -187,30 +187,6 @@ export const PROPS_FX = {
   shardLife: 2,
 };
 
-// —— 可破坏建筑（已移出游戏，代码在 archive/world/buildings.js；参数留着备用）——
-// shed 木棚：怕火，着火后持续掉血；tower 石塔：只吃重击（石头 / 爆炸 / 铁砧 / 高速撞击）；stall 药剂摊：很脆，塌了会殉爆
-export const BUILDINGS = {
-  shed: { name: '木棚', hp: 6, radius: 1.3, height: 2.7, flammable: true },
-  tower: { name: '石塔', hp: 10, radius: 1.15, height: 4.7, armored: true },
-  stall: { name: '药剂摊', hp: 3, radius: 1.05, height: 2.1, volatile: true },
-  // 新建筑：foot 是接触阴影 / 铺地避让用的底面轮廓（hx / hz 半宽，rr 圆角）；road: false 的不修路
-  greenhouse: { name: '炼金温室', hp: 4, radius: 1.2, height: 2.6, foot: { hx: 1.02, hz: 0.88, rr: 0.08 } },
-  well: { name: '水井', hp: 7, radius: 0.9, height: 2.4, armored: true, road: false, foot: { hx: 0.78, hz: 0.78, rr: 0.78 } },
-  observatory: { name: '观星台', hp: 6, radius: 1.1, height: 2.6, foot: { hx: 1.04, hz: 1.04, rr: 1.04 } },
-  bookstall: { name: '书亭', hp: 4, radius: 1.0, height: 2.7, flammable: true, road: false, foot: { hx: 0.88, hz: 0.68, rr: 0.06 } },
-  coop: { name: '鸡舍', hp: 3, radius: 0.9, height: 1.6, flammable: true, feathers: true, road: false, foot: { hx: 0.62, hz: 0.48, rr: 0.05 } },
-  windmill: { name: '风车磨坊', hp: 9, radius: 1.3, height: 5.4, flammable: true, road: false, foot: { hx: 1.2, hz: 1.2, rr: 1.2 } },
-  // [类型, x, z, 朝向]：门都朝向岛中心，避开油桶 / 木箱 / 蘑菇 / 炼金锅 / 出生点与刷怪圈；每种建筑只留一座
-  // （木棚 / 石塔 / 药剂摊原来各两座，降低密度时各去了一座）
-  sites: [['shed', 0, -15, 0], ['tower', -12.3, 8.6, 2.18], ['stall', 13, 7.5, -2.09],
-    // 新建筑：位置由扫描选出，离刷怪圈（半径约 18.4）、路、道具都留了余量；门同样朝向岛中心
-    ['greenhouse', 9.5, -12.5, -0.65], ['observatory', 6, 14.5, -2.749], ['well', -15, -5.5, 1.219],
-    ['bookstall', -10, -12.5, 0.675], ['coop', -0.5, 16, 3.11], ['windmill', 20.5, 4.5, -1.787]],
-  burnTime: 4, // 木棚着火持续秒数（再被点燃会续时）
-  burnTick: 1.2, // 燃烧中每隔多少秒掉 1 点
-  slamMin: 7, // 物体撞墙速度超过此值才算撞击伤害
-};
-
 export const OVERLOAD = { sheepRadius: 5, sheepTime: 2, chickens: 4 }; // 炸膛变羊 2 秒（原 3 秒）
 
 // —— 第 3 轮：战斗参数 ——
@@ -218,7 +194,8 @@ export const COMBAT = {
   heroHp: 5,
   invuln: 0.7,
   stoneArmor: { hp: 1, time: 6 }, // 石系右键石甲：能挡几点伤害、持续几秒
-  friendlyFireScale: 0.5, // 队友误伤倍率（向下取整）：1 = 全额，0.5 = 减半（1 点误伤不掉血），0 = 不掉血
+  friendlyFireScale: 0.5, // 队友误伤减半后向上取整：1/2/3 点原伤害分别变为 1/1/2 点
+  friendlyFireInvuln: 2, // 每名角色受到友伤后，两秒内不再扣友伤血量或石甲
   reviveRadius: 2.6,
   reviveTime: 1.4,
   reviveHp: 3,
@@ -237,6 +214,8 @@ export const ENEMIES = {
   shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
   boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
   slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
+  thrower: { name: '哥布林投掷手', hp: 3, radius: 0.36, height: 1.05, mass: 0.7, speed: 3, dmg: 1, reach: 2.4, attackCd: 2, windup: 0.6 },
+  priest: { name: '战鼓祭司', hp: 3, radius: 0.38, height: 1.15, mass: 0.8, speed: 2.6, dmg: 1, reach: 1.15, attackCd: 2.5, windup: 0.6 },
   // 精英「哥布林头目」：抬手 windup 秒（脚下红圈预警）后原地猛砸，slamRadius 内的英雄全挨 dmg 并被震开；目标在 leap.min～max 米外就跳过去砸（落点先出红圈）；
   // 血量降到 rallyAt 各喊一次 rallyCount 只哥布林；frenzyAt 以下狂暴：连砸两下、走得更快；击退只吃 knock 倍，抬手 / 跳砸时霸体
   elite: { name: '哥布林头目', hp: 20, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 1.8, windup: 0.55, slamRadius: 2.4,
@@ -254,13 +233,20 @@ export const ENEMIES = {
     blink: { cd: 5, first: 3, mob: 2, mobRadius: 3.2, hits: 4, hitWindow: 2, minGap: 5, castAfter: 0.35 } },
 };
 
-// 第一层：6 波，逐波变难。第 3 波来一个精英怪；第 5 波每只怪多 hpUp 点血；第 6 波老院长，带四个铁盾兵护卫
-// 小怪（哥布林、铁盾兵、油桶史莱姆）数量是原来的 2 倍；冲锋野猪、精英怪、老院长不翻倍（元素石上线后加的）
+// 独立短试玩，与正式考核共用敌人行为；先学扑打，再学投罐与战鼓。
+export const ENEMY_TRIAL_WAVES = [
+  { title: '试玩 1/3：躲开扑打', sub: '4 只哥布林 · 看举棒，横向躲开再反击', list: [['goblin', 4]] },
+  { title: '试玩 2/3：投掷手来了', sub: '3 只哥布林 + 1 名投掷手 · 落点锁定后转向，或贴近后排', list: [['goblin', 3], ['thrower', 1]] },
+  { title: '试玩 3/3：打断战鼓', sub: '4 只哥布林 + 2 名投掷手 + 1 名战鼓祭司 · 看紫色鼓纹，打断敲鼓或切后排', list: [['goblin', 4], ['thrower', 2], ['priest', 1]] },
+];
+
+// 第一层：6 波，固定数量不增，用投掷手与祭司替换部分哥布林。
+// 第 2 波引入投罐，第 3 波引入战鼓与精英；第 5 波全员 +1 HP；第 6 波老院长与四盾兵。
 export const WAVES = [
-  { title: '第 1 波', sub: '热身：哥布林小分队', list: [['goblin', 8], ['boar', 1]] },
-  { title: '第 2 波', sub: '野猪和铁盾兵来了', list: [['goblin', 10], ['boar', 2], ['shield', 2]] },
-  { title: '第 3 波', sub: '精英来袭：哥布林头目！', list: [['elite', 1], ['goblin', 8], ['slime', 4]] },
-  { title: '第 4 波', sub: '铁盾兵方阵 + 油桶史莱姆', list: [['goblin', 8], ['shield', 6], ['slime', 6], ['boar', 1]] },
-  { title: '第 5 波', sub: '全员加厚：每只怪多 1 点血', list: [['goblin', 10], ['shield', 6], ['slime', 6], ['boar', 3]], hpUp: 1 },
+  { title: '第 1 波', sub: '热身：看举棒躲扑打，侧身躲野猪', list: [['goblin', 8], ['boar', 1]] },
+  { title: '第 2 波', sub: '投掷手来了：落点锁定后转向，贴近后排', list: [['goblin', 8], ['thrower', 2], ['boar', 2], ['shield', 2]] },
+  { title: '第 3 波', sub: '精英与战鼓：打断祭司，再围攻头目', list: [['elite', 1], ['goblin', 6], ['thrower', 1], ['priest', 1], ['slime', 4]] },
+  { title: '第 4 波', sub: '战鼓盾阵：破盾、打断，再处理投掷手', list: [['goblin', 5], ['thrower', 2], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 1]] },
+  { title: '第 5 波', sub: '全员加厚：含投掷手与祭司，每只怪多 1 点血', list: [['goblin', 6], ['thrower', 3], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 3]], hpUp: 1 },
   { title: '第 6 波', sub: '老院长亲自考核！', list: [['shield', 4]], boss: true },
 ];

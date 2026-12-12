@@ -2,9 +2,7 @@
 // 原因：俯视角下太阳投影大多被物体自己挡住，normalBias 又让影子和物体底部之间露一条亮缝，物体看着是浮的。
 // 暗片按“到底面轮廓的距离”衰减：轮廓上最深（贴地那条暗线），往外 spread 距离内淡出；轮廓是圆角矩形（圆角 = 半宽时就是圆）。
 // 离地越高，轮廓越小、暗部越散越淡（跳起 / 被击飞时能看出会落在哪）。全部走一个 InstancedMesh，只多 1 次 draw call。
-// 另：groundAO(mat) 给建筑这类静态物体的材质加“越贴地越暗”的墙根压暗。
 import * as THREE from 'three';
-import { ISLAND } from '../config.js';
 
 const MAX = 192;
 const LIFT = 0.04; // 地砖顶面有约 ±0.03 的高低差，抬一点，避免被砖面吃掉
@@ -99,29 +97,4 @@ export function createContactShadows(scene, physics, { statics = () => [], stren
   }
 
   return { mesh, update, get count() { return n; } };
-}
-
-// 墙根压暗：世界高度越接近地面越暗（h 以内从 1 - k 过渡到 1）。和材质原有的 onBeforeCompile 叠加。
-export function groundAO(mat, h = 0.6, k = 0.4) {
-  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey();
-  const y0 = (ISLAND.topY ?? 0).toFixed(3), y1 = ((ISLAND.topY ?? 0) + h).toFixed(3), lo = (1 - k).toFixed(3);
-  mat.onBeforeCompile = (shader, renderer) => {
-    prev.call(mat, shader, renderer);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vHmWy;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
-  {
-    vec4 hmP = vec4(transformed, 1.0);
-    #ifdef USE_INSTANCING
-      hmP = instanceMatrix * hmP;
-    #endif
-    vHmWy = (modelMatrix * hmP).y;
-  }`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHmWy;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-  diffuseColor.rgb *= mix(${lo}, 1.0, smoothstep(${y0}, ${y1}, vHmWy));`);
-  };
-  mat.customProgramCacheKey = () => `${prevKey}|hm-ground-ao-${h}-${k}`;
-  return mat;
 }

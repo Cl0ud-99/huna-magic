@@ -40,7 +40,7 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModalChange, onExit }) {
+export function createUI({ onReset, onSquash, onStart, onTrial, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
   style.textContent = CSS + ULT_CSS + KEYBIND_CSS;
   document.head.appendChild(style);
@@ -84,6 +84,7 @@ export function createUI({ onReset, onSquash, onStart, onRestart, onMute, onModa
   const pause = createPausePanel(root, { onChange: (open) => onModalChange?.(open), onExit: () => onExit?.() });
   const screens = createScreens(root, {
     onStart: () => { warp(); onStart?.(); },
+    onTrial: () => { warp(); onTrial?.(); },
     onRestart: () => { warp(); onRestart?.(); },
     onBook: () => book.set(true),
     onMute: () => onMute?.(),

@@ -1,5 +1,5 @@
 // 战斗 HUD 的羊皮纸手绘皮肤：沿用法术图鉴的纸色、墨线和手写体（HM Hand / HM Book，字形子集由 work/fetch-book-fonts.mjs 生成）。
-// 只改外观，DOM / 类名不变；由 ui.js 最后注入，压过 style.js / themeStyle.js 里的紫色石板风。
+// 只改外观，DOM / 类名不变；由 ui.js 在结构样式之后注入。
 // 宽屏（宽 > 820 且高 > 460）波次横幅挂在画面顶部正中；窄屏 / 矮屏仍放在左上队伍栏下面。
 const HEART = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.5C5 15.6 1 11.6 1 6.8 1 3.5 3.5 1 6.6 1c2.3 0 4.3 1.3 5.4 3.3C13.1 2.3 15.1 1 17.4 1 20.5 1 23 3.5 23 6.8c0 4.8-4 8.8-11 14.7Z'/%3E%3C/svg%3E") center / contain no-repeat`;
 

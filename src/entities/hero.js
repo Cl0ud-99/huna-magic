@@ -25,6 +25,7 @@ export class Hero {
     this.downFx = new DownedFx(scene);
     this.hp = this.maxHp = COMBAT.heroHp;
     this.invuln = 0;
+    this.friendlyInvuln = 0;
     this.state = 'alive'; // alive | falling | respawning | downed
     this.fallTimer = 0;
     this.respawnT = 0;
@@ -117,10 +118,12 @@ export class Hero {
     if (this.state === 'falling') return;
     if (h.blast || h.heavy) this.visual.kick('boom');
     let dmg = h.dmg ?? 0;
-    // 误伤减半（向下取整）：来源是同阵营的另一位角色时生效，1 点误伤不掉血、2 点变 1 点；自伤、敌人伤害不变（击退照常）
+    // 同阵营其他角色的误伤减半后向上取整；每位受击者共用两秒友伤保护，击退和状态已由 hit 结算。
     const from = h.by?.userData?.actor;
-    if (dmg > 0 && from && from !== this && from.team === this.team) dmg = Math.floor(dmg * (COMBAT.friendlyFireScale ?? 1));
-    if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0) return;
+    const friendly = from && from !== this && from.team === this.team;
+    if (dmg > 0 && friendly) dmg = Math.ceil(dmg * (COMBAT.friendlyFireScale ?? 1));
+    if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0 || (friendly && this.friendlyInvuln > 0)) return;
+    if (friendly) this.friendlyInvuln = COMBAT.friendlyFireInvuln;
     // 石甲护盾先扣（spells/single.js 的 stoneShield）；挡下后照样给无敌时间，一击不会同时打掉护盾又扣心
     if ((this.shield ?? 0) > 0) {
       const soak = Math.min(this.shield, dmg);
@@ -219,6 +222,7 @@ export class Hero {
     this.state = 'alive';
     this.hp = this.maxHp;
     this.invuln = 0;
+    this.friendlyInvuln = 0;
     this.shield = 0;
     this.shieldT = 0;
     this.reviveProgress = 0;
@@ -246,6 +250,7 @@ export class Hero {
     const b = this.body;
     const s = b.statuses;
     this.invuln = Math.max(0, this.invuln - dt);
+    this.friendlyInvuln = Math.max(0, this.friendlyInvuln - dt);
     this.dashT = Math.max(0, this.dashT - dt);
     this.ultLock = Math.max(0, (this.ultLock ?? 0) - dt);
     if (s.burn > 0 && this.state === 'alive') {

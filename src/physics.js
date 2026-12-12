@@ -85,7 +85,9 @@ export class PhysicsWorld {
 
   on(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
-    this.listeners.get(type).push(fn);
+    const list = this.listeners.get(type);
+    list.push(fn);
+    return () => { const i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); };
   }
 
   emit(type, data) {
@@ -149,6 +151,8 @@ export class PhysicsWorld {
       }
     }
     for (const b of bodies) this.resolveGround(b);
+    // 在实体碰撞产生硬直之前，结算需要固定步长连续路径的攻击。
+    this.emit('beforeContacts', { dt: h });
     for (let iter = 0; iter < 2; iter++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) resolvePair(bodies[i], bodies[j], this, iter === 0);

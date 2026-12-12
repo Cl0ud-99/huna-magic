@@ -5,6 +5,7 @@ import { ENEMIES } from '../config.js';
 import { createBody, octagonExtent, OCT_NORMALS, APOTHEM } from '../physics.js';
 import { spellCtx as ctx, hit } from '../spells.js';
 import { sheepDrive } from './sheep.js';
+import { normalEnemySpeed } from './drumBoosts.js';
 
 const tmp = new THREE.Vector3();
 const WHITE = new THREE.Color('#ffffff');
@@ -144,7 +145,7 @@ export class Enemy {
     }
     if (d > this.cfg.reach) {
       edgeSafe(b.pos, this.dir);
-      const sp = this.cfg.speed * (t.state === 'alive' ? 1 : 0.5);
+      const sp = normalEnemySpeed(this) * (t.state === 'alive' ? 1 : 0.5);
       b.drive.set(this.dir.x * sp, 0, this.dir.z * sp);
     } else {
       b.drive.set(0, 0, 0);
