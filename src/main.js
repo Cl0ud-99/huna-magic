@@ -19,6 +19,8 @@ import { Hero } from './entities/hero.js';
 import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
 import { createFpsPanel } from './ui/fpsPanel.js';
+import { CampaignRun } from './campaign/run.js';
+import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -70,6 +72,7 @@ let state = 'MENU';
 let waveBreakT = 0;
 let matchStarted = false;
 let matchMode = 'exam';
+let campaign = null;
 let menuT = 0;
 let menuZoom = 0, menuZoomT = 0, menuZoomSent = -1; // 主菜单滚轮缩放：0 = 环绕全景，1 = 凑近选中的角色
 let battle = null;
@@ -139,7 +142,8 @@ function resetSandbox() {
   clearSpells();
   battle?.clear();
   world.reset();
-  player?.reset();
+  if (player) { resetBuild(player); player.reset(); }
+  campaign = null;
   for (const ally of allies()) removeHero(ally);
   teammates = [];
   battleHeroes = [];
@@ -156,7 +160,12 @@ ui = createUI({
   onSquash: () => { if (input.enabled) player?.squashTest(); },
   onStart: () => { startMatch('exam'); startFx(); },
   onTrial: () => { startMatch('trial'); startFx(); },
-  onRestart: () => { const mode = matchMode; resetSandbox(); startMatch(mode); startFx(); },
+  onCampaign: (options) => { startMatch('campaign', options); startFx(); },
+  onRestart: (options) => {
+    const mode = matchMode;
+    const entry = options ?? (campaign ? {floor:campaign.startFloor,practice:campaign.practice} : undefined);
+    resetSandbox(); startMatch(mode, entry); startFx();
+  },
   onMute: () => ui.mute(audio.toggleMute()),
   onModalChange: syncInput,
   onExit: resetSandbox, // 暂停窗「回主菜单」
@@ -245,11 +254,51 @@ function dash() {
   if (dashDir.lengthSq() > 0.25) player.dash(dashDir.normalize());
 }
 
+function prepareCampaignWave(full) {
+  clearTransientEffects();
+  clearSpells();
+  physics.clearZones();
+  for (const hero of battleHeroes) {
+    if (full || hero.state !== 'alive' || hero.body.fallen || hero.body.offIsland) {
+      hero.placeAt(hero.spawn.x, 0, hero.spawn.z);
+      hero.renderPos.copy(hero.body.pos);
+      hero.body.restitution = 0;
+      hero.body.inWater = false;
+      hero.body.padCooldown = 0;
+    }
+  }
+  settleWave(battleHeroes, full);
+}
+
 function makeBattle() {
   battle = new Battle({ scene, physics, particles, world, ui, player,
-    trial: matchMode === 'trial', waves: matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES });
+    trial: matchMode === 'trial', waves: campaign?.waves ?? (matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES) });
+  battle.onReinforcement = () => { ui.banner('增援入场！', '留出走位路线，先处理后排'); audio.play('portal'); };
   battle.onWaveClear = (wave) => {
     if (state !== 'PLAYING') return;
+    if (campaign) {
+      const event = campaign.clearWave(wave);
+      if (!event) return;
+      if (event.type === 'victory') { finishMatch('VICTORY'); return; }
+      prepareCampaignWave(campaign.current.stage >= 5);
+      if (event.type === 'reward') {
+        setGameState('CAMP_REWARD');
+        ui.campaign.showReward(event.options, (id) => {
+          if (state !== 'CAMP_REWARD' || !campaign?.choose(id)) return;
+          for (const hero of battleHeroes) applyBuild(hero, campaign.build);
+          waveBreakT = COMBAT.waveBreak;
+          setGameState('WAVE_CLEAR');
+          ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；三秒后继续，期间可以施法');
+          renderer.domElement.focus({preventScroll:true});
+        }, {floor:campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,build:campaign.build});
+      } else {
+        waveBreakT = COMBAT.waveBreak;
+        setGameState('WAVE_CLEAR');
+        ui.banner(`${campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常；三秒后迎战' : '全队回复1心，倒地队员已拉起；三秒后继续');
+      }
+      audio.play('victory');
+      return;
+    }
     if (wave >= battle.waves.length) {
       finishMatch('VICTORY');
       return;
@@ -262,8 +311,9 @@ function makeBattle() {
   return battle;
 }
 
-function startMatch(mode = 'exam') {
-  matchMode = mode === 'trial' ? 'trial' : 'exam';
+function startMatch(mode = 'exam', options = {}) {
+  matchMode = mode === 'campaign' ? 'campaign' : mode === 'trial' ? 'trial' : 'exam';
+  campaign = matchMode === 'campaign' ? new CampaignRun(options) : null;
   setGameState('MENU');
   clearTransientEffects();
   waveBreakT = 0;
@@ -271,6 +321,7 @@ function startMatch(mode = 'exam') {
   battle?.clear();
   world.reset();
   const role = ROLES[ui.role] ?? ROLES.master;
+  resetBuild(player);
   player.applyRole(role); // 先换角色（名字 / 外观 / 出生点 / 特长），再按新出生点复位
   player.reset();
   for (const ally of teammates) removeHero(ally);
@@ -281,6 +332,7 @@ function startMatch(mode = 'exam') {
   battle = makeBattle();
   window.__huna && (window.__huna.battle = battle);
   battleHeroes = [player, ...teammates];
+  if (campaign) for (const hero of battleHeroes) applyBuild(hero, campaign.build);
   for (const ally of allies()) {
     ally.player = player;
     ally.allies = battleHeroes.filter((hero) => hero !== ally);
@@ -288,12 +340,16 @@ function startMatch(mode = 'exam') {
   }
   battle.startWave(1);
   matchStarted = true;
-  stats.elapsed = 0;
+  stats.reset();
+  stats.mode = matchMode;
+  stats.practice = campaign?.practice ?? false;
+  stats.floor = campaign?.current.floor ?? 1;
+  stats.localWave = 1;
   stats.wave = 1;
   stats.playerRole = role.id;
   setGameState('PLAYING');
   renderer.domElement.focus({ preventScroll: true });
-  ui.banner(matchMode === 'trial' ? battle.waves[0].title : '第 1 波：开始！', battle.waves[0].sub);
+  ui.banner(campaign || matchMode === 'trial' ? battle.waves[0].title : '第 1 波：开始！', battle.waves[0].sub);
   audio.play('victory');
 }
 
@@ -322,6 +378,9 @@ function finishMatch(result) {
   setGameState(result);
   matchStarted = false;
   stats.wave = battle?.wave ?? stats.wave;
+  stats.floor = campaign?.current.floor ?? 1;
+  stats.localWave = campaign?.current.stage ?? stats.wave;
+  stats.build = campaign ? [...campaign.build] : [];
   ui.showAwards(result, stats);
   audio.play(result === 'VICTORY' ? 'victory' : 'defeat');
 }
@@ -440,9 +499,12 @@ function tick(dt) {
   if (state === 'WAVE_CLEAR') {
     waveBreakT -= h;
     if (waveBreakT <= 0) {
+      if (campaign && !campaign.advance()) return;
       const next = (battle?.wave ?? 0) + 1;
       battle.startWave(next);
       stats.wave = next;
+      stats.floor = campaign?.current.floor ?? 1;
+      stats.localWave = campaign?.current.stage ?? next;
       setGameState('PLAYING');
       ui.banner(battle.waves[next - 1]?.title ?? `第 ${next} 波`, battle.waves[next - 1]?.sub ?? '');
     }
@@ -464,13 +526,15 @@ function tick(dt) {
   for (const hero of heroes) hero.finishReviveFrame(h);
   for (const hero of heroes) hero.update(h, simTime);
   battle?.update(h, simTime, heroes);
+  if (!inGame()) return; // 奖励/结算在本帧生效，不能再推进法术或让状态伤害越过模态边界。
   world.update(h, simTime);
   updateSpells(h);
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
-    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT });
+    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT,
+    campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0 });
   if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
   // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
 }
@@ -542,7 +606,7 @@ window.addEventListener('resize', syncViewport);
 
 window.__huna = {
   scene, camera, renderer, physics, world, player, input, particles, ui, audio, battle,
-  get state() { return state; }, get mode() { return matchMode; }, get teammates() { return teammates; }, get stats() { return stats; },
+  get state() { return state; }, get mode() { return matchMode; }, get campaign() { return campaign?.snapshot() ?? null; }, get teammates() { return teammates; }, get stats() { return stats; },
   get apprentice() { return teammates.find((h) => h.statsId === 'ahdai') ?? null; },
   get sister() { return teammates.find((h) => h.statsId === 'ayan') ?? null; },
   castSpell, overload, spellCtx, clearSpells, stonePower: STONE_POWER,

@@ -6,6 +6,7 @@ import { createBody, octagonExtent, OCT_NORMALS, APOTHEM } from '../physics.js';
 import { spellCtx as ctx, hit } from '../spells.js';
 import { sheepDrive } from './sheep.js';
 import { normalEnemySpeed } from './drumBoosts.js';
+import { modifyRuneDamage } from './runeProtection.js';
 
 const tmp = new THREE.Vector3();
 const WHITE = new THREE.Color('#ffffff');
@@ -26,8 +27,8 @@ export function edgeSafe(pos, dir, margin = 0.9) {
 }
 
 export class Enemy {
-  constructor(kind, env, x, z, model) {
-    const cfg = ENEMIES[kind];
+  constructor(kind, env, x, z, model, cfgOverride) {
+    const cfg = cfgOverride ?? ENEMIES[kind];
     Object.assign(this, { kind, cfg, env, m: model, team: 'enemy', name: cfg.name });
     this.hp = this.maxHp = cfg.hp;
     this.body = createBody({ type: 'enemy', x, y: 0.3, z, radius: cfg.radius, height: cfg.height, mass: cfg.mass, restitution: 0.1, userData: { actor: this } });
@@ -60,7 +61,7 @@ export class Enemy {
     if (by && by !== this) { this.lastBy = by; this.lastByT = this.now(); }
     if (this.pendingDeath || this.hp <= 0) return;
     const raw = Number.isFinite(h.dmg) ? Math.max(0, h.dmg) : 0;
-    const dmg = this.modifyDamage(h, raw);
+    const dmg = modifyRuneDamage(this, h, this.modifyDamage(h, raw));
     if (!Number.isFinite(dmg) || dmg <= 0) return;
     this.hp = Math.max(0, this.hp - dmg);
     this.flash = 0.14;

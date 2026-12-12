@@ -20,7 +20,7 @@ import { createAura, updateIntro, endIntro, hover } from './champion.js';
 const V = () => new THREE.Vector3();
 const TAU = Math.PI * 2;
 const BOSS_PALETTE = { robe: '#56329a', robeTrim: '#e6bd57', hat: '#38216a', face: '#d8c5ab', glove: '#c9b1e8', staff: '#7a4ca8' };
-const SPELLS = [
+export const DEFAULT_BOSS_SPELLS = [
   { el: [ELEMENTS.rock, ELEMENTS.rock], name: '天降巨型铁砧', radius: 1.3, range: 12 },
   { el: [ELEMENTS.fire, ELEMENTS.rock], name: '弹跳保龄火球' },
   { el: [ELEMENTS.fire, ELEMENTS.lightning], name: '慢速高压激光', channel: 1.6 },
@@ -44,16 +44,25 @@ function disposeTree(g) {
 }
 
 export class Headmaster {
-  constructor(env, x = 0, z = -5) {
-    Object.assign(this, { env, name: '老院长', kind: 'boss', team: 'enemy', voice: 'dean' });
-    this.cfg = ENEMIES.boss;
+  constructor(env, x = 0, z = -5, profile = {}) {
+    // 必须先合并配置，再构造 HP、刚体和计时器；嵌套参数也不与全局默认共享。
+    const overrides = profile.cfg ?? {};
+    this.cfg = { ...ENEMIES.boss, ...overrides };
+    for (const key of ['enrage', 'meteor', 'blink']) this.cfg[key] = { ...ENEMIES.boss[key], ...overrides[key] };
+    Object.assign(this, { env, name: profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
+    this.spells = profile.spells?.length ? profile.spells : DEFAULT_BOSS_SPELLS;
+    this.rageSpells = profile.rageSpells?.length ? profile.rageSpells : this.spells;
+    this.summons = profile.summons?.length ? profile.summons : ['goblin', 'goblin', 'slime'];
+    this.rageSummons = profile.rageSummons?.length ? profile.rageSummons : ['goblin', 'boar', 'slime'];
+    this.messages = profile.messages ?? {};
+    this.auraColors = profile.aura ?? {};
     this.hp = this.maxHp = this.cfg.hp;
     this.dead = false;
     this.sheepScale = this.cfg.sheepScale;
     this.canSheep = true;
     this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, knock: this.cfg.knock ?? 1, tenacity: this.cfg.tenacity ?? 0, userData: { actor: this } });
     env.physics.add(this.body);
-    this.visual = new WizardVisual(env.scene, env.particles, { palette: BOSS_PALETTE, hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, aimRing: false });
+    this.visual = new WizardVisual(env.scene, env.particles, { hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, ...profile.appearance, palette: { ...BOSS_PALETTE, ...profile.palette }, aimRing: false });
     this.visualRoot = this.visual.m.root;
     this.ownFx = true;
     this.visualRoot.scale.setScalar(1.45);
@@ -91,8 +100,8 @@ export class Headmaster {
     env.scene.add(this.stompRing);
     // 脚下法阵：外圈紫色符文环慢转，内圈金色六芒星反着转；狂怒后都变红、转得更快
     this.aura = createAura(env.scene, [
-      { tex: 'outer', size: 4.8, color: '#a774ff', rage: '#ff3b2e', spin: 0.35, opacity: 0.85 },
-      { tex: 'inner', size: 3.1, color: '#ffcf5a', rage: '#ff8a3a', spin: -0.6, opacity: 0.75, y: 0.01 },
+      { tex: 'outer', size: 4.8, color: this.auraColors.color ?? '#a774ff', rage: this.auraColors.rage ?? '#ff3b2e', spin: 0.35, opacity: 0.85 },
+      { tex: 'inner', size: 3.1, color: this.auraColors.inner ?? '#ffcf5a', rage: this.auraColors.rageInner ?? '#ff8a3a', spin: -0.6, opacity: 0.75, y: 0.01 },
     ]);
     ctx.events.emit('bossSpawn', { boss: this });
   }
@@ -102,7 +111,7 @@ export class Headmaster {
   bubble(text) {
     this.env.ui?.bubble(this.body, text, { style: 'dean', life: 2.2 });
     ctx.say(this.body, text, '#e8d4ff');
-    ctx.sfx('gibberish', this.body.pos, { voice: 'dean', n: 4 });
+    ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 4 });
   }
 
   onHit(h) {
@@ -163,7 +172,7 @@ export class Headmaster {
     }
     this.summonT -= dt;
     if (this.summonT <= 0) { this.summon(); this.summonT += this.cfg.summonEvery * this.mul('summon'); }
-    if (this.enraged) {
+    if (this.enraged && this.cfg.corrupt !== false) {
       this.corruptT -= dt;
       if (this.corruptT <= 0) { this.corruptT = this.cfg.corruptEvery ?? 14; this.corrupt(); }
     }
@@ -192,14 +201,23 @@ export class Headmaster {
     if (Math.random() < this.cfg.backfire) {
       s.sheep = Math.max(s.sheep, this.cfg.sheepTime);
       this.syncSheep();
-      this.bubble('哎呀老花眼搓错了！咩！');
+      this.bubble(this.messages.backfire ?? '哎呀老花眼搓错了！咩！');
       ctx.events.emit('bossSheep', { boss: this }); ctx.shake(0.2);
       return;
     }
-    const spell = pick(SPELLS);
-    this.wind = { spell, t: this.telegraph };
+    this.startWind(this.chooseSpell(), this.telegraph);
+  }
+
+  startWind(spell, delay, chain = false) {
+    this.wind = { spell, t: delay, chain };
     this.visual.setSlots(spell.el);
-    this.bubble(`看招：${spell.name}！`);
+    this.bubble(`${chain ? '连招' : '看招'}：${spell.name}！`);
+  }
+
+  chooseSpell(previous = null) {
+    const pool = this.enraged ? this.rageSpells : this.spells;
+    const other = pool.filter((spell) => spell !== previous);
+    return pick(other.length ? other : pool);
   }
 
   summon() {
@@ -207,7 +225,7 @@ export class Headmaster {
     const cap = THREE.MathUtils.clamp(Math.floor(this.cfg.summonCap ?? 8), 0, 12);
     const count = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss' && !e.guard).length;
     const n = Math.min(this.cfg.summonCount, Math.max(0, cap - count));
-    const kinds = this.enraged ? ['goblin', 'boar', 'slime'] : ['goblin', 'goblin', 'slime'];
+    const kinds = this.enraged ? this.rageSummons : this.summons;
     const face = Math.atan2(this.aimDir.x, this.aimDir.z), limit = APOTHEM - 1.2;
     for (let i = 0; i < n; i++) {
       // 在身前排成一个扇面，朝着英雄冲过去
@@ -219,7 +237,7 @@ export class Headmaster {
       this.env.particles.emit('burst', V().set(x, 0.6, z), { color: '#a55bff', count: 18, size: 0.14 });
     }
     if (n > 0) {
-      this.bubble(this.enraged ? '全院勤杂工，给我上！' : '院长召唤了勤杂工！');
+      this.bubble(this.enraged ? (this.messages.rageSummon ?? '全院勤杂工，给我上！') : (this.messages.summon ?? '院长召唤了勤杂工！'));
       ctx.sfx('portal', this.body.pos);
       this.visual.kick('nova');
     }
@@ -285,7 +303,7 @@ export class Headmaster {
 
   enrage() {
     this.enraged = true;
-    this.bubble('老夫要动真格了！');
+    this.bubble(this.messages.rage ?? '老夫要动真格了！');
     this.visual.kick('nova');
     ctx.shake(0.4);
     this.env.particles.emit('burst', V().set(this.body.pos.x, this.body.pos.y + 1.2, this.body.pos.z), { color: '#ff5a4a', count: 40, size: 0.18 });
@@ -311,27 +329,27 @@ export class Headmaster {
     return true;
   }
 
+  spellCaster() { return this; }
+
   cast(spell) {
     const chained = !!this.wind?.chain;
     this.cancelWind();
     const s = this.body.statuses;
-    if (this.downed || this.body.fallen || this.body.offIsland || s.sheep > 0 || s.shock > 0 || s.squashed > 0) return false;
+    if (this.downed || this.body.fallen || this.body.offIsland || s.sheep > 0 || s.shock > 0 || s.squashed > 0 || this.body.stun > 0) return false;
     let result;
     if (spell.meteor) result = this.meteorRain();
     else {
       this.cooldowns = {}; // 出手节奏由 castEvery 管，不吃法术书冷却（狂怒连招会连着放）
-      result = castSpell(this, spell.el, 'bolt', this.aimDir);
+      result = castSpell(this.spellCaster(spell), spell.el, 'bolt', this.aimDir);
       if (result) this.channelT = spell.channel ?? 0;
     }
     if (result) this.visual.kick('recoil');
-    ctx.sfx('gibberish', this.body.pos, { voice: 'dean', n: 4 });
+    ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 4 });
     ctx.events.emit('bossCast', { boss: this, spell: spell.name, result });
     // 狂怒连招：紧跟着换一招再放（激光要等引导完再接）
     if (result && this.enraged && !chained) {
-      const next = pick(SPELLS.filter((x) => x !== spell));
-      this.wind = { spell: next, t: Math.max(this.cfg.chainDelay ?? 0.5, this.channelT + 0.2), chain: true };
-      this.visual.setSlots(next.el);
-      this.bubble(`连招：${next.name}！`);
+      const next = this.chooseSpell(spell);
+      this.startWind(next, Math.max(this.cfg.chainDelay ?? 0.5, this.channelT + 0.2), true);
     }
     return result;
   }
@@ -458,7 +476,7 @@ export class Headmaster {
 
   remove() {
     this.dead = true; this.pendingDeath = false; this.channelT = 0;
-    this.cancelWind(); this.body.drive.set(0, 0, 0);
+    this.cancelWind(); this.cancelStomp(); this.body.drive.set(0, 0, 0);
     this.env.physics.remove(this.body);
     this.visualRoot.removeFromParent(); this.visual.aim.group.removeFromParent();
     this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();

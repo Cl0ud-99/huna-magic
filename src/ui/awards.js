@@ -33,9 +33,18 @@ function awards(stats) {
 export function renderAwards(card, result, stats, onRestart) {
   const m = Math.floor(stats.elapsed / 60), s = Math.floor(stats.elapsed % 60);
   const me = stats.playerRole;
+  const campaign=stats.mode==='campaign';
+  const title=result==='VICTORY'?(campaign?(stats.practice?'本层演练通过！':'十八关，全员毕业！'):'勉强及格！'):'全员变成纸片！';
+  const progress=campaign?`${stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':'三层完整战役'}`:`第 ${stats.wave} 波`;
   card.innerHTML = `
-    <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${result === 'VICTORY' ? '勉强及格！' : '全员变成纸片！'}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · 第 ${stats.wave} 波 · 你操控 ${ROLES[me]?.name ?? '师父'}</p></div>
+    <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '师父'}</p></div>
     <div class="hm-award-grid">${awards(stats).map((a) => `<article><div>${a.icon}</div><b>${a.title}</b><strong>${who(a.winner, me)}</strong><small>${a.data}</small><p>“${a.quote}”</p></article>`).join('')}</div>
     <button type="button" class="hm-restart" data-act="restart">再来一局</button>`;
-  card.querySelector('[data-act="restart"]').addEventListener('click', onRestart);
+  card.querySelector('[data-act="restart"]').addEventListener('click', () => onRestart?.());
+  if(campaign){
+    const retry=document.createElement('button');retry.type='button';retry.className='hm-restart';retry.dataset.act='retry-floor';
+    retry.textContent=`第 ${stats.floor} 层重新演练`;
+    retry.addEventListener('click',()=>onRestart?.({floor:stats.floor,practice:true}));card.appendChild(retry);
+    const note=document.createElement('p');note.textContent='演练使用该层的固定基础成长，不延续失败局的选择。';card.appendChild(note);
+  }
 }

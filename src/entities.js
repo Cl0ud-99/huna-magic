@@ -25,7 +25,7 @@ export class Player extends Hero {
   dash(dir) {
     if (!this.canAct() || dir.lengthSq() < 1e-6 || this.dashT > 0) return false;
     const b = this.body;
-    this.dashT = PLAYER.dashCooldown;
+    this.dashT = PLAYER.dashCooldown * (this.campaignPerks?.dashCdMul ?? 1);
     b.vel.x = dir.x * PLAYER.dashSpeed;
     b.vel.z = dir.z * PLAYER.dashSpeed;
     // 短暂的硬直让冲刺速度先冲出去，而不是立刻被地面摩擦拉回行走速度。

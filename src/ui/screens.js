@@ -67,7 +67,8 @@ export function createScreens(root, callbacks) {
           <h1>胡闹魔法</h1>
         </div>
         <p>一场注定误伤队友的炼金学院考核</p>
-        <div class="hm-menu-buttons"><button type="button" data-act="start" data-rune="✶">开始考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button><button type="button" data-act="trial" data-rune="⚑" title="三波短战斗：哥布林扑打、投掷手与战鼓祭司">敌人试玩</button></div>
+        <div class="hm-menu-buttons"><button type="button" data-act="campaign" data-rune="✶">完整战役</button><button type="button" data-act="start" data-rune="✶">六波考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button><button type="button" data-act="trial" data-rune="⚑" title="三波短战斗：哥布林扑打、投掷手与战鼓祭司">敌人试玩</button></div>
+        <div class="hm-campaign-menu"><small>三层十八关 · 五次全队进修 · 清场补给</small><button type="button" data-floor="2">第二层演练</button><button type="button" data-floor="3">第三层演练</button><a href="./campaign.html" target="_blank" rel="noopener">战役手册</a></div>
         <div class="hm-menu-island">✦　浮空炼金露台　✦</div>
       </div>
       <div class="hm-menu-hint" role="note" aria-label="操作说明">
@@ -88,6 +89,8 @@ export function createScreens(root, callbacks) {
   const combat = createCombatHUD(hud, root);
   let currentState;
 
+  layer.querySelector('[data-act="campaign"]').addEventListener('click', () => callbacks.onCampaign?.({}));
+  for (const button of layer.querySelectorAll('[data-floor]')) button.addEventListener('click',()=>callbacks.onCampaign?.({floor:Number(button.dataset.floor),practice:true}));
   layer.querySelector('[data-act="start"]').addEventListener('click', callbacks.onStart);
   layer.querySelector('[data-act="trial"]').addEventListener('click', () => callbacks.onTrial?.());
   layer.querySelector('[data-act="book"]').addEventListener('click', callbacks.onBook);

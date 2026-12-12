@@ -6,6 +6,7 @@ import { ULT_CSS } from './ui/ultStyle.js';
 import { HUD_CSS } from './ui/hudStyle.js';
 import { MENU_PAPER_CSS } from './ui/menuPaperStyle.js';
 import { createPausePanel } from './ui/pausePanel.js';
+import { createCampaignPanel, CAMPAIGN_CSS } from './ui/campaignPanel.js';
 import { KEYBIND_CSS, createKeybindPanel } from './ui/keybindPanel.js';
 import { applyLabels, onBindsChange, label } from './keybinds.js';
 import { ultReady } from './ultimates.js';
@@ -40,9 +41,9 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-export function createUI({ onReset, onSquash, onStart, onTrial, onRestart, onMute, onModalChange, onExit }) {
+export function createUI({ onReset, onSquash, onStart, onTrial, onCampaign, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
-  style.textContent = CSS + ULT_CSS + KEYBIND_CSS;
+  style.textContent = CSS + ULT_CSS + KEYBIND_CSS + CAMPAIGN_CSS;
   document.head.appendChild(style);
 
   const elementKeys = ELEMENT_LIST.map((e) =>
@@ -82,10 +83,12 @@ export function createUI({ onReset, onSquash, onStart, onTrial, onRestart, onMut
   const book = createSpellbook(root, { onChange: (open) => onModalChange?.(open) });
   // Esc 暂停窗：和图鉴一样是模态，打开期间 main 不推进模拟
   const pause = createPausePanel(root, { onChange: (open) => onModalChange?.(open), onExit: () => onExit?.() });
+  const campaign = createCampaignPanel(root, {onChange: () => onModalChange?.()});
   const screens = createScreens(root, {
     onStart: () => { warp(); onStart?.(); },
     onTrial: () => { warp(); onTrial?.(); },
-    onRestart: () => { warp(); onRestart?.(); },
+    onCampaign: (options) => { warp(); onCampaign?.(options); },
+    onRestart: (options) => { warp(); onRestart?.(options); },
     onBook: () => book.set(true),
     onMute: () => onMute?.(),
   });
@@ -172,6 +175,7 @@ export function createUI({ onReset, onSquash, onStart, onTrial, onRestart, onMut
     currentState = s;
     book.set(false);
     pause.close(false);
+    campaign.close();
     screens.state(s);
     const inGame = playing(s);
     flag(root, 'hm-in-game', inGame);
@@ -210,7 +214,8 @@ export function createUI({ onReset, onSquash, onStart, onTrial, onRestart, onMut
     book,
     pause,
     get paused() { return pause.isOpen; },
-    get modalOpen() { return book.open || pause.isOpen; },
+    campaign,
+    get modalOpen() { return book.open || pause.isOpen || campaign.isOpen; },
     onDamage,
     update(dt, camera) {
       floaters.update(dt, camera);

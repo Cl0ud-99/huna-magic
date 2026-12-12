@@ -7,6 +7,8 @@ import { TrainingGoblin, GoblinThrower, WarDrumPriest } from './entities/trainin
 import { AttackDirector } from './entities/enemyTactics.js';
 import { projectiles } from './spells/projectile.js';
 import { Headmaster } from './entities/boss.js';
+import { createCampaignEnemy } from './entities/campaignEnemies.js';
+import { createCampaignBoss } from './entities/campaignBoss.js';
 import { dropIn } from './entities/champion.js';
 import { glowMaterial, haloSprite } from './util.js';
 import { spellCtx as ctx } from './spells.js';
@@ -40,6 +42,8 @@ export class Battle {
     this.wave = 0;
     this.done = false;
     this.completed = false;
+    this.pendingReinforcements = [];
+    this.waveTime = 0;
     this.spawnEnemy = this.spawnEnemy.bind(this);
   }
 
@@ -59,12 +63,14 @@ export class Battle {
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
   }
 
-  spawnEnemy(kind, x, z) {
+  spawnEnemy(kind, x, z, bossId) {
     if (kind === 'boss') {
-      this.boss = new Headmaster(this, x, z);
+      this.boss = bossId ? createCampaignBoss(this, x, z, bossId) : new Headmaster(this, x, z);
       this.enemies.push(this.boss);
       return this.boss;
     }
+    const campaignEnemy = createCampaignEnemy(kind, this, x, z);
+    if (campaignEnemy) { this.enemies.push(campaignEnemy); return campaignEnemy; }
     const Type = kind === 'goblin' ? TrainingGoblin : kind === 'thrower' ? GoblinThrower : kind === 'priest' ? WarDrumPriest : ENEMY_CLASSES[kind];
     if (!Type) return null;
     const e = new Type(this, x, z);
@@ -72,24 +78,33 @@ export class Battle {
     return e;
   }
 
+  get pendingCount() { return this.pendingReinforcements.reduce((n,r)=>n+r.list.reduce((m,[,c])=>m+c,0),0); }
+
   startWave(index) {
     this.wave = index;
+    this.waveTime = 0;
     this.world.props.refill('barrel', index > 1 ? 4 : 0);
     this.world.props.refill('crate', index > 1 ? 3 : 0);
     this.completed = false;
     const def = this.waves[index - 1];
+    this.pendingReinforcements = (def?.reinforcements ?? []).map(r=>({...r})).sort((a,b)=>a.at-b.at);
     if (!def) return;
+    this.spawnRoster(def.list, def);
+  }
+
+  spawnRoster(list, def = {}) {
     // 老院长和精英从天而降，落在喷泉池边（岛中央，离岛边最远）；护卫和小怪照旧从外圈刷新点出来
-    const all = (def.list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
+    const all = (list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
     const kinds = all.filter((k) => k !== 'boss' && k !== 'elite');
     if (def.boss) {
       const p = this.center(3.9);
-      dropIn(this.spawnEnemy('boss', p.x, p.z));
+      dropIn(this.spawnEnemy('boss', p.x, p.z, def.bossId));
     }
     all.filter((k) => k === 'elite').forEach((kind, i) => {
       const p = this.center(3.6);
       if (i) { const a = Math.atan2(p.x, p.z) + i * 2.1; p.x = Math.sin(a) * 3.6; p.z = Math.cos(a) * 3.6; }
       const e = dropIn(this.spawnEnemy(kind, p.x, p.z));
+      if (e && def.eliteHp) e.hp = e.maxHp = def.eliteHp;
       if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });
     kinds.forEach((kind, i) => {
@@ -103,6 +118,8 @@ export class Battle {
   }
 
   clear() {
+    this.pendingReinforcements = [];
+    this.waveTime = 0;
     for (const shot of [...projectiles]) if (shot.enemyTrial) shot.dispose();
     this.enemyAttacks.clear();
     for (const e of this.enemies) {
@@ -120,6 +137,14 @@ export class Battle {
 
   update(dt, t, heroes) {
     this.heroes = heroes;
+    if (this.wave > 0 && !this.completed) {
+      this.waveTime += dt;
+      while (this.pendingReinforcements.length && this.pendingReinforcements[0].at <= this.waveTime) {
+        const group = this.pendingReinforcements.shift();
+        this.spawnRoster(group.list, {hpUp:this.waves[this.wave-1]?.hpUp});
+        this.onReinforcement?.(group);
+      }
+    }
     for (let i = portals.length - 1; i >= 0; i--) {
       const p = portals[i];
       p.t += dt;
@@ -136,7 +161,7 @@ export class Battle {
     this.enemies = this.enemies.filter((e) => !e.dead);
     if (this.boss?.dead) this.boss = null;
     const pendingShots = [...projectiles].some(shot => shot.enemyTrial && !shot.done);
-    if (this.wave > 0 && this.enemies.length === 0 && !pendingShots && !this.completed) {
+    if (this.wave > 0 && this.enemies.length === 0 && !this.pendingCount && !pendingShots && !this.completed) {
       this.completed = true;
       this.onWaveClear?.(this.wave);
     }

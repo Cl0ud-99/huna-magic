@@ -14,9 +14,9 @@ const valid = h => h?.state === 'alive' && !h.body.fallen && !h.body.offIsland;
 const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const emptyIds = new Set();
 
-class TrialEnemy extends Enemy {
-  constructor(kind,env,x,z,model) {
-    super(kind,env,x,z,model);
+export class TrialEnemy extends Enemy {
+  constructor(kind,env,x,z,model,cfgOverride) {
+    super(kind,env,x,z,model,cfgOverride);
     env.enemyAttacks ??= new AttackDirector();
     this.mode = 'approach'; this.modeT = 0; this.attackToken = null;
     this.attackTarget = null; this.targetUntil = 0; this.decisionAt = 0;
