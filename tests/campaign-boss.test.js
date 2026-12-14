@@ -71,7 +71,7 @@ for (const [id, cap, normal, rage] of [
 }
 
 // 仅在 profile 写间隔却仍沿用院长加速，会把有限召唤变成持续高压。
-for (const [id, first, every] of [['alchemist', 5, 12], ['archmage', 6, 13]]) {
+for (const [id, first, every] of [['alchemist', 7, 15], ['archmage', 6, 13]]) {
   test(`${id} 首波与后续召唤按 ${first}/${every} 秒计时，半血不加速`, async (t) => {
     const create = await campaignFactory(), h = campaignBossHarness(t);
     const boss = h.track(create(h.env, 0, -5, id));
@@ -79,11 +79,13 @@ for (const [id, first, every] of [['alchemist', 5, 12], ['archmage', 6, 13]]) {
     assert.equal(h.env.enemies.length, 1);
     h.advance(boss, [], .2);
     assert.equal(h.env.enemies.length, 3);
+    assert.deepEqual(h.env.enemies.slice(1).map(enemy => enemy.kind), BOSS_PROFILES[id].summons);
     boss.hp = boss.maxHp / 2;
     h.advance(boss, [], every - .2);
     assert.equal(h.env.enemies.length, 3);
     h.advance(boss, [], .2);
     assert.equal(h.env.enemies.length, 5);
+    assert.deepEqual(h.env.enemies.slice(3).map(enemy => enemy.kind), BOSS_PROFILES[id].rageSummons);
   });
 }
 
