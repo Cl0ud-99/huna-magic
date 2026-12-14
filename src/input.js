@@ -127,6 +127,11 @@ export class Input extends Emitter {
       this.emit('squash');
       return;
     }
+    if (matches('jump', e.code)) {
+      e.preventDefault();
+      this.emit('jump');
+      return;
+    }
     if (matches('dash', e.code)) {
       e.preventDefault();
       this.emit('dash');

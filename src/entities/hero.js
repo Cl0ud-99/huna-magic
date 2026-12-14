@@ -45,9 +45,16 @@ export class Hero {
     this.wobble = Math.random() * 10;
     slots.on('change', (list) => this.visual.setSlots(list));
     slots.on('overload', () => this.startOverload());
-    physics.on('cliff', ({ body }) => { if (body === this.body && this.state !== 'falling') this.fall(); });
-    physics.on('land', ({ body, impact }) => { if (body === this.body) this.visual.kick('land', impact); });
-    physics.on('bounce', ({ body }) => { if (body === this.body) this.visual.kick('land', 6); });
+    this.subscriptions = [
+      physics.on('cliff', ({ body }) => { if (body === this.body && this.state !== 'falling') this.fall(); }),
+      physics.on('land', ({ body, impact }) => { if (body === this.body) this.visual.kick('land', impact); }),
+      physics.on('bounce', ({ body }) => { if (body === this.body) this.visual.kick('land', 6); }),
+    ];
+  }
+
+  detach() {
+    for (const unsubscribe of this.subscriptions.splice(0)) unsubscribe();
+    this.visual.aim.group.removeFromParent();
   }
 
   get downed() { return this.state === 'downed'; }
@@ -124,19 +131,20 @@ export class Hero {
     if (dmg > 0 && friendly) dmg = Math.ceil(dmg * (COMBAT.friendlyFireScale ?? 1));
     if (dmg <= 0 || Hero.rules !== 'combat' || this.state === 'downed' || this.invuln > 0 || (friendly && this.friendlyInvuln > 0)) return;
     if (friendly) this.friendlyInvuln = COMBAT.friendlyFireInvuln;
+    const protection = this.campaignPerks?.hitProtection ?? COMBAT.invuln;
     // 石甲护盾先扣（spells/single.js 的 stoneShield）；挡下后照样给无敌时间，一击不会同时打掉护盾又扣心
     if ((this.shield ?? 0) > 0) {
       const soak = Math.min(this.shield, dmg);
       this.shield -= soak;
       dmg -= soak;
-      this.invuln = COMBAT.invuln;
+      this.invuln = protection;
       ctx.events.emit('shieldHit', { victim: this, by: h.by ?? null, soaked: soak, broken: this.shield <= 0 });
       if (this.shield <= 0) ctx.say(this.body, '石甲碎了！', '#d9ccb4');
       if (dmg <= 0) return;
     }
     const dealt = Math.min(this.hp, dmg);
     this.hp = Math.max(0, this.hp - dmg);
-    this.invuln = COMBAT.invuln;
+    this.invuln = protection;
     ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg: dealt, spell: h.spell });
     ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 2, hurt: true });
     if (this.hp <= 0) this.goDown();
@@ -171,7 +179,8 @@ export class Hero {
     if (!this.canRevive(by)) return false;
     this.reviveHeld = true;
     this.reviveBy = by;
-    this.reviveProgress = Math.min(1, this.reviveProgress + (dt * (by.perks?.reviveMul ?? 1)) / COMBAT.reviveTime);
+    const duration = by.campaignPerks?.reviveTime ?? COMBAT.reviveTime;
+    this.reviveProgress = Math.min(1, this.reviveProgress + (dt * (by.perks?.reviveMul ?? 1)) / duration);
     ctx.sfx('harp', this.body.pos, { progress: this.reviveProgress });
     if (this.reviveProgress >= 1) this.revive(by);
     return true;
@@ -208,7 +217,7 @@ export class Hero {
   }
 
   respawn() {
-    const { x, z } = this.spawn;
+    const { x, z } = ctx.world?.arena?.spawn?.(this) ?? this.spawn;
     this.placeAt(x, ISLAND.spawnHeight, z);
     this.body.restitution = PLAYER.respawnRestitution;
     this.state = 'respawning';

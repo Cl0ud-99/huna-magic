@@ -19,6 +19,13 @@ function setup(t){
  const root=new Element('root'),changes=[];const panel=createCampaignPanel(root,{onChange:v=>changes.push(v)});
  return {panel,root,changes,advance(ms){now+=ms;},key(code,repeat=false){const e=new Event('keydown',{cancelable:true});e.code=code;e.repeat=repeat;win.dispatchEvent(e);return e;},keyUp(code){const e=new Event('keyup',{cancelable:true});e.code=code;win.dispatchEvent(e);return e;}};
 }
+test('进修时显示已学等级，方便判断是否叠加',t=>{
+ const a=setup(t);
+ a.panel.showReward([],()=>{},{build:['haste','haste','fire']});
+ const card=a.root.children[0].children[0];
+ assert.match(card.children.map(el=>el.textContent).join(''),/快速默念×2、元素笔记/);
+ a.panel.close();
+});
 test('奖励界面必须明确选一项，重复点击不重复领取，关闭不代选',t=>{
  const a=setup(t),picked=[];
  a.panel.showReward([{id:'vitality',name:'厚实课本',desc:'生命+1',icon:'♥',level:1}],id=>picked.push(id));

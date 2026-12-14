@@ -24,6 +24,25 @@ test('同一构筑重复应用不叠加，也不修改角色特长',()=>{
  }
  assert.deepEqual(ROLES.ayuan.perks,before);assert.notEqual(h.perks,ROLES.ayuan.perks);
 });
+test('手控角色额外缩短法术冷却，队友仅享受特长与成长卡',()=>{
+ for(const [type,bonus,protection] of [['player',.92,1],['apprentice',1,.9]]){
+  const actor=hero(ROLES.ayuan);actor.body.type=type;
+  applyBuild(actor,['haste']);applyBuild(actor,['haste']);
+  assert.ok(Math.abs(actor.perks.cdMul-.8*bonus*.9)<1e-9);
+  assert.equal(actor.campaignPerks.hitProtection,protection);
+  assert.equal(actor.campaignPerks.reviveTime,1.2);
+  resetBuild(actor);assert.equal(actor.campaignPerks,null);assert.equal(actor.perks.cdMul,.8);
+ }
+});
+test('清场先保底三心，再为残血与倒地的队员结算补给',()=>{
+ for(const state of ['alive','downed']){
+  for(const supply of [false,true]){
+   const actor=hero();actor.hp=state==='alive'?1:0;actor.state=state;
+   applyBuild(actor,supply?['supply']:[]);settleWave([actor]);
+   assert.equal(actor.hp,supply?4:3);assert.equal(actor.state,'alive');
+  }
+ }
+});
 test('成长有上限，忽略非法奖励',()=>{
  const h=hero(ROLES.ayan);applyBuild(h,['vitality','vitality','vitality','haste','haste','haste','fire','fire','supply','unknown']);
  assert.equal(h.maxHp,6);assert.equal(h.perks.fireBonus,3);assert.ok(Math.abs(h.perks.cdMul-.81)<1e-9);assert.equal(h.campaignPerks.healBonus,1);

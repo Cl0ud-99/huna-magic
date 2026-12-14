@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ISLAND } from './config.js';
 import { APOTHEM, octagonExtent } from './physics.js';
 import { createSky } from './world/sky.js';
+import { createArena } from './world/arena.js';
 import { createIslandTop } from './world/island.js';
 import { createIslandBase } from './world/islandBase.js';
 import { createFountain } from './world/fountain.js';
@@ -37,16 +38,22 @@ export function createWorld({ scene, physics, particles }) {
     return out;
   };
   const sky = createSky(scene);
-  const top = createIslandTop(scene);
-  const ground = hide(() => createGroundDetail(scene, top)); // 砖缝青苔、裂砖、碎石、落叶、草丛和小花
-  const base = createIslandBase(scene);
-  // 岛边瀑布、崖壁水晶簇、远处小岛
-  const vista = createVista(scene, particles, base.layers);
-  // 元素徽上方悬浮的四块元素石（纯装饰，不进物理）
-  const stones = hide(() => createElementStones(scene));
-  const fountain = createFountain(scene, physics, particles);
-  const railings = createRailings(scene, physics, particles);
-  const props = hide(() => createProps(scene, physics, particles));
+  const terrace = new THREE.Group();
+  scene.add(terrace);
+  const top = createIslandTop(terrace);
+  const ground = hide(() => createGroundDetail(BARE ? scene : terrace, top)); // 砖缝青苔、裂砖、碎石、落叶、草丛和小花
+  const island = new THREE.Group(), decor = new THREE.Group();
+  island.add(decor); scene.add(island); decor.visible = !BARE;
+  const base = createIslandBase(island);
+  const vista = createVista(island, particles, base.layers);
+  const stones = createElementStones(decor);
+  const fountain = createFountain(island, physics, particles);
+  const railings = createRailings(island, physics, particles);
+  const props = createProps(decor, physics, particles);
+  function setIsland(enabled) {
+    island.visible = enabled;
+    for (const part of [fountain, railings, props]) part.setEnabled(enabled);
+  }
   // 接触阴影：刚体脚下 + 蘑菇底下的暗片（见 contactShadows.js）
   const fixedSpots = [
     ...props.mushrooms.map((m) => ({ x: m.root.position.x, z: m.root.position.z, yaw: 0, hx: 0.34, hz: 0.34, rr: 0.34, spread: 0.6, a: 0.85 })),
@@ -55,7 +62,7 @@ export function createWorld({ scene, physics, particles }) {
   const contact = hide(() => createContactShadows(scene, physics, {
     statics: () => {
       spots.length = 0;
-      spots.push(...fixedSpots);
+      if (island.visible) spots.push(...fixedSpots);
       return spots;
     },
   }));
@@ -80,12 +87,14 @@ export function createWorld({ scene, physics, particles }) {
   function update(dt, t) {
     for (const o of hidden) o.visible = false; // 建筑修复 / 道具重置会把自己设回可见
     sky.update(dt, t);
-    ground.update(t);
-    base.update(dt, t);
-    vista.update(dt, t);
-    stones.update(t);
-    fountain.update(dt, t);
-    props.update(dt);
+    if (island.visible) {
+      ground.update(t);
+      base.update(dt, t);
+      vista.update(dt, t);
+      stones.update(t);
+      fountain.update(dt, t);
+      props.update(dt);
+    }
     contact.update();
     for (const b of physics.bodies) {
       const ud = b.userData;
@@ -108,5 +117,11 @@ export function createWorld({ scene, physics, particles }) {
     }
   }
 
-  return { update, reset: () => { hide(() => { props.reset(); }); railings.reset(); }, sun: sky.sun, props, railings, fountain, groundAt, contact, ground, vista, stones };
+  const arena = createArena({ scene, physics, particles, sky, fountain, base: terrace, setIsland });
+  const noStones = { stones: [] };
+  return { update, arena, sun: sky.sun, props, railings, fountain, contact, ground, vista,
+    get groundAt() { return physics.groundAt; },
+    get stones() { return island.visible ? stones : noStones; },
+    reset() { const active = island.visible; arena.reset(); if (active) props.reset(); railings.reset(); },
+  };
 }

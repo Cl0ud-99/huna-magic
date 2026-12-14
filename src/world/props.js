@@ -66,16 +66,27 @@ export function createProps(scene, physics, particles) {
 
   const fx = createPropFx(scene, physics, particles, { props, removeProp: (p) => removeProp(p) });
 
+  let enabled = true;
+  function setEnabled(value) {
+    if (value === enabled) return;
+    enabled = value;
+    for (const {pad} of mushrooms) {
+      if (enabled) physics.pads.push(pad);
+      else physics.pads = physics.pads.filter(p => p !== pad);
+    }
+    reset();
+  }
   function reset() {
     fx.clear();
     for (const p of props) if (!p.dead) removeProp(p);
     props.length = 0;
     for (const m of mushrooms) { m.s = 1; m.sv = 0; }
-    spawnAll();
+    if (enabled) spawnAll();
   }
 
   // 波次间补货：在空出来的原始摆放点从天上掉下新的油桶 / 木箱
   function refill(kind, count) {
+    if (!enabled) return 0;
     const homes = kind === 'barrel' ? BARRELS : CRATES;
     for (let i = props.length - 1; i >= 0; i--) if (props[i].dead) props.splice(i, 1);
     let added = 0;
@@ -155,5 +166,5 @@ export function createProps(scene, physics, particles) {
   }
 
   spawnAll();
-  return { props, mushrooms, reset, update, refill, ignite: fx.ignite, shatter: fx.shatter, fx };
+  return { setEnabled, props, mushrooms, reset, update, refill, ignite: fx.ignite, shatter: fx.shatter, fx };
 }

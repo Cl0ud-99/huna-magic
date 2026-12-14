@@ -27,10 +27,10 @@ export function resolveZones(world, h) {
     for (const b of world.bodies) {
       const dx = b.pos.x - z.x;
       const dz = b.pos.z - z.z;
-      const r = z.radius + b.radius * 0.5;
+      const r = world.clipGround ? z.radius : z.radius + b.radius * 0.5;
       if (dx * dx + dz * dz > r * r) continue;
       const g = world.groundAt(b.pos.x, b.pos.z);
-      if (g === -Infinity || b.pos.y - g > 0.35) continue; // 飞在空中不受地面区域影响
+      if (!Number.isFinite(g) || Math.abs(b.pos.y - g) > 0.35) continue;
       now.add(b.id);
       applyZone(z, b);
       if (!z.inside.has(b.id)) {

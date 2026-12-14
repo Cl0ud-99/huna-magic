@@ -2,7 +2,6 @@ import { text, attr, flag, visible, width } from './hudDom.js';
 import { rescueStatus } from './rescueStatus.js';
 import { ROLES, ROLE_ORDER } from '../roles.js';
 import { ULT } from '../config.js';
-import { REWARDS } from '../campaign/content.js';
 
 // 四人队伍栏：圆章（外圈是大招能量环）+ 名字 + 一排心形血格。玩家操控的那位排第一并高亮（.me），其余按角色表顺序
 const mark = (r) => (r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0]);
@@ -16,7 +15,7 @@ const heartRow = (id) => {
 export const COMBAT_HUD = `
   <div class="hm-vitals">
     <div class="hm-hearts">${ROLE_ORDER.map(heartRow).join('')}</div>
-    <div class="hm-wave-status" role="status" aria-live="polite" aria-atomic="true"><b></b><small></small><div class="hm-campaign-status" hidden></div></div>
+    <div class="hm-wave-status"><b></b><small role="status" aria-live="polite"></small><div class="hm-campaign-status" hidden></div></div>
   </div>
   <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><b></b><small></small></div>
   <div class="hm-bossbar" hidden>
@@ -110,13 +109,12 @@ export function createCombatHUD(hud, root) {
       }
     }
     for (const id of ROLE_ORDER) health(rows[id], heroes.find((h) => h.statsId === id));
-    text(badgeTitle, d.campaign ? `${d.campaign.floor}-${d.campaign.localWave} ${d.waveDef?.floorName ?? ''}${d.campaign.practice?' · 演练':''}` : `第 ${d.wave ?? 1} 波`);
+    text(badgeTitle, d.campaign ? `${d.campaign.floor}-${d.campaign.localWave} ${d.waveDef?.arena ?? ''}${d.campaign.practice?' · 演练':''}` : `第 ${d.wave ?? 1} 波`);
     const detail=badge.querySelector('.hm-campaign-status');
-    visible(detail,!!d.campaign);
-    if(d.campaign){
-      const counts={};for(const id of d.campaign.build)counts[id]=(counts[id]??0)+1;
-      const build=Object.entries(counts).map(([id,n])=>`${REWARDS[id]?.name??id}${n>1?'×'+n:''}`).join('、')||'尚未进修';
-      text(detail,`${d.waveDef?.sub??''}　进修：${build}`);
+    visible(detail,!!d.arenaStatus);
+    if(d.arenaStatus){
+      text(detail,d.arenaStatus);
+      flag(detail,'warning',/离开[红紫]圈|星轨/.test(d.arenaStatus));
     }
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
@@ -125,7 +123,7 @@ export function createCombatHUD(hud, root) {
     show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);
     if (hasBoss) {
       const max = Math.max(0, d.boss.maxHp), hp = Math.min(max, Math.max(0, d.boss.hp));
-      const name = d.boss.name ?? '老院长'; // 精英怪也用这条大血条
+      const name = (d.boss.name ?? '老院长') + (d.boss.enraged ? ' · 狂怒' : ''); // 精英怪也用这条大血条
       text(bossName, name); attr(bossMeter, 'aria-label', `${name}生命值`);
       width(bossFill, max > 0 ? Math.round(hp / max * 10000) / 100 : 0);
       text(bossValue, `${hp} / ${max}`);

@@ -1,10 +1,15 @@
 // 法术共享核心：上下文、6 盏复用点光源池、闪光、统一受击结算 hit()、通用爆炸 explode()、水域导电 conduct()
 import * as THREE from 'three';
-import { ELEMENT_ORDER, ISLAND, PROPS_FX } from '../config.js';
+import { ELEMENT_ORDER, PROPS_FX } from '../config.js';
 
 class Emitter {
   constructor() { this.map = new Map(); }
-  on(t, fn) { if (!this.map.has(t)) this.map.set(t, []); this.map.get(t).push(fn); }
+  on(t, fn) {
+    if (!this.map.has(t)) this.map.set(t, []);
+    const list = this.map.get(t);
+    list.push(fn);
+    return () => { const index = list.indexOf(fn); if (index >= 0) list.splice(index, 1); };
+  }
   emit(t, d) { const l = this.map.get(t); if (l) for (const fn of l) fn(d); }
 }
 
@@ -156,21 +161,26 @@ const WET_SHOCK_GUARD = 3; // 水电僵直保护期（秒）
 // 雷电落点若在喷泉或带电水洼里：电弧沿整片水域瞬间传导
 export function conduct(pos, by) {
   const { physics } = ctx;
-  const inFountain = pos.x * pos.x + pos.z * pos.z < ISLAND.poolRadius ** 2 && pos.y < ISLAND.waterY + 0.8;
+  if (!Number.isFinite(physics.groundAt(pos.x,pos.z))) return false;
+  const water = physics.waters.find(w => (pos.x-w.x)**2 + (pos.z-w.z)**2 < w.radius**2 && pos.y < w.surfaceY+.8);
   const puddles = physics.zonesAt(pos.x, pos.z, 'shock');
-  if (!inFountain && !puddles.length) return false;
+  if (!water && !puddles.length) return false;
   for (const b of physics.bodies) {
+    const ground=physics.groundAt(b.pos.x,b.pos.z);
+    if (!Number.isFinite(ground) || b.offIsland || b.fallen) continue;
     const inPuddle = puddles.some((z) => (b.pos.x - z.x) ** 2 + (b.pos.z - z.z) ** 2 < z.radius ** 2);
-    if ((inFountain && b.inWater) || (inPuddle && b.pos.y < 0.4)) {
+    const connected = water && b.inWater && (b.pos.x-water.x)**2 + (b.pos.z-water.z)**2 < water.radius**2;
+    if (connected || (inPuddle && Math.abs(b.pos.y-ground) <= .35)) {
       b.statuses.wet = Math.max(b.statuses.wet, 2);
       hit(b, { by, dmg: 1, shock: true, spell: 'conduct' });
     }
   }
-  const c = inFountain ? { x: 0, z: 0, r: ISLAND.poolRadius } : { x: puddles[0].x, z: puddles[0].z, r: puddles[0].radius };
+  const c = water ?? puddles[0], y = (water?.surfaceY ?? 0) + .05;
   for (let i = 0; i < 7; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = c.r * (0.4 + Math.random() * 0.55);
-    ctx.arcs.zap(tmp.set(pos.x, ISLAND.waterY + 0.05, pos.z), tmp2.set(c.x + Math.cos(a) * r, ISLAND.waterY + 0.05, c.z + Math.sin(a) * r), { color: '#bff6ff', life: 0.28 });
+    const r = c.radius * (0.4 + Math.random() * 0.55);
+    tmp2.set(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r);
+    if (Number.isFinite(physics.groundAt(tmp2.x,tmp2.z))) ctx.arcs.zap(tmp.set(pos.x,y,pos.z),tmp2,{color:'#bff6ff',life:.28,ground:physics.clipGround && physics.groundAt});
   }
   ctx.say(tmp.set(c.x, 1.4, c.z), '整池导电！', '#bff6ff');
   return true;

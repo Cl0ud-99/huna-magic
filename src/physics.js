@@ -185,7 +185,8 @@ export class PhysicsWorld {
     if (below > PHYSICS.stepHeight) {
       const previousGround = this.groundAt(b.prevPos.x, b.prevPos.z);
       if (previousGround === -Infinity) {
-        if (below < 1.6) pushOutOfIsland(b); // 从真正的岛外撞回岩壁。
+        if (this.ledgeCollision) this.ledgeCollision(b);
+        else if (below < 1.6) pushOutOfIsland(b); // 从真正的岛外撞回岩壁。
         return;
       }
       // 池沿的台阶高度与下落造成的穿透深度是两回事。

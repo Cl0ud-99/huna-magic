@@ -1,20 +1,20 @@
-// 版本 C「炼金学院·日晷魔导坛」地面（设计板 sky_island_ground_design_board.html 的方案 C）。
-// 默认地面：喷泉广场环到岛边草皮之间整片铺日晷石盘（原来的 1×1 方砖、路面卵石和路基已删除）。
 // 每块石头都是真几何：倒角石板、之间留石缝（缝里露出下面暗色的石台），高低和倾斜各有一点错落；古铜线是嵌在缝里的金属条。
-// 全部合并成一个网格、一次 draw call。贴图只剩“细节层”：刻度、回纹刻槽、风化斑、裂纹，底色来自每块石头的顶点色。
+// 全部合并成一个网格、一次 draw call。
 // 只改画面：物理地面仍是 topY = 0 的平面。
-// 从里到外：12 宫日晷内盘 → 回纹宽带 → 12 瓣双色扇形石盘（四象限嵌火 / 雷 / 水 / 石彩石徽）→ 古铜收边 → 人字拼外廊 → 路缘石。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { clay, mulberry32 } from '../util.js';
+import { meadowColor } from './foliage.js';
 
 const TOP_Y = 0; // 石面顶 = 物理地面
 const GAP = 0.06; // 石缝宽
 const R_IN = 4.02; // 喷泉广场环外缘
-const R_DIAL = 7.4; // 日晷内盘外缘
-const R_KEY = 8.8; // 回纹宽带外缘
-const A_FAN = APOTHEM - 4.9; // 扇形石盘外缘（八边形边心距）
+const LAWN_IN = 4.85;
+export const LAWN_EDGE = APOTHEM - 4.9;
+export const LAWN_Y = -0.018;
+export const EMBLEM_RADIUS = 12.3;
+const BASE_RADIUS = 1.68;
 const A_TRIM = APOTHEM - 4.5; // 收边条石外缘
 const A_OUT = APOTHEM - 1.35; // 路缘石外缘，再往外是岛边草皮
 const A_HALL = A_OUT - 0.34; // 人字外廊外缘 / 路缘石内缘
@@ -23,7 +23,7 @@ const TAU = Math.PI * 2;
 const WEDGE = TAU / 12;
 
 const COL = {
-  ivory: '#e6dcc9', sand: '#d4c6af', hall: '#c2b29a', band: '#cdbfa6', trim: '#bba98d', curb: '#ab9a82',
+  ivory: '#e6dcc9', hall: '#c2b29a', trim: '#bba98d', curb: '#ab9a82',
   bronze: '#b8914c', paint: '#c79d55', engrave: '#8a6c3e', inlay: '#efe7d6',
 };
 const HALL_TINTS = [COL.hall, '#c9baa1', '#bba98f', '#c6b69c'];
@@ -52,8 +52,7 @@ export function glyphPts(glyph, a, s = 0.72) {
   const c = Math.cos(a + Math.PI / 2), n = Math.sin(a + Math.PI / 2);
   return GLYPHS[glyph].map(([x, y]) => [(x * c - y * n) * s, (x * n + y * c) * s]);
 }
-// 残破分区：0 = 完好，1 = 最破。低频噪声定出几片“破损区”；日晷内盘和回纹带基本完好，越往外越破，护栏边最破；元素徽周围不破
-const ELEM_AT = ELEMENTS.map((el) => [12.3 * Math.cos(el.a), 12.3 * Math.sin(el.a)]);
+const ELEM_AT = ELEMENTS.map(({ a: angle }) => [EMBLEM_RADIUS * Math.cos(angle), EMBLEM_RADIUS * Math.sin(angle)]);
 // 破损斑块：按三圈均匀排布（相邻圈错开半格、每块带一点随机抖动），各个方向都有破损，不会偏到一侧
 let RUIN_SPOTS = null;
 function ruinZone(x, z) {
@@ -78,10 +77,9 @@ function ruinZone(x, z) {
   return Math.max(best, 0.12); // 斑块之间也留一点零星小破损
 }
 function ruinAt(x, z) {
-  if (ELEM_AT.some(([ex, ez]) => Math.hypot(x - ex, z - ez) < 2.3)) return 0;
-  const ss = THREE.MathUtils.smoothstep, rr = Math.hypot(x, z), e = A_OUT - octagonExtent(x, z);
+  const ss = THREE.MathUtils.smoothstep, e = A_OUT - octagonExtent(x, z);
   const zone = ruinZone(x, z);
-  const ring = rr < R_KEY + 0.2 ? 0.15 : 0.5 + 0.5 * (1 - ss(e, 0.5, 7));
+  const ring = 0.5 + 0.5 * (1 - ss(e, 0.5, 7));
   return THREE.MathUtils.clamp(zone * ring + 0.15 * (1 - ss(e, 0, 2.2)), 0, 1);
 }
 // 点在多边形里（射线法）
@@ -100,7 +98,7 @@ const H = { base: 0.6, inlay: 0.5, engrave: 0.36, crack: 0.42 };
 // 石块参数：bevel 倒角，seg 倒角段数，depth 厚度，lift 抬高，jitter 顶面随机下沉，tilt 随机倾斜，shade 明暗随机
 const STONE = { bevel: 0.045, seg: 1, depth: 0.12, lift: 0, jitter: 0.01, tilt: 0.006, shade: 0.045, ruin: 1 }; // ruin：1 = 参与残破，2 = 只会整条缺掉（古铜条），0 = 不破
 // 外廊人字砖：boost 把破损度放大（原来缺砖 2.3%、崩角 12.9%，看着太新），loose = 没崩没缺的砖也有一部分松动下沉、歪斜、发暗（不加三角面）
-const BRICK = { bevel: 0.03, seg: 1, depth: 0.08, lift: 0, jitter: 0.012, tilt: 0.014, shade: 0.06, ruin: 1, boost: 1.8, loose: 0.45 };
+const BRICK = { bevel: 0.03, seg: 1, depth: 0.08, lift: 0, jitter: 0.012, tilt: 0.014, shade: 0.06, ruin: 1, boost: 1.1, loose: 0.3 };
 const STRIP = { bevel: 0.012, seg: 1, depth: 0.06, lift: -0.007, jitter: 0, tilt: 0, shade: 0.02, ruin: 2 };
 const FLAT = { jitter: 0, tilt: 0, ruin: 0 }; // 元素徽：平、不破
 
@@ -396,39 +394,122 @@ function circle(r, p = new Path2D()) {
   return p;
 }
 
+function lawnGeometry() {
+  const turf = new THREE.RingGeometry(LAWN_IN - 0.02, LAWN_EDGE, 128)
+    .rotateX(-Math.PI / 2).translate(0, LAWN_Y, 0).toNonIndexed();
+  const { position, uv } = turf.attributes;
+  for (let index = 0; index < position.count; index++) {
+    const worldX = position.getX(index), worldZ = position.getZ(index);
+    const scale = Math.hypot(worldX, worldZ) > LAWN_IN ? LAWN_EDGE / octagonExtent(worldX, worldZ) : 1;
+    const turfX = worldX * scale, turfZ = worldZ * scale;
+    position.setXYZ(index, turfX, LAWN_Y, turfZ);
+    uv.setXY(index, 0.5 + turfX / (2 * S), 0.5 - turfZ / (2 * S));
+  }
+  turf.setAttribute('color', new THREE.BufferAttribute(new Float32Array(position.count * 3).fill(1), 3));
+  return turf;
+}
+
+export function lawnSigil(angle) {
+  const shapes = [];
+  for (const radius of [8.75, 9.36]) {
+    const span = Math.PI / 4 - 0.055;
+    shapes.push(sectorPts(radius - 0.045, radius + 0.045, angle - span, angle + span, 0, 0, 0.48, 0));
+  }
+  for (const offset of [-WEDGE, 0, WEDGE]) {
+    const direction = angle + offset;
+    const size = offset === 0 ? 1 : 0.55;
+    const middle = 8.68 - 0.55 * size;
+    shapes.push([pol(8.68 - 1.1 * size, direction), pol(middle, direction + 0.037 * size),
+      pol(8.68, direction), pol(middle, direction - 0.037 * size)]);
+  }
+  shapes.push([pol(9.45, angle), pol(9.83, angle + 0.025), pol(10.45, angle), pol(9.83, angle - 0.025)]);
+  return shapes;
+}
+
+function paintLawn(context) {
+  const random = mulberry32(4517);
+  const boundary = path(octVerts(LAWN_EDGE), circle(LAWN_IN));
+  for (const [centerX, centerZ] of ELEM_AT) {
+    boundary.moveTo(centerX + BASE_RADIUS, centerZ);
+    boundary.arc(centerX, centerZ, BASE_RADIUS, 0, TAU);
+  }
+  context.save();
+  context.clip(boundary, 'evenodd');
+  const field = document.createElement('canvas');
+  field.width = field.height = 128;
+  const palette = field.getContext('2d');
+  const tint = new THREE.Color();
+  for (let row = 0; row < field.height; row++) {
+    for (let column = 0; column < field.width; column++) {
+      const worldX = ((column + 0.5) / field.width * 2 - 1) * LAWN_EDGE;
+      const worldZ = ((row + 0.5) / field.height * 2 - 1) * LAWN_EDGE;
+      const edge = Math.min(LAWN_EDGE - octagonExtent(worldX, worldZ), Math.hypot(worldX, worldZ) - LAWN_IN);
+      meadowColor(tint, worldX, worldZ).multiplyScalar(0.66 + 0.34 * sstep(edge, 0, 0.75));
+      palette.fillStyle = tint.getStyle();
+      palette.fillRect(column, row, 1, 1);
+    }
+  }
+  context.drawImage(field, -LAWN_EDGE, -LAWN_EDGE, 2 * LAWN_EDGE, 2 * LAWN_EDGE);
+  for (let index = 0; index < 360; index++) {
+    const centerX = (2 * random() - 1) * LAWN_EDGE, centerZ = (2 * random() - 1) * LAWN_EDGE;
+    const radius = 0.35 + random() * 1.5;
+    const patch = context.createRadialGradient(centerX, centerZ, 0, centerX, centerZ, radius);
+    const tint = index % 2 ? '55,118,63' : '222,235,128';
+    patch.addColorStop(0, `rgba(${tint},0.24)`);
+    patch.addColorStop(1, `rgba(${tint},0)`);
+    context.fillStyle = patch;
+    context.fillRect(centerX - radius, centerZ - radius, 2 * radius, 2 * radius);
+  }
+  for (const [centerX, centerZ] of ELEM_AT) {
+    const shade = context.createRadialGradient(centerX, centerZ, BASE_RADIUS, centerX, centerZ, BASE_RADIUS + 0.46);
+    shade.addColorStop(0, 'rgba(42,71,38,0.48)');
+    shade.addColorStop(1, 'rgba(42,71,38,0)');
+    context.fillStyle = shade;
+    context.fillRect(centerX - 2.2, centerZ - 2.2, 4.4, 4.4);
+  }
+  for (let index = 0; index < 2400; index++) {
+    const edge = index < 550;
+    const [unitX, unitZ] = pol(1, random() * TAU);
+    const extent = edge ? LAWN_EDGE - random() ** 2 * 0.85 : Math.sqrt(random()) * LAWN_EDGE;
+    const radius = extent / octagonExtent(unitX, unitZ);
+    const centerX = unitX * radius, centerZ = unitZ * radius;
+    const angle = random() * TAU;
+    const flower = index % 23 === 0;
+    const clover = index % 6 === 0;
+    context.fillStyle = flower ? (index % 2 ? '#fff5cc' : '#ffe299') : edge ? '#658d42a8' : clover ? '#4385487a' : '#ecf6a44d';
+    context.beginPath();
+    const petals = flower ? 5 : 3;
+    for (let petal = 0; petal < petals; petal++) {
+      const turn = angle + petal * TAU / petals;
+      const [offsetX, offsetZ] = pol(0.065, turn);
+      context.moveTo(centerX, centerZ);
+      context.ellipse(centerX + offsetX, centerZ + offsetZ, 0.065, flower || clover ? 0.046 : 0.018, turn, 0, TAU);
+    }
+    context.fill();
+    if (flower) {
+      context.fillStyle = '#d89c41';
+      context.beginPath();
+      context.arc(centerX, centerZ, 0.041, 0, TAU);
+      context.fill();
+    }
+  }
+  context.fillStyle = 'rgba(244,243,171,0.23)';
+  for (const element of ELEMENTS) {
+    for (const points of lawnSigil(element.a)) context.fill(path(points));
+  }
+  context.restore();
+}
+
 export function createSundialGround(scene) {
   const t0 = performance.now();
   const r = mulberry32(2026);
   const B = builder(r);
   const pick = (arr) => arr[Math.floor(r() * arr.length)];
 
-  // ① 12 宫日晷内盘：两圈象牙白弧形石，两圈都错开半块，辐条不会正好落在缝里
-  for (const [r0, r1, n] of [[R_IN, 5.65, 24], [5.65, R_DIAL, 36]]) {
-    for (let j = 0; j < n; j++) B.slab(sectorPts(r0, r1, ((j + 0.5) * TAU) / n, ((j + 1.5) * TAU) / n), COL.ivory, { ...STONE, shade: 0.04 });
-  }
-
-  // ② 回纹宽带：16 块条石，内外两道古铜条嵌在缝里
-  for (let j = 0; j < 16; j++) B.slab(sectorPts(R_DIAL, R_KEY, (j * TAU) / 16 + 0.07, ((j + 1) * TAU) / 16 + 0.07), COL.band, STONE);
-  for (const R of [R_DIAL, R_KEY]) {
-    for (let j = 0; j < 32; j++) B.slab(sectorPts(R - 0.045, R + 0.045, (j * TAU) / 32, ((j + 1) * TAU) / 32, 0, 0, 0.3, 0), COL.bronze, STRIP);
-  }
-
-  // ③ 12 瓣双色扇形石盘：每瓣按同心石带切块，奇数圈错半块，外缘切成八边形；瓣与瓣之间嵌古铜条
-  const fanClip = octVerts(A_FAN - 0.03);
-  const RMAX = A_FAN / Math.cos(Math.PI / 8) + 0.3, COURSES = 7;
-  for (let w = 0; w < 12; w++) {
-    const a0 = w * WEDGE, base = w % 2 ? COL.sand : COL.ivory;
-    for (let c = 0; c < COURSES; c++) {
-      const r0 = R_KEY + ((RMAX - R_KEY) * c) / COURSES, r1 = R_KEY + ((RMAX - R_KEY) * (c + 1)) / COURSES;
-      const n = Math.max(2, Math.round((((r0 + r1) / 2) * WEDGE) / 2.4));
-      const cuts = c % 2 ? [0, ...Array.from({ length: n }, (_, j) => (j + 0.5) / n), 1] : Array.from({ length: n + 1 }, (_, j) => j / n);
-      for (let j = 0; j + 1 < cuts.length; j++) {
-        B.slab(clipConvex(sectorPts(r0, r1, a0 + cuts[j] * WEDGE, a0 + cuts[j + 1] * WEDGE, 0, 0, 0.4), fanClip), base, STONE);
-      }
-    }
-    const d = [Math.cos(a0), Math.sin(a0)], hw = 0.045;
-    const p = (rr, s) => [d[0] * rr - d[1] * s, d[1] * rr + d[0] * s];
-    B.slab(clipConvex([p(R_KEY, -hw), p(RMAX, -hw), p(RMAX, hw), p(R_KEY, hw)], fanClip), COL.bronze, STRIP);
+  const lawn = lawnGeometry();
+  B.parts.push(lawn);
+  for (let index = 0; index < 24; index++) {
+    B.emit(sectorPts(R_IN, LAWN_IN, index * TAU / 24, (index + 1) * TAU / 24), COL.ivory, { ...STONE, ...FLAT });
   }
 
   // ④ 八边形一圈：古铜条 → 收边条石 → 人字拼外廊 → 路缘石
@@ -436,9 +517,9 @@ export function createSundialGround(scene) {
   const hall = (B.stat.hall = { n: 0, holes: 0, chips: 0, loose: 0 }); // 外廊人字砖的破损统计
   const c45 = Math.SQRT1_2;
   for (let k = 0; k < 8; k++) {
-    B.slab(edgeQuad(k, A_FAN - 0.045, A_FAN + 0.045), COL.bronze, STRIP);
+    B.emit(edgeQuad(k, LAWN_EDGE - 0.045, LAWN_EDGE + 0.045), COL.bronze, STRIP);
     const nt = Math.max(1, Math.round(edgeLen(k, A_TRIM) / 1.5));
-    for (let j = 0; j < nt; j++) B.slab(inset(edgeQuad(k, A_FAN + 0.03, A_TRIM, j / nt, (j + 1) / nt), hh), COL.trim, STONE);
+    for (let j = 0; j < nt; j++) B.emit(inset(edgeQuad(k, LAWN_EDGE + 0.03, A_TRIM, j / nt, (j + 1) / nt), hh), COL.trim, STONE);
     const nc = Math.max(1, Math.round(edgeLen(k, A_OUT) / 1.3));
     for (let j = 0; j < nc; j++) B.slab(inset(edgeQuad(k, A_HALL, A_OUT, j / nc, (j + 1) / nc), hh), COL.curb, { ...STONE, lift: 0.01, bevel: 0.05 });
 
@@ -465,56 +546,28 @@ export function createSundialGround(scene) {
     }
   }
 
-  // ⑤ 四元素彩石徽：一块圆石座（略高出扇形石盘，压住下面的石缝）+ 彩石心 + 象牙白符号，层层微凸
   for (const el of ELEMENTS) {
-    const [cx, cz] = pol(12.3, el.a);
-    B.slab(disc(cx, cz, 1.68, 44), COL.hall, { ...STONE, ...FLAT, lift: 0.02, bevel: 0.05 });
+    const [cx, cz] = pol(EMBLEM_RADIUS, el.a);
+    B.slab(disc(cx, cz, BASE_RADIUS, 44), COL.hall, { ...STONE, ...FLAT, lift: 0.02, bevel: 0.05 });
     B.slab(disc(cx, cz, 1.16, 36), el.color, { ...STONE, ...FLAT, lift: 0.032, bevel: 0.035, shade: 0.02 });
     B.slab(glyphPts(el.glyph, el.a).map(([x, z]) => [cx + x, cz + z]), COL.inlay, { ...STONE, ...FLAT, lift: 0.045, bevel: 0.025, shade: 0 });
   }
 
-  const stones = B.parts.length, tris = B.tris();
+  const stones = B.parts.length - 1, tris = B.tris() + lawn.attributes.position.count / 3;
   const geo = mergeGeometries(B.parts, false);
   for (const g of B.parts) g.dispose();
   if (!geo) throw new Error('sundial: mergeGeometries failed');
 
-  // ---------- 细节贴图：白底，只画刻在石面上的东西 ----------
   const P = painter(3072, 1536); // 原来 4096 / 2048：显存 64 MB + 生成 mipmap 很重，细节层用不着
   P.fill(path([[-S, -S], [S, -S], [S, S], [-S, S]]), '#ffffff', H.base);
-  // 日晷内盘：辐条、三道刻度环、48 道刻度、12 枚宫位菱标
-  const spokes = new Path2D();
-  for (let w = 0; w < 12; w++) { spokes.moveTo(...pol(R_IN + 0.3, w * WEDGE)); spokes.lineTo(...pol(R_DIAL - 0.55, w * WEDGE)); }
-  P.stroke(spokes, COL.paint, 0.06, H.inlay);
-  for (const rr of [R_IN + 0.25, R_DIAL - 0.55, R_DIAL - 0.28]) P.stroke(circle(rr), COL.paint, 0.05, H.inlay);
-  const ticks = new Path2D();
-  for (let j = 0; j < 48; j++) {
-    const a = (j * TAU) / 48;
-    ticks.moveTo(...pol(R_DIAL - 0.55, a));
-    ticks.lineTo(...pol(j % 4 ? R_DIAL - 0.42 : R_DIAL - 0.28, a));
+  for (const radius of [R_IN + 0.16, LAWN_IN - 0.16]) P.stroke(circle(radius), COL.paint, 0.075, H.inlay);
+  for (let index = 0; index < 24; index++) {
+    const angle = (index + 0.5) * TAU / 24;
+    P.fill(path([pol(4.25, angle), pol(4.43, angle + 0.05), pol(4.61, angle), pol(4.43, angle - 0.05)]), COL.paint, H.inlay);
   }
-  P.stroke(ticks, COL.paint, 0.04, H.inlay);
-  for (let w = 0; w < 12; w++) {
-    const a = (w + 0.5) * WEDGE;
-    P.fill(path([pol(6.0, a), pol(6.3, a + 0.045), pol(6.6, a), pol(6.3, a - 0.045)]), COL.paint, H.inlay);
-  }
-  // 回纹宽带：一圈钩形回纹刻槽
-  const NK = 44, v0 = R_DIAL + 0.3, v1 = R_KEY - 0.3, dA = TAU / NK;
-  const at = (u, v) => pol(v0 + (v1 - v0) * v, u * dA);
-  const key = new Path2D();
-  const HOOK = [[0.12, 0], [0.12, 0.85], [0.82, 0.85], [0.82, 0.22], [0.4, 0.22], [0.4, 0.58], [0.6, 0.58]];
-  for (let n = 0; n < NK; n++) {
-    const pts = HOOK.map(([u, v]) => [n + u, v]);
-    key.moveTo(...at(...pts[0]));
-    for (let j = 1; j < pts.length; j++) {
-      const [ua, va] = pts[j - 1], [ub, vb] = pts[j];
-      for (let q = 1; q <= 4; q++) key.lineTo(...at(ua + ((ub - ua) * q) / 4, va + ((vb - va) * q) / 4));
-    }
-  }
-  circle(v0, key);
-  P.stroke(key, COL.engrave, 0.09, H.engrave);
   // 元素徽石座上的两道古铜环和 10 道分格
   for (const el of ELEMENTS) {
-    const [cx, cz] = pol(12.3, el.a);
+    const [cx, cz] = pol(EMBLEM_RADIUS, el.a);
     P.frame(cx, cz);
     P.stroke(circle(1.52), COL.paint, 0.07, H.inlay);
     P.stroke(circle(1.26), COL.paint, 0.05, H.inlay);
@@ -545,7 +598,7 @@ export function createSundialGround(scene) {
   }
   const cracks = new Path2D();
   for (let j = 0; j < 70; j++) {
-    let [x, z] = pol(R_IN + 0.5 + r() * 15, r() * TAU), a = r() * TAU;
+    let [x, z] = pol(A_TRIM + r() * (A_OUT - A_TRIM), r() * TAU), a = r() * TAU;
     if (octagonExtent(x, z) > A_OUT - 0.3) continue;
     cracks.moveTo(x, z);
     for (let q = 0, n = 3 + Math.floor(r() * 5); q < n; q++) {
@@ -553,12 +606,14 @@ export function createSundialGround(scene) {
       const d = 0.1 + r() * 0.2;
       x += Math.cos(a) * d;
       z += Math.sin(a) * d;
+      if (octagonExtent(x, z) < A_TRIM) break;
       cracks.lineTo(x, z);
     }
   }
   c.globalAlpha = 0.5;
   P.stroke(cracks, '#8d7b65', 0.022, H.crack);
   c.globalAlpha = 1;
+  paintLawn(c);
   c.setTransform(1, 0, 0, 1, 0, 0);
   for (const [style, n] of [['rgba(70,55,40,0.10)', 60000], ['rgba(255,250,240,0.10)', 50000], ['rgba(90,75,55,0.06)', 40000]]) {
     c.fillStyle = style;
@@ -587,7 +642,15 @@ export function createSundialGround(scene) {
   // 和 island.js 里 onTile 同样的接口：点在石盘上就返回顶面高度
   // 缺块的坑里不算石盘：groundDetail.js 摆碎石 / 草丛时会落到坑底
   const HIT = { y: TOP_Y }, HP = B.holePolys;
+  const grass = { y: LAWN_Y }, base = { y: 0.02 };
   const inHole = (x, z) => HP.some((h) => x >= h.minx && x <= h.maxx && z >= h.minz && z <= h.maxz && inside(h.pts, x, z));
-  const covers = (x, z, m = 0) => (Math.hypot(x, z) >= R_IN - m && octagonExtent(x, z) <= A_OUT + m && !inHole(x, z) ? HIT : null);
+  function covers(worldX, worldZ, margin = 0) {
+    const radius = Math.hypot(worldX, worldZ);
+    if (radius < R_IN - margin || octagonExtent(worldX, worldZ) > A_OUT + margin) return null;
+    if (radius >= LAWN_IN && octagonExtent(worldX, worldZ) <= LAWN_EDGE) {
+      return ELEM_AT.some(([centerX, centerZ]) => Math.hypot(worldX - centerX, worldZ - centerZ) <= BASE_RADIUS) ? base : grass;
+    }
+    return inHole(worldX, worldZ) ? null : HIT;
+  }
   return { mesh, covers, holes: B.holes, seams: B.seams };
 }

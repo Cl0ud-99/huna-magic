@@ -136,5 +136,5 @@ export function createSky(scene) {
   }
   update(0, 0);
 
-  return { sun, hemi, rim, update };
+  return { sun, hemi, rim, update, dome, clouds: cloudMesh };
 }

@@ -18,9 +18,18 @@ async function campaignFactory() {
 }
 
 // 换血发生在 super 后、kind 被换成新敌种、未知 id 默默生成老院长均会破坏集成协议。
+test('秘法总监 20% 血量过载，加快施法但保留预警',async t=>{
+  const create=await campaignFactory(),h=campaignBossHarness(t);
+  const boss=h.track(create(h.env,3,-4,'archmage'));
+  boss.enrage();boss.hp=boss.maxHp/5+1;
+  assert.equal(boss.overloaded,false);assert.equal(boss.mul('cast'),1);
+  boss.hp=boss.maxHp/5;assert.equal(boss.overloaded,true);assert.equal(boss.mul('cast'),.85);
+  assert.equal(boss.telegraph,.85);
+});
+
 test('campaign factory 构造两个可识别 boss，未知 id 不生成实体', async (t) => {
   const create = await campaignFactory(), h = campaignBossHarness(t);
-  for (const [id, hp, castT, summonT] of [['alchemist', 96, 1.9, 5], ['archmage', 125, 1.75, 6]]) {
+  for (const [id, hp, castT, summonT] of [['alchemist', 84, 1.9, 7], ['archmage', 110, 1.75, 6]]) {
     const boss = h.track(create(h.env, 3, -4, id));
     assert.equal(boss.hp, hp);
     assert.equal(boss.maxHp, hp);
@@ -57,7 +66,7 @@ for (const [id, cap, normal, rage] of [
     assert.equal(boss.summonT, 9, '半血不绕过召唤冷却');
     boss.summon();
     assert.deepEqual(h.env.enemies.filter((e) => !e.guard && e.kind !== 'boss').map((e) => e.kind), rage);
-    assert.equal(boss.hp, id === 'alchemist' ? 47 : 61.5);
+    assert.equal(boss.hp, boss.maxHp / 2 - 1);
   });
 }
 
@@ -92,6 +101,15 @@ test('总监 .03 手滑阈值真正生效，而不是沿用院长 .05', async (t
   assert.equal(boss.wind, null);
 });
 
+test('炼金双剂第二圈重新瞄准，第一圈仍落在原处',async t=>{
+  const create=await campaignFactory(), h=campaignBossHarness(t), hero=h.hero(0,4);
+  const boss=h.track(create(h.env,0,-5,'alchemist'));
+  boss.enrage();boss.heroes=[hero];boss.aim([hero]);
+  const first=boss.chooseSpell();boss.startWind(first,.9);
+  hero.body.pos.set(5,0,2);boss.cast(first);
+  assert.equal(h.env.physics.zones[0].x,0);
+  assert.deepEqual([boss.wind.target.x,boss.wind.target.z],[5,2]);
+});
 // 若预警/实际落点仍追人，离圈移动便无法真正躲开。
 test('炼金锁点试剂预警 .9 秒，落点不追英雄且区域有限期', async (t) => {
   const create = await campaignFactory(), h = campaignBossHarness(t), hero = h.hero(0, 4);
@@ -123,10 +141,10 @@ test('炼金半血取消旧蓄力，水电/冰面交替且每轮最多双连', a
   const boss = h.track(create(h.env, 0, -5, 'alchemist'));
   boss.castT = 0;
   fixedRandom(.1, () => boss.control(.01, [hero]));
-  boss.hp = 48;
+  boss.hp = boss.maxHp / 2;
   boss.control(.01, [hero]);
   assert.equal(boss.wind, null, '阶段切换不能执行上一阶段蓄力');
-  assert.equal(boss.hp, 48);
+  assert.equal(boss.hp, 42);
   assert.ok(boss.castT >= .85);
   fixedRandom(.1, () => h.advance(boss, [hero], 9));
   const casts = h.events.filter((e) => e.type === 'bossCast');
@@ -139,7 +157,7 @@ test('炼金半血取消旧蓄力，水电/冰面交替且每轮最多双连', a
 test('战役双连之间留足 .9/.85 秒，第二招后不立刻开启第三招', async (t) => {
   const create = await campaignFactory(), h = campaignBossHarness(t), hero = h.hero();
   const boss = h.track(create(h.env, 0, -5, 'alchemist'));
-  boss.hp = 48;
+  boss.hp = boss.maxHp / 2;
   boss.control(.01, [hero]);
   boss.castT = 0;
   const times = [];
@@ -157,10 +175,10 @@ test('总监半血从铁砧/激光切到流星/水电，双连可读且不少于
   const boss = h.track(create(h.env, 0, -5, 'archmage'));
   assert.equal(fixedRandom(.01, () => boss.chooseSpell()).id, 'anvil');
   assert.equal(fixedRandom(.99, () => boss.chooseSpell()).id, 'laser');
-  boss.hp = 62;
+  boss.hp = boss.maxHp / 2;
   const before = boss.visual.m.mats.trim.color.getHexString();
   boss.enrage();
-  assert.equal(boss.hp, 62);
+  assert.equal(boss.hp, 55);
   assert.notEqual(boss.visual.m.mats.trim.color.getHexString(), before);
   assert.equal(fixedRandom(.01, () => boss.chooseSpell()).id, 'meteor');
   assert.equal(fixedRandom(.99, () => boss.chooseSpell()).id, 'shockPuddle');
@@ -236,7 +254,7 @@ for (const id of ['alchemist', 'archmage']) {
     boss.aim([hero]);
     boss.body.statuses.wet = 2;
     boss.cast(boss.rageSpells.find((s) => s.id === 'shockPuddle'));
-    assert.equal(boss.hp, id === 'alchemist' ? 95 : 124);
+    assert.equal(boss.hp, boss.maxHp - 1);
     assert.ok(boss.body.statuses.shock > 0);
     assert.equal(h.env.physics.zones.length, 0);
     assert.equal(boss.wind, null);
@@ -251,7 +269,7 @@ test('总监半血切阶段取消真实激光，不让旧激光与第二阶段�
   boss.aim([hero]);
   boss.cast(boss.spells.find((s) => s.id === 'laser'));
   assert.ok(boss.channelT > 0);
-  boss.hp = 62;
+  boss.hp = boss.maxHp / 2;
   boss.enrage();
   const hp = hero.hp;
   fixedRandom(.5, () => updateSpells(.1));
@@ -392,20 +410,20 @@ test('Headmaster 普通与狂怒连招均使用注入池，单招池仍可施放
 });
 
 // 缺失或带运行时依赖的 profile 会阻塞 content 在无 DOM 的 Node 中计算波次总血量。
-test('campaign profiles 在无 DOM 时提供可序列化的 96/125HP 与限制参数', async () => {
+test('campaign profiles 在无 DOM 时提供可序列化的首领血量与限制参数', async () => {
   const mod = await import('../src/campaign/bossProfiles.js').catch((error) => {
     if (error.code === 'ERR_MODULE_NOT_FOUND') return {};
     throw error;
   });
   assert.ok(mod.BOSS_PROFILES, '需要独立纯数据 BOSS_PROFILES');
   const profiles = JSON.parse(JSON.stringify(mod.BOSS_PROFILES));
-  assert.equal(profiles.alchemist.hp + profiles.archmage.hp, 221);
+  for(const profile of Object.values(profiles)) assert.equal(profile.hp,profile.cfg.hp);
   assert.deepEqual(
     ['alchemist', 'archmage'].map((id) => {
       const p = profiles[id];
       return [p.hp, p.cfg.speed, p.cfg.castEvery, p.cfg.telegraph, p.cfg.summonEvery, p.cfg.summonCap, p.cfg.summonCount];
     }),
-    [[96, 2.5, 2.8, .9, 12, 5, 2], [125, 2.7, 2.6, .85, 13, 6, 2]],
+    [[84, 2.5, 2.8, .9, 15, 5, 2], [110, 2.7, 2.6, .85, 13, 6, 2]],
   );
   assert.deepEqual(profiles.alchemist.summons, ['goblin', 'alchemist']);
   assert.deepEqual(profiles.archmage.rageSummons, ['hooker', 'warden']);

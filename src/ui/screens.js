@@ -66,10 +66,9 @@ export function createScreens(root, callbacks) {
           <i class="hm-dust" aria-hidden="true" style="--x:48%;--y:92%;--d:.6s;--s:11px">✦</i>
           <h1>胡闹魔法</h1>
         </div>
-        <p>一场注定误伤队友的炼金学院考核</p>
-        <div class="hm-menu-buttons"><button type="button" data-act="campaign" data-rune="✶">完整战役</button><button type="button" data-act="start" data-rune="✶">六波考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button><button type="button" data-act="trial" data-rune="⚑" title="三波短战斗：哥布林扑打、投掷手与战鼓祭司">敌人试玩</button></div>
-        <div class="hm-campaign-menu"><small>三层十八关 · 五次全队进修 · 清场补给</small><button type="button" data-floor="2">第二层演练</button><button type="button" data-floor="3">第三层演练</button><a href="./campaign.html" target="_blank" rel="noopener">战役手册</a></div>
-        <div class="hm-menu-island">✦　浮空炼金露台　✦</div>
+        <p>三层十八关　✦　每三关一张成长卡</p>
+        <div class="hm-menu-buttons"><button type="button" class="hm-resume" data-act="resume" hidden>继续战役</button><button type="button" data-act="campaign" data-rune="✶">完整战役</button><button type="button" data-act="start" data-rune="✶">六波考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button><button type="button" data-act="trial" data-rune="⚑" title="三波短战斗：哥布林扑打、投掷手与战鼓祭司">敌人试玩</button></div>
+        <div class="hm-campaign-menu"><button type="button" data-floor="2">第二层演练 · 双桥工坊</button><button type="button" data-floor="3">第三层演练 · 星轨观测台</button><a href="./campaign.html" target="_blank" rel="noopener">战役手册</a></div>
       </div>
       <div class="hm-menu-hint" role="note" aria-label="操作说明">
         <span><kbd class="w" data-bind="move">WASD</kbd>移动</span><span><kbd class="w" data-bind="dash">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
@@ -89,7 +88,21 @@ export function createScreens(root, callbacks) {
   const combat = createCombatHUD(hud, root);
   let currentState;
 
-  layer.querySelector('[data-act="campaign"]').addEventListener('click', () => callbacks.onCampaign?.({}));
+  const resume = layer.querySelector('[data-act="resume"]');
+  const campaign = layer.querySelector('[data-act="campaign"]');
+  function refreshResume() {
+    const point = callbacks.getCheckpoint?.();
+    resume.hidden = !point;
+    if (point) {
+      const { floor, stage } = point.run.current;
+      text(resume, `继续 ${floor}-${stage} · ${ROLES[point.playerRole].shortName}${point.localOnly ? '（仅本页）' : ''}`);
+    }
+    text(campaign, point ? '从头开始' : '完整战役');
+  }
+  resume.addEventListener('click', () => {
+    if (!resume.hidden && callbacks.onResume?.() === false) refreshResume();
+  });
+  campaign.addEventListener('click', () => callbacks.onCampaign?.({}));
   for (const button of layer.querySelectorAll('[data-floor]')) button.addEventListener('click',()=>callbacks.onCampaign?.({floor:Number(button.dataset.floor),practice:true}));
   layer.querySelector('[data-act="start"]').addEventListener('click', callbacks.onStart);
   layer.querySelector('[data-act="trial"]').addEventListener('click', () => callbacks.onTrial?.());
@@ -134,7 +147,7 @@ export function createScreens(root, callbacks) {
     if (layoutCache && now - layoutAt < 200) return layoutCache;
     layoutAt = now;
     const card = menu.querySelector('.hm-menu-card');
-    const shown = [...card.children].filter((e) => e.offsetHeight > 0); // 矮窗口会隐藏「浮空炼金露台」
+    const shown = [...card.children].filter((e) => e.offsetHeight > 0);
     const last = shown[shown.length - 1] ?? card;
     const hint = menu.querySelector('.hm-menu-hint').getBoundingClientRect();
     const plate = plateOf[role] ?? pickButtons[0];
@@ -187,6 +200,7 @@ export function createScreens(root, callbacks) {
   function state(s) {
     if (s === currentState) return;
     currentState = s;
+    if (s === 'MENU') refreshResume();
     roleCard(null);
     const playing = s === 'PLAYING' || s === 'WAVE_CLEAR';
     screenVisible(menu, s === 'MENU');
@@ -212,7 +226,7 @@ export function createScreens(root, callbacks) {
   }
 
   function showAwards(result, stats) {
-    renderAwards(awardsEl.querySelector('.hm-award-card'), result, stats, callbacks.onRestart);
+    renderAwards(awardsEl.querySelector('.hm-award-card'), result, stats, callbacks.onRestart, callbacks.onRetry);
     state(result);
   }
 

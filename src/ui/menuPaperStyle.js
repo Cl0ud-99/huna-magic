@@ -13,7 +13,24 @@ export const MENU_PAPER_CSS = `
 .hm-ui .hm-menu p::before, .hm-ui .hm-menu p::after { content: ''; position: absolute; top: 7px; bottom: -6px; width: 16px; background: var(--pp3); }
 .hm-ui .hm-menu p::before { left: -16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%); }
 .hm-ui .hm-menu p::after { right: -16px; clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
-.hm-ui .hm-menu-island { color: #fff3d6; }
+.hm-ui .hm-menu-card { width: min(890px,100%); }
+.hm-ui .hm-menu-card p { display: table; margin: 8px auto 21px; }
+.hm-ui .hm-menu-buttons .hm-resume[hidden] { display: none; }
+.hm-ui .hm-menu-buttons .hm-resume { padding-inline: 20px; }
+.hm-ui .hm-menu-buttons .hm-resume[hidden]+button { background: var(--p-warm); }
+.hm-ui .hm-campaign-menu :is(button,a) { background: #fff1ce; color: var(--pk); border: 2px solid var(--pk); box-shadow: 0 2px var(--pk); font-weight: 700; }
+.hm-ui .hm-campaign-menu :is(button,a):hover { background: #ffdf91; }
+.hm-ui .hm-award-card .hm-restart { margin: 6px 7px; }
+.hm-ui .hm-award-card .hm-restart+.hm-restart { background: var(--p-paper); }
+@media (max-width: 920px) { .hm-ui .hm-menu-buttons button { padding-inline: 14px; font-size: 15px; } .hm-ui .hm-menu-buttons button::before { display: none; } }
+@media (max-width: 570px) {
+  .hm-ui .hm-menu-card { padding: 8px 3px; }
+  .hm-ui .hm-menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .hm-ui .hm-menu-buttons button { padding: 7px; min-height: 36px; }
+  .hm-ui .hm-menu-buttons .hm-resume { grid-column: 1 / -1; }
+  .hm-ui .hm-campaign-menu :is(button,a) { padding: 5px 7px; font-size: 12px; }
+  .hm-ui .hm-menu-hint span:nth-child(n+4) { display: none; }
+}
 
 /* 「开始考核」暖色纸、「法术图鉴」白纸；「再来一局」同主按钮 */
 .hm-ui .hm-menu-buttons button, .hm-ui .hm-restart { color: var(--pk); text-shadow: none; border-radius: 12px 16px 13px 15px; background: var(--p-warm);

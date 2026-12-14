@@ -1,7 +1,8 @@
 // 后两层普通敌人：只用几何模型；沿用 Enemy 的死亡、燃烧、控制优先级。
 import * as THREE from 'three';
 import { TrialEnemy } from './trainingEnemies.js';
-import { throwerModel, priestModel, disposeModel } from './trainingModels.js';
+import { disposeModel } from './trainingModels.js';
+import { campaignModel, shakeFlask, windReel, raiseSeal } from './campaignModels.js';
 import { CAMPAIGN_ENEMIES } from '../campaign/enemyProfiles.js';
 import { addRuneProtection, removeRuneProtection } from './runeProtection.js';
 import { sweepProjectile } from '../physics/projectileSweep.js';
@@ -33,22 +34,6 @@ function hookWarning(scene) {
   const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI/2),material('#edbd68',.45)));
   g.visible=false; scene.add(g); return g;
 }
-function campaignModel(kind) {
-  const m = kind === 'warden' ? priestModel() : throwerModel();
-  if (kind === 'warden') {
-    m.drum.visible=false;
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(.38,.38,.06),m.mat('#84edc6'));
-    sign.position.set(0,.62,.36); m.yaw.add(sign);
-  } else if (kind === 'alchemist') {
-    const bottle = new THREE.Mesh(new THREE.OctahedronGeometry(.18),m.mat('#5ac6f4'));
-    bottle.position.set(-.25,.5,.25); m.yaw.add(bottle);
-  } else {
-    m.pot.visible=false;
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(.18,.04,5,12,Math.PI*1.5),m.mat('#cdd9e2'));
-    hook.position.set(0,.32,.12); m.arm.add(hook);
-  }
-  return m;
-}
 function blocked(physics, from, to, radius = .03, caster = null) {
   return sweepProjectile(physics,from,to,radius,{hitIds:emptyIds,caster,casterStartsAt:Infinity}).some(c=>c.wall);
 }
@@ -58,13 +43,15 @@ export class Alchemist extends TrialEnemy {
   constructor(env,x,z) {
     super('alchemist',env,x,z,campaignModel('alchemist'),CAMPAIGN_ENEMIES.alchemist);
     this.warning=ring(env.scene,1.9,'#68c9ff'); this.aimPoint=new THREE.Vector3();
+    env.physics.clipGround?.(this.warning.children[0].material);
     this.skillReadyAt=0; this.fields=[];
     this.stopPhysicsStep=env.physics.on('beforeContacts',()=>this.syncFields());
   }
   aim(target) {
     this.aimPoint.copy(target.body.pos);
     const ext=octagonExtent(this.aimPoint.x,this.aimPoint.z);
-    if(ext>APOTHEM-2){this.aimPoint.x*=(APOTHEM-2)/ext;this.aimPoint.z*=(APOTHEM-2)/ext;}
+    if(!this.env.physics.landing && ext>APOTHEM-2){this.aimPoint.x*=(APOTHEM-2)/ext;this.aimPoint.z*=(APOTHEM-2)/ext;}
+    if(this.env.physics.landing)Object.assign(this.aimPoint,this.env.physics.landing(this.aimPoint,.35));
     const ground=this.env.physics.groundAt(this.aimPoint.x,this.aimPoint.z);
     this.aimPoint.y=Number.isFinite(ground)?ground:0;
   }
@@ -83,12 +70,13 @@ export class Alchemist extends TrialEnemy {
   get pendingDanger() { this.syncFields();return this.fields.length>0; }
   control(dt,heroes) {this.syncFields();super.control(dt,heroes);this.syncFields();}
   onHit(h) {super.onHit(h);cancelOnHit(this);if(!living(this))this.clearFields();}
-  remove() {this.clearFields();this.stopPhysicsStep?.();super.remove();}
+  remove() {this.clearFields();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
   landWater() {
     const p=this.aimPoint.clone();
     for(const body of [...this.env.physics.bodies]) {
       const actor=body.userData.actor;
       if(!validHero(actor)||distance(body.pos,p)>1.9+body.radius||Math.abs(body.pos.y-p.y)>1.2)continue;
+      if(!Number.isFinite(this.env.physics.groundAt(body.pos.x,body.pos.z)))continue;
       if(blocked(this.env.physics,p.clone().add(new THREE.Vector3(0,.5,0)),body.pos.clone().add(new THREE.Vector3(0,.5,0))))continue;
       const impulse=body.pos.clone().sub(p).setY(0);if(impulse.lengthSq()>0)impulse.normalize().multiplyScalar(.6);
       hit(body,{by:this.body,dmg:1,water:true,impulse,stun:.08,spell:'alchemist-water'});
@@ -97,6 +85,7 @@ export class Alchemist extends TrialEnemy {
     while(this.fields.length>=2)this.dropField(this.fields[0]);
     const zone=this.env.physics.addZone({type:'ice',x:p.x,z:p.z,radius:1.9,life:3.5,by:this.body});
     const mark=ring(this.env.scene,1.9,'#a6e8ff');mark.visible=true;mark.position.copy(p).y+=.035;
+    this.env.physics.clipGround?.(mark.children[0].material);
     this.fields.push({zone,mark,until:this.now()+3.5});
     ctx.sfx('splash',p);this.recover(.6);
   }
@@ -119,7 +108,7 @@ export class Alchemist extends TrialEnemy {
       this.skillReadyAt=this.now()+6;this.aim(target);this.warning.visible=true;this.warning.position.copy(this.aimPoint).y+=.05;
     }
   }
-  animate(dt,sp) {this.m.arm.rotation.x=this.mode==='waterWind'?-2.4:this.windT>0?-2:Math.sin(this.t*10)*.3*Math.min(1,sp/2);}
+  animate(dt,sp) { shakeFlask(this, sp); }
 }
 
 export class Hooker extends TrialEnemy {
@@ -146,7 +135,7 @@ export class Hooker extends TrialEnemy {
     if(along>maxSpeed){body.vel.x-=dir.x*(along-maxSpeed);body.vel.z-=dir.z*(along-maxSpeed);}
   }
   interrupt() {this.stopPull();super.interrupt();}
-  remove() {this.stopPull();this.stopPhysicsStep?.();super.remove();}
+  remove() {this.stopPull();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
   showHook() {
     this.attackFacing=Math.atan2(this.attackDir.x,this.attackDir.z);
     this.warning.position.copy(this.body.pos).y+=.06;this.warning.rotation.y=this.attackFacing;
@@ -187,10 +176,10 @@ export class Hooker extends TrialEnemy {
     if(d>8){this.move(this.dir,this.cfg.speed);return;}
     this.body.drive.set(0,0,0);
     if(this.body.grounded&&this.now()>=this.skillReadyAt&&this.begin(target,'ranged','hookWind',.8)) {
-      this.skillReadyAt=this.now()+5.5;this.attackDir.copy(this.dir);this.warning.visible=true;this.showHook();
+      this.skillReadyAt=this.now()+6.5;this.attackDir.copy(this.dir);this.warning.visible=true;this.showHook();
     }
   }
-  animate(dt,sp) {this.m.arm.rotation.x=this.mode==='hookWind'?-2.2:this.windT>0?-2:Math.sin(this.t*10)*.3*Math.min(1,sp/2);}
+  animate(dt,sp) { windReel(this, sp); }
 }
 
 export class RuneWarden extends TrialEnemy {
@@ -223,7 +212,7 @@ export class RuneWarden extends TrialEnemy {
   control(dt,heroes) {this.syncProtections();super.control(dt,heroes);this.syncProtections();}
   onHit(h) {super.onHit(h);cancelOnHit(this);}
   interrupt() {this.clearProtections();super.interrupt();}
-  remove() {this.clearProtections();this.stopPhysicsStep?.();super.remove();}
+  remove() {this.clearProtections();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
   giveProtection(e) {
     const mark=square(this.env.scene);mark.position.copy(e.body.pos).y+=.06;
     mark.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:'#84edc6',transparent:true,opacity:.45,depthWrite:false})));
@@ -256,7 +245,7 @@ export class RuneWarden extends TrialEnemy {
     const aim=front.body.pos.clone().addScaledVector(away,2.5).sub(this.body.pos).setY(0);
     if(aim.length()>.7)this.move(aim.normalize(),this.cfg.speed);else this.body.drive.set(0,0,0);
   }
-  animate(dt,sp) {this.m.arm.rotation.x=this.mode==='runeWind'?-2:this.windT>0?-2:Math.sin(this.t*10)*.2*Math.min(1,sp/2);this.syncProtections();}
+  animate(dt,sp) { raiseSeal(this, sp); this.syncProtections(); }
 }
 
 export function createCampaignEnemy(kind,env,x,z) {

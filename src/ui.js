@@ -41,7 +41,7 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-export function createUI({ onReset, onSquash, onStart, onTrial, onCampaign, onRestart, onMute, onModalChange, onExit }) {
+export function createUI({ onReset, onSquash, onStart, onTrial, onCampaign, getCheckpoint, onResume, onRetry, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
   style.textContent = CSS + ULT_CSS + KEYBIND_CSS + CAMPAIGN_CSS;
   document.head.appendChild(style);
@@ -88,6 +88,9 @@ export function createUI({ onReset, onSquash, onStart, onTrial, onCampaign, onRe
     onStart: () => { warp(); onStart?.(); },
     onTrial: () => { warp(); onTrial?.(); },
     onCampaign: (options) => { warp(); onCampaign?.(options); },
+    getCheckpoint,
+    onResume: () => { if (!onResume?.()) return false; warp(); return true; },
+    onRetry: () => { if (onRetry?.()) warp(); },
     onRestart: (options) => { warp(); onRestart?.(options); },
     onBook: () => book.set(true),
     onMute: () => onMute?.(),

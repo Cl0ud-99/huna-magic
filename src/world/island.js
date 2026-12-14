@@ -6,15 +6,14 @@ import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32, range, clay, pick, bakeAO } from '../util.js';
 import { surface, jitterInstanceUV } from './textures.js';
-import { grassClump, windy } from './foliage.js';
-import { createSundialGround } from './sundial.js';
+import { meadowColor } from './foliage.js';
+import { createSundialGround, LAWN_Y } from './sundial.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
 // 岛边草皮顶面比砖面低一点，砖块像是压在草上；SLAB_Y 是砖缝里露出的石台顶面
 // 草皮要比过渡带里歪得最厉害的砖角（约 -0.045）还低，否则会从砖面里穿出来，砖看着缺了一角
 const TURF_Y = -0.055, SLAB_Y = -0.08;
-const patch = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.9 + 0.3) * Math.sin(z * 1.1 + 1.7) + 0.25 * Math.sin(x * 0.37 - z * 0.53 + 0.9);
 
 export function createIslandTop(scene) {
   const r = mulberry32(1337);
@@ -58,7 +57,6 @@ export function createIslandTop(scene) {
   border.receiveShadow = true;
   scene.add(border);
 
-  // 地面：日晷石盘（sundial.js）铺满喷泉广场环到岛边草皮之间。原来的 1×1 方砖、路面卵石和路基已删除
   const edgeIn = (x, z) => APOTHEM - octagonExtent(x, z);
   const sundial = createSundialGround(scene);
   const onTile = sundial.covers;
@@ -66,19 +64,15 @@ export function createIslandTop(scene) {
   // 岛边草皮：护栏内侧一圈，压在方砖下面；往里渐渐压低、压暗成石台色，和砖缝里看到的石台接上
   {
     const RINGS = [0.4, 0.9, 1.5, 2.2, 2.9, 3.6, 4.3], NT = 384, pos = [], cols = [], idx = [];
-    const cA = new THREE.Color('#86b35a'), cB = new THREE.Color('#a0c266'), cC = new THREE.Color('#6d9947');
-    const cDirt = new THREE.Color('#9a8660'), cSlab = new THREE.Color(PALETTE.slab).multiplyScalar(0.62), c = new THREE.Color();
+    const cSlab = new THREE.Color(PALETTE.slab).multiplyScalar(0.62), c = new THREE.Color();
     for (const e of RINGS) {
-      const k = THREE.MathUtils.smoothstep(e, 2.6, 4.3);
+      const k = THREE.MathUtils.smoothstep(e, 1.35, 2.25);
       for (let i = 0; i <= NT; i++) {
         const th = (i / NT) * Math.PI * 2;
         const d = ((((th + Math.PI / 8) % (Math.PI / 4)) + Math.PI / 4) % (Math.PI / 4)) - Math.PI / 8;
         const rad = (APOTHEM - e) / Math.cos(d), x = Math.sin(th) * rad, z = Math.cos(th) * rad;
-        const n = patch(x * 0.6, z * 0.6), n2 = patch(x * 1.9 + 5, z * 1.9 - 3);
-        pos.push(x, THREE.MathUtils.lerp(TURF_Y + 0.012 * (n2 - 0.5), SLAB_Y + 0.01, k), z);
-        c.copy(cA).lerp(cB, n).lerp(cC, 0.5 * n2);
-        if (e < 1.2) c.lerp(cDirt, 0.35 * (1 - n));
-        c.lerp(cSlab, k);
+        pos.push(x, THREE.MathUtils.lerp(TURF_Y, SLAB_Y + 0.01, k), z);
+        meadowColor(c, x, z).lerp(cSlab, k);
         cols.push(c.r, c.g, c.b);
       }
     }
@@ -123,39 +117,6 @@ export function createIslandTop(scene) {
   plaza.receiveShadow = true;
   scene.add(plaza);
 
-  // 苔藓片 + 草簇（沿边缘与护栏脚下）
-  const mossGeo = new THREE.IcosahedronGeometry(1, 1);
-  const MOSS = Math.round(22 * ISLAND.scale), GRASS = MOSS * 6;
-  const moss = new THREE.InstancedMesh(mossGeo, clay(PALETTE.moss, { roughness: 0.95, flatShading: true }), MOSS);
-  // 草簇：6 片弯曲草叶，根暗梢亮，随风轻摆（foliage.js）
-  const grass = new THREE.InstancedMesh(grassClump(), windy(clay(PALETTE.leaf, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), GRASS);
-  let gi = 0;
-  for (let i = 0; i < MOSS; i++) {
-    const k = Math.floor(r() * 8);
-    const e = octagonEdge(k, range(0.9, 1.6, r));
-    const t = range(0.1, 0.9, r);
-    const x = e.ax + (e.bx - e.ax) * t;
-    const z = e.az + (e.bz - e.az) * t;
-    dummy.position.set(x, TURF_Y, z);
-    dummy.rotation.set(0, r() * 6.28, 0);
-    dummy.scale.set(range(0.35, 0.8, r), 0.06, range(0.3, 0.6, r));
-    dummy.updateMatrix();
-    moss.setMatrixAt(i, dummy.matrix);
-    moss.setColorAt(i, col.set(PALETTE.moss).offsetHSL(range(-0.02, 0.02, r), 0, range(-0.05, 0.04, r)));
-    for (let j = 0; j < 6 && gi < GRASS; j++, gi++) {
-      dummy.position.set(x + range(-0.5, 0.5, r), TURF_Y, z + range(-0.4, 0.4, r));
-      dummy.rotation.set(range(-0.35, 0.35, r), r() * 6.28, range(-0.35, 0.35, r));
-      dummy.scale.setScalar(range(0.6, 1.3, r));
-      dummy.updateMatrix();
-      grass.setMatrixAt(gi, dummy.matrix);
-      grass.setColorAt(gi, col.set(PALETTE.leaf).offsetHSL(0, 0, range(-0.08, 0.06, r)));
-    }
-  }
-  grass.count = gi;
-  moss.receiveShadow = true;
-  grass.castShadow = true;
-  scene.add(moss, grass);
-
   // groundDetail.js 原来按方砖网格摆裂纹砖、缺砖坑；方砖删掉后这些都是空的，接口保留
   const tileAt = () => null;
   const tileTop = () => null;
@@ -164,10 +125,12 @@ export function createIslandTop(scene) {
     const t = onTile(x, z, -0.04);
     if (t) return t.y;
     const e = edgeIn(x, z);
-    if (e > 0 && e < 4.3) return THREE.MathUtils.lerp(TURF_Y, SLAB_Y + 0.01, THREE.MathUtils.smoothstep(e, 2.6, 4.3));
+    if (e > 0 && e < 4.3) return THREE.MathUtils.lerp(TURF_Y, SLAB_Y + 0.01, THREE.MathUtils.smoothstep(e, 1.35, 2.25));
     return SLAB_Y;
   };
-  // 露在外面的草皮（岛边一圈、没被石盘压住的地方）
-  const onTurf = (x, z) => edgeIn(x, z) < 3.4 && !onTile(x, z, 0.04);
+  const onTurf = (worldX, worldZ) => {
+    const surface = onTile(worldX, worldZ, 0.04);
+    return surface ? surface.y === LAWN_Y : edgeIn(worldX, worldZ) < 1.35;
+  };
   return { tileAt, tileTop, holes: sundial.holes, seams: sundial.seams, tiles: [], surfaceY, onTurf, counts: { tilesPlaced: 0, cutTiles: 0, cobbles: 0, ...sundial.mesh.userData.stats } };
 }

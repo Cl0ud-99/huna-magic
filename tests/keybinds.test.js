@@ -8,6 +8,14 @@ const kb = await import('../src/keybinds.js');
 const { ELEMENTS } = await import('../src/config.js');
 const STORE = 'huna-magic.keys';
 
+test('旧按键配置中空格已用于冲刺时，保留冲刺并分配空闲跳跃键',()=>{
+  const previous={...kb.DEFAULT_BINDS,dash:'Space'};
+  delete previous.jump;
+  mem.set(STORE,JSON.stringify(previous));kb.loadBinds();
+  assert.equal(kb.codeOf('dash'),'Space');assert.equal(kb.codeOf('jump'),'ShiftLeft');
+  kb.resetBinds();
+});
+
 test('defaults: WASD, Shift dash, Q/F/E/R elements, G ultimate', () => {
   kb.resetBinds();
   assert.equal(kb.label('move'), 'WASD');

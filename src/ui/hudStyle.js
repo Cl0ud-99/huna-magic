@@ -145,5 +145,27 @@ export const HUD_CSS = `
   .hm-ui .hm-wave b { font-size: 21px; letter-spacing: 1px; }
   .hm-ui .hm-wave::before, .hm-ui .hm-wave::after { display: none; }
 }
+.hm-ui .hm-campaign-status { color: #155f63; margin: 0; font: 700 13px/1.3 var(--hm-body); text-align: center; font-variant-numeric: tabular-nums; }
+.hm-ui .hm-campaign-status.warning { color: #ad261b; }
+.hm-ui .hm-hero-tag { flex: 1; grid-template-columns: minmax(0,1fr); }
+.hm-ui .hm-pips { gap: 1px; }
+.hm-ui .hm-pips i { flex-shrink: 1; }
+.hm-ui .hm-pips i.shield { margin-left: 1px; }
+@media (min-width: 821px) and (min-height: 461px) {
+  .hm-ui .hm-vitals { width: 185px; }
+  .hm-ui .hm-bossbar { top: 92px; }
+  .hm-ui.hm-has-boss .hm-wave { top: 168px; }
+}
+@media (min-width: 630px) and (max-width: 820px) and (min-height: 461px) {
+  .hm-ui .hm-wave-status { position: absolute; top: -4px; left: calc(50vw - 14px); transform: translateX(-50%); width: max-content; margin: 0; padding-inline: 18px; }
+  .hm-ui .hm-bossbar { top: 84px; left: 50%; width: min(300px, calc(100% - 340px)); }
+  .hm-ui .hm-wave { top: 94px; max-width: calc(100% - 340px); }
+  .hm-ui.hm-has-boss .hm-wave { top: 162px; }
+}
+@media (max-width: 629px), (max-height: 460px) {
+  .hm-ui .hm-wave-status { margin-inline: 5px; padding-inline: 4px; }
+  .hm-ui .hm-wave-status b { font-size: 14px; letter-spacing: 0; text-align: center; }
+  .hm-ui .hm-campaign-status { font-size: 11px; }
+}
 @media (prefers-reduced-motion: reduce) { .hm-ui .hm-hearts [data-hero] { transform: none; } }
 `;

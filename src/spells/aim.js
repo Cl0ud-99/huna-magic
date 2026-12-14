@@ -18,6 +18,7 @@ export function groundTarget(caster, maxRange, out = new THREE.Vector3()) {
   const d = Math.hypot(dx, dz);
   if (d > maxRange) { dx *= maxRange / d; dz *= maxRange / d; }
   out.set(b.pos.x + dx, 0, b.pos.z + dz);
+  if (ctx.physics.landing) return Object.assign(out, ctx.physics.landing(out, .3, b.pos, maxRange));
   const ext = octagonExtent(out.x, out.z);
   const lim = APOTHEM - 1.2;
   if (ext > lim) out.multiplyScalar(lim / ext);

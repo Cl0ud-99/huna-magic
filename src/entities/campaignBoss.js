@@ -7,7 +7,8 @@ export { BOSS_PROFILES };
 
 function runtimeProfile(profile) {
   const resolve = (spells) => spells.map((spell) => ({...spell, el: spell.el.map((id) => ELEMENTS[id])}));
-  return {...profile, spells: resolve(profile.spells), rageSpells: resolve(profile.rageSpells)};
+  const appearance = { ...profile.appearance, regalia: profile.id, beard: false, stars: false, hatScale: 1, hatTilt: 0 };
+  return {...profile, appearance, spells: resolve(profile.spells), rageSpells: resolve(profile.rageSpells)};
 }
 
 class CampaignBoss extends Headmaster {
@@ -45,6 +46,14 @@ class CampaignBoss extends Headmaster {
     super.summon();
   }
 
+  get overloaded() {
+    return this.profileId==='archmage' && this.enraged && this.hp>0 && this.hp<=this.maxHp*.2;
+  }
+
+  mul(key) {
+    return super.mul(key)*(key==='cast' && this.overloaded ? .85 : 1);
+  }
+
   chooseSpell(previous = null) {
     if (this.profileId !== 'alchemist' || !this.enraged) return super.chooseSpell(previous);
     // 第二阶段始终水电、冰面轮换，双连结束后的下一轮也不能重抽同剂。
@@ -53,6 +62,7 @@ class CampaignBoss extends Headmaster {
   }
 
   startWind(spell, delay, chain = false) {
+    if (chain && spell.lockTarget) this.aim(this.heroes ?? []);
     super.startWind(spell, delay, chain);
     if (!spell.lockTarget) return;
     // 预警一出现即固定落点：英雄有完整 .9 秒离圈，而不是被追踪圈逼中。
@@ -91,7 +101,7 @@ class CampaignBoss extends Headmaster {
       this.channelT = 0;
     }
     // 双连算完留出完整恢复窗，不能让耗尽的 castT 立刻接第三招。
-    if (this.enraged && !this.wind) this.castT = Math.max(this.castT, this.cfg.castEvery - this.telegraph);
+    if (this.enraged && !this.wind) this.castT = Math.max(this.castT, this.cfg.castEvery * this.mul('cast') - this.telegraph);
     return result;
   }
 
@@ -101,12 +111,25 @@ class CampaignBoss extends Headmaster {
     if (target) this.aimPoint.copy(target);
     try {
       super.update(dt, time);
+      if (!this.dead) {
+        const speed = this.wind || this.channelT > 0 ? 3.6 : this.enraged ? 1.1 : .4;
+        this.visual.m.regalia.rotation.z += dt * speed * (this.profileId === 'alchemist' ? -1 : 1);
+      }
       if (target && !this.dead) this.warning.position.copy(target).setY(target.y + .06);
     } finally { this.aimPoint.copy(aim); }
   }
 
   remove() {
     if (this.channelCast) { this.channelCast.dead = true; this.channelCast = null; }
+    // Headmaster 只摘下法师和瞄准圈。战役模型独占网格与材质，Sprite 四边形和光晕贴图共享。
+    if (!this.disposed) {
+      const resources = new Set();
+      for (const root of [this.visualRoot, this.visual.aim.group]) root.traverse(o => {
+        if (o.geometry && !o.isSprite) resources.add(o.geometry);
+        if (o.material) resources.add(o.material);
+      });
+      for (const resource of resources) resource.dispose();
+    }
     super.remove();
     // 场景清理仍交给现有 zoneFx；只标记本首领区域，不碰玩家/其他首领的场。
     for (const zone of this.env.physics.zones) if (zone.by === this.body) zone.dead = true;

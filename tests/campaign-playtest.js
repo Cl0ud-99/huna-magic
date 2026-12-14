@@ -5,7 +5,9 @@ import { codeOf } from '../src/keybinds.js';
 import { ELEMENTS } from '../src/config.js';
 import { spellReady } from '../src/spells.js';
 
-export async function runCampaignPlaytest({floor=2,seed=20261212,limit=180}={}){
+export async function runCampaignPlaytest({floor=2,seed=20261212,limit=180,maxRetries=0}={}){
+  const keyName='huna-magic.campaign',retries=[];
+  if(floor===1&&localStorage.getItem(keyName)!==null)throw new Error('请在无战役存档的独立预览中运行');
   const g=window.__huna,canvas=g.renderer.domElement;
   const oldRandom=Math.random,oldRAF=window.requestAnimationFrame;
   let rng=seed>>>0,held=new Set();
@@ -22,6 +24,9 @@ export async function runCampaignPlaytest({floor=2,seed=20261212,limit=180}={}){
     document.querySelector(floor===1?'[data-act="campaign"]':`[data-floor="${floor}"]`).click();
     canvas.focus();
     for(let t=0;t<limit;t+=.25){
+      if(g.state==='DEFEAT'&&floor===1&&retries.length<maxRetries){
+        retries.push(g.battle.wave);move([]);document.querySelector('[data-act="retry"]').click();canvas.focus();continue;
+      }
       if(g.state==='VICTORY'||g.state==='DEFEAT')break;
       if(g.state==='CAMP_REWARD'){
         const buttons=[...document.querySelectorAll('[data-reward]')];
@@ -45,7 +50,10 @@ export async function runCampaignPlaytest({floor=2,seed=20261212,limit=180}={}){
         if(!rescue&&d<5)desired.multiplyScalar(-.5);
         if(!rescue&&d<9){const tangent=new THREE.Vector3(-desired.z,0,desired.x);desired.addScaledVector(tangent,.7);}
         if(rescue&&d<2)desired.set(0,0,0);
-        if(Math.hypot(b.pos.x,b.pos.z)>18)desired.set(-b.pos.x,0,-b.pos.z).normalize();
+        if(g.world.arena.floor===2){
+          const v=desired.clone();g.world.arena.walk(b,v,goal.body.pos);desired.copy(v);
+          if(!Number.isFinite(g.world.groundAt(b.pos.x+2*desired.x,b.pos.z+2*desired.z)))desired.set(0,0,0);
+        }else if(Math.hypot(b.pos.x,b.pos.z)>18)desired.set(-b.pos.x,0,-b.pos.z).normalize();
         const forward=new THREE.Vector3();g.camera.getWorldDirection(forward).setY(0).normalize();
         const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));
         const f=desired.dot(forward),r=desired.dot(right),actions=[];
@@ -60,14 +68,20 @@ export async function runCampaignPlaytest({floor=2,seed=20261212,limit=180}={}){
             if(combo){for(const id of combo)tap(id);canvas.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,clientX:canvas.getBoundingClientRect().x+(g.input.ndc.x+1)*canvas.clientWidth/2,clientY:canvas.getBoundingClientRect().y+(1-g.input.ndc.y)*canvas.clientHeight/2}));canvas.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true}));}
           }
           tap('ult');
-          if(d<2.8&&Math.hypot(b.pos.x,b.pos.z)<17)tap('dash');
+          if(d<2.8&&Math.hypot(b.pos.x,b.pos.z)<17){
+            const dash=forward.multiplyScalar(Math.abs(f)>.3?Math.sign(f):0).addScaledVector(right,Math.abs(r)>.3?Math.sign(r):0).normalize();
+            const clear=dash.lengthSq()>0 && [1,2,3,4,5].every(s=>Number.isFinite(g.world.groundAt(b.pos.x+dash.x*s,b.pos.z+dash.z*s)));
+            if(g.world.arena.floor!==2||clear)tap('dash');
+          }
         }
       }else move([]);
       g.tick(.25);steps++;
     }
-    return {seed,floor,limit,steps,state:g.state,progress:g.campaign,waves,rewards,endings,elapsed:+g.stats.elapsed.toFixed(2),heroes:[g.player,...g.teammates].map(h=>({role:h.role.id,hp:h.hp,maxHp:h.maxHp,state:h.state})),enemies:g.battle.enemies.map(e=>({kind:e.kind,profile:e.profileId,hp:e.hp})),wallSeconds:+((performance.now()-wallStart)/1000).toFixed(2)};
+    return {seed,floor,limit,steps,retries,state:g.state,progress:g.campaign,waves,rewards,endings,elapsed:+g.stats.elapsed.toFixed(2),heroes:[g.player,...g.teammates].map(h=>({role:h.role.id,hp:h.hp,maxHp:h.maxHp,state:h.state})),enemies:g.battle.enemies.map(e=>({kind:e.kind,profile:e.profileId,hp:e.hp})),wallSeconds:+((performance.now()-wallStart)/1000).toFixed(2)};
   }finally{
     for(const c of held)key(c,false);
-    Math.random=oldRandom;window.requestAnimationFrame=oldRAF;g.resetSandbox();
+    Math.random=oldRandom;window.requestAnimationFrame=oldRAF;
+    if(floor===1)localStorage.removeItem(keyName);
+    g.resetSandbox();
   }
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
+import { enemyStarts } from './world/floor2/spawns.js';
 import { ENEMY_CLASSES } from './entities/enemies.js';
 import { TrainingGoblin, GoblinThrower, WarDrumPriest } from './entities/trainingEnemies.js';
 import { AttackDirector } from './entities/enemyTactics.js';
@@ -14,6 +15,11 @@ import { glowMaterial, haloSprite } from './util.js';
 import { spellCtx as ctx } from './spells.js';
 
 const portals = [];
+const previewRing = new THREE.RingGeometry(.79, .96, 32);
+const previewColor = glowMaterial('#dc82ff', { side: THREE.DoubleSide });
+function clearPreview(group) {
+  for (const mark of group.markers ?? []) mark.removeFromParent();
+}
 const tmp = new THREE.Vector3();
 
 function makePortal(scene, x, z) {
@@ -50,10 +56,13 @@ export class Battle {
   // 顶部大血条显示谁：老院长优先，其次活着的精英怪
   get champion() { return this.boss ?? this.enemies.find((e) => e.elite && !e.dead && e.hp > 0) ?? null; }
 
-  position(i, n) {
-    const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random() * 0.35;
-    const r = APOTHEM - 2.6 * ISLAND.scale; // 与岛同比例：刷新点离边缘的距离也放大
-    return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+  positions(count,reinforcing=false) {
+    if (this.world.arena?.floor === 2) return enemyStarts(count,this.physics,reinforcing);
+    const radius = APOTHEM - 2.6 * ISLAND.scale;
+    return Array.from({length:count},(_,index)=>{
+      const angle = index/count * Math.PI * 2 + Math.random() * .35;
+      return { x: Math.sin(angle) * radius, z: Math.cos(angle) * radius };
+    });
   }
 
   // 精英 / 老院长的出生点：喷泉池边（岛中央，离岛边最远），在玩家所在的那一侧
@@ -63,9 +72,10 @@ export class Battle {
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
   }
 
-  spawnEnemy(kind, x, z, bossId) {
+  spawnEnemy(kind, x, z, bossId, bossConfig) {
+    if (this.physics.landing) ({x,z}=this.physics.landing({x,z}));
     if (kind === 'boss') {
-      this.boss = bossId ? createCampaignBoss(this, x, z, bossId) : new Headmaster(this, x, z);
+      this.boss = bossId ? createCampaignBoss(this, x, z, bossId) : new Headmaster(this, x, z, {cfg:bossConfig});
       this.enemies.push(this.boss);
       return this.boss;
     }
@@ -83,32 +93,38 @@ export class Battle {
   startWave(index) {
     this.wave = index;
     this.waveTime = 0;
-    this.world.props.refill('barrel', index > 1 ? 4 : 0);
-    this.world.props.refill('crate', index > 1 ? 3 : 0);
     this.completed = false;
     const def = this.waves[index - 1];
     this.pendingReinforcements = (def?.reinforcements ?? []).map(r=>({...r})).sort((a,b)=>a.at-b.at);
     if (!def) return;
+    this.world.arena?.start(def);
+    if ((def.floor ?? 1) === 1) {
+      this.world.props.refill('barrel', index > 1 ? 4 : 0);
+      this.world.props.refill('crate', index > 1 ? 3 : 0);
+    }
     this.spawnRoster(def.list, def);
   }
 
   spawnRoster(list, def = {}) {
-    // 老院长和精英从天而降，落在喷泉池边（岛中央，离岛边最远）；护卫和小怪照旧从外圈刷新点出来
     const all = (list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
     const kinds = all.filter((k) => k !== 'boss' && k !== 'elite');
+    const elites = all.filter(kind=>kind==='elite');
+    const workshop=this.world.arena?.floor===2;
+    const specialCount=workshop?elites.length+Number(!!def.boss):0;
+    const points=def.markers?.map(marker=>marker.position) ?? this.positions(kinds.length+specialCount);
     if (def.boss) {
-      const p = this.center(3.9);
-      dropIn(this.spawnEnemy('boss', p.x, p.z, def.bossId));
+      const p = workshop ? points.shift() : this.center(3.9);
+      dropIn(this.spawnEnemy('boss', p.x, p.z, def.bossId, def.bossConfig));
     }
-    all.filter((k) => k === 'elite').forEach((kind, i) => {
-      const p = this.center(3.6);
-      if (i) { const a = Math.atan2(p.x, p.z) + i * 2.1; p.x = Math.sin(a) * 3.6; p.z = Math.cos(a) * 3.6; }
+    elites.forEach((kind, i) => {
+      const p = workshop ? points.shift() : this.center(3.6);
+      if (i && !workshop) { const a = Math.atan2(p.x, p.z) + i * 2.1; p.x = Math.sin(a) * 3.6; p.z = Math.cos(a) * 3.6; }
       const e = dropIn(this.spawnEnemy(kind, p.x, p.z));
       if (e && def.eliteHp) e.hp = e.maxHp = def.eliteHp;
       if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });
     kinds.forEach((kind, i) => {
-      const p = this.position(i, kinds.length);
+      const p = points[i];
       if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
       const e = this.spawnEnemy(kind, p.x, p.z);
       if (!e) return;
@@ -118,6 +134,8 @@ export class Battle {
   }
 
   clear() {
+    this.world.arena?.stop();
+    for (const group of this.pendingReinforcements) clearPreview(group);
     this.pendingReinforcements = [];
     this.waveTime = 0;
     for (const shot of [...projectiles]) if (shot.enemyTrial) shot.dispose();
@@ -139,9 +157,23 @@ export class Battle {
     this.heroes = heroes;
     if (this.wave > 0 && !this.completed) {
       this.waveTime += dt;
+      for (const group of this.pendingReinforcements) {
+        if (group.at - this.waveTime > 1.2) break;
+        if (group.markers) continue;
+        const count = group.list.reduce((n,[,qty])=>n+qty,0);
+        group.markers = this.positions(count,true).map(({x,z}) => {
+          const mark = new THREE.Mesh(previewRing,previewColor);
+          mark.name = 'reinforcement-preview';
+          mark.rotation.x = -Math.PI / 2;
+          mark.position.set(x,.06,z);
+          this.scene.add(mark);
+          return mark;
+        });
+      }
       while (this.pendingReinforcements.length && this.pendingReinforcements[0].at <= this.waveTime) {
         const group = this.pendingReinforcements.shift();
-        this.spawnRoster(group.list, {hpUp:this.waves[this.wave-1]?.hpUp});
+        clearPreview(group);
+        this.spawnRoster(group.list, {hpUp:this.waves[this.wave-1]?.hpUp,markers:group.markers});
         this.onReinforcement?.(group);
       }
     }
@@ -156,13 +188,20 @@ export class Battle {
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       e.control(dt, heroes);
+      if (this.world.arena?.floor >= 2 && !e.dead && e.body.drive.lengthSq() && !['charge','lunge','lungeWind'].includes(e.mode)) {
+        this.world.arena.walk(e.body, e.body.drive, e.target?.body.pos ?? e.aimPoint);
+      }
       e.update?.(dt, t);
     }
     this.enemies = this.enemies.filter((e) => !e.dead);
     if (this.boss?.dead) this.boss = null;
+    if (!this.completed && this.enemies.some(e => e.hp > 0)) {
+      this.world.arena?.step(dt, heroes, this.enemies, this.boss?.enraged,this.boss?.overloaded);
+    }
     const pendingShots = [...projectiles].some(shot => shot.enemyTrial && !shot.done);
     if (this.wave > 0 && this.enemies.length === 0 && !this.pendingCount && !pendingShots && !this.completed) {
       this.completed = true;
+      this.world.arena?.stop(true);
       this.onWaveClear?.(this.wave);
     }
   }

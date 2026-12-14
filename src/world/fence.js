@@ -77,8 +77,17 @@ export function createRailings(scene, physics, particles) {
   const dirty = () => { for (const m of meshes) m.instanceMatrix.needsUpdate = true; };
   dirty();
 
+  let enabled = true;
+  function setEnabled(value) {
+    if (enabled === value) return;
+    enabled = value;
+    for (const rail of rails) {
+      if (!enabled) physics.removeSegment(rail.seg);
+      else if (!rail.broken) physics.restoreSegment(rail.seg);
+    }
+  }
   function smash(rail, by = null) {
-    if (!rail || rail.broken) return false;
+    if (!enabled || !rail || rail.broken) return false;
     rail.broken = true;
     physics.removeSegment(rail.seg);
     for (const p of rail.parts) p.mesh.setMatrixAt(p.i, ZERO);
@@ -124,5 +133,5 @@ export function createRailings(scene, physics, particles) {
     if (changed) dirty();
   }
 
-  return { rails, smash, smashNear, reset, get intact() { return rails.filter((x) => !x.broken).length; } };
+  return { setEnabled, rails, smash, smashNear, reset, get intact() { return enabled ? rails.filter((x) => !x.broken).length : 0; } };
 }

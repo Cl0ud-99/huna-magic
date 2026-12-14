@@ -112,13 +112,13 @@ for (const Type of [Alchemist, Hooker, RuneWarden]) for (const status of ['shock
   });
 }
 
-test('钩索跟踪五成秒后锁向，横移可躲、CD 五点五秒且恢复一秒', t => {
+test('钩索跟踪半秒后锁向，横移可躲、CD 六点五秒且恢复一秒', t => {
   const a = arena(t), e = a.enemy(Hooker), h = a.hero(6);
   a.step(.02); assert.equal(e.mode, 'hookWind'); a.step(.25); h.body.pos.z = 7; a.step(.26);
   assert.ok(e.attackDir.z > 0); const direction = e.attackDir.clone(); h.body.pos.z = 10;
   a.step(.22); assert.deepEqual(e.attackDir.toArray(), direction.toArray()); assert.equal(h.hp, 20);
   a.step(.08); assert.equal(h.hp, 20); assert.equal(e.mode, 'recover'); assert.ok(e.modeT > .9);
-  assert.ok(Math.abs(e.skillReadyAt - 5.5) < .03); assert.equal(a.env.enemyAttacks.tokens.size, 0);
+  assert.ok(Math.abs(e.skillReadyAt - 6.5) < .03); assert.equal(a.env.enemyAttacks.tokens.size, 0);
 });
 
 test('钩索仅首个有效英雄受击，水平有限拉力不瞬移', t => {
@@ -198,7 +198,7 @@ test('双卫士不叠加/不积存第二次护符，撤去一来源仍保留另�
 });
 
 test('护符四秒到期且两次起手至少八秒，离圈后返回不会重加', t => {
-  const { a, w, ally } = protectedPair(t, Hooker), ready = w.skillReadyAt;
+  const { a, w, ally } = protectedPair(t, Goblin), ready = w.skillReadyAt;
   ally.body.pos.x = 6; a.step(.02); assert.equal(w.protections.size, 0); ally.body.pos.x = 2; a.step(.1); assert.equal(w.protections.size, 0);
   a.step(6.8); assert.notEqual(w.mode, 'runeWind'); a.step(.1); assert.equal(w.mode, 'runeWind'); assert.ok(w.skillReadyAt >= ready + 8 - .02);
   a.step(1.1); assert.equal(w.protections.size, 1); a.step(4.01); assert.equal(w.protections.size, 0);

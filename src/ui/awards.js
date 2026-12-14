@@ -1,5 +1,6 @@
 // 结算颁奖：四位角色各自统计，奖项从中挑人；玩家操控的那位名字后标“（你）”。
 import { ROLES, ROLE_ORDER } from '../roles.js';
+import { REWARDS } from '../campaign/content.js';
 
 const TRAITOR_QUOTES = {
   master: '口口声声说失手，其实早就想清理门户了吧。',
@@ -30,7 +31,7 @@ function awards(stats) {
   ];
 }
 
-export function renderAwards(card, result, stats, onRestart) {
+export function renderAwards(card, result, stats, onRestart, onRetry) {
   const m = Math.floor(stats.elapsed / 60), s = Math.floor(stats.elapsed % 60);
   const me = stats.playerRole;
   const campaign=stats.mode==='campaign';
@@ -38,13 +39,16 @@ export function renderAwards(card, result, stats, onRestart) {
   const progress=campaign?`${stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':'三层完整战役'}`:`第 ${stats.wave} 波`;
   card.innerHTML = `
     <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '师父'}</p></div>
+    ${campaign && stats.build?.length ? `<p>本局成长卡 · ${stats.build.map(id=>REWARDS[id].name).join('、')}</p>` : ''}
     <div class="hm-award-grid">${awards(stats).map((a) => `<article><div>${a.icon}</div><b>${a.title}</b><strong>${who(a.winner, me)}</strong><small>${a.data}</small><p>“${a.quote}”</p></article>`).join('')}</div>
-    <button type="button" class="hm-restart" data-act="restart">再来一局</button>`;
+    ${campaign && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
+    <button type="button" class="hm-restart" data-act="restart">${campaign && !stats.practice ? '从头开始' : '再来一局'}</button>`;
+  card.querySelector('[data-act="retry"]')?.addEventListener('click', () => onRetry());
   card.querySelector('[data-act="restart"]').addEventListener('click', () => onRestart?.());
   if(campaign){
     const retry=document.createElement('button');retry.type='button';retry.className='hm-restart';retry.dataset.act='retry-floor';
     retry.textContent=`第 ${stats.floor} 层重新演练`;
     retry.addEventListener('click',()=>onRestart?.({floor:stats.floor,practice:true}));card.appendChild(retry);
-    const note=document.createElement('p');note.textContent='演练使用该层的固定基础成长，不延续失败局的选择。';card.appendChild(note);
+    const note=document.createElement('p');note.textContent='演练使用固定成长，不影响战役存档。';card.appendChild(note);
   }
 }

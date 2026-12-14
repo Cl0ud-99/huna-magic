@@ -4,17 +4,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, ISLAND } from '../config.js';
-import { APOTHEM, octagonExtent } from '../physics.js';
+import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { mulberry32, range, pick, clay, jitterGeometry } from '../util.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
-import { WIND, windy, grassClump, flowerStem, flowerHead } from './foliage.js';
+import { WIND, windy, grassClump, flowerStem, flowerHead, meadowColor, meadowGrowth } from './foliage.js';
+import { LAWN_EDGE, LAWN_Y } from './sundial.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
 const m4 = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
 const sstep = THREE.MathUtils.smoothstep;
-const FLOWER = ['#ff8fb0', '#fff1d0', '#ffd34d', '#b99cff', '#7ec8ff', '#ff7a6b'];
+const FLOWER = ['#fff5cc', '#ffe299'];
 const LEAF = ['#8dbf4e', '#a9c44c', '#d6b04a', '#d38a3e', '#b9643a'];
 const PEBBLE = [PALETTE.stoneDark, PALETTE.stoneB, PALETTE.cliffTop, '#c9bba2', '#8f8578'];
 const SLAB_Y = -0.08; // 砖缝和缺砖坑里露出的石台顶面
@@ -191,17 +192,35 @@ export function createGroundDetail(scene, top) {
   }
   tally('wet');
 
-  // 青苔垫：压扁、边缘抖动成不规则一摊，颜色比草暗，免得像一块绿色果冻
-  // 岛边草皮：越靠外越密的草丛，偶尔一小丛花（只撒在没被砖压住的草皮上）
-  for (let tries = 0, n = 0; n < 320 && tries < 14000; tries++) {
-    const x = rnd(-APOTHEM, APOTHEM), z = rnd(-APOTHEM, APOTHEM), e = APOTHEM - octagonExtent(x, z);
-    if (e < 0.85 || e > 3.3 || !top.onTurf(x, z) || !clearOfProps(x, z) || wallDist(x, z) < 0.3) continue;
-    if (r() > 0.25 + 0.75 * (1 - sstep(e, 0.85, 3.3))) continue;
-    tufts.push([x, top.surfaceY(x, z), z, rnd(0.6, 1.25)]);
-    n++;
-    if (r() < 0.1) bloom(x, null, z, 1 + Math.floor(r() * 3), 0.2);
+  for (let side = 0; side < 8; side++) {
+    const edge = octagonEdge(side, 0, (APOTHEM - 1.05) / Math.cos(Math.PI / 8));
+    for (let index = 0; index < 65; index++) {
+      const along = (index + r()) / 65, offset = rnd(-0.22, 0.22);
+      const worldX = edge.ax + (edge.bx - edge.ax) * along + edge.nx * offset;
+      const worldZ = edge.az + (edge.bz - edge.az) * along + edge.nz * offset;
+      if (!top.onTurf(worldX, worldZ) || !clearOfProps(worldX, worldZ)) continue;
+      const height = 0.65 + 0.62 * meadowGrowth(worldX, worldZ);
+      tufts.push([worldX, groundY(worldX, worldZ), worldZ, height * rnd(0.85, 1.14)]);
+      if (r() < 0.06) bloom(worldX, null, worldZ, 2, 0.13);
+    }
   }
   tally('turf');
+
+  for (let patch = 0; patch < 480; patch++) {
+    const centerX = rnd(-LAWN_EDGE, LAWN_EDGE), centerZ = rnd(-LAWN_EDGE, LAWN_EDGE);
+    const growth = meadowGrowth(centerX, centerZ);
+    const count = 1 + Math.floor(5 * growth);
+    for (let index = 0; index < count; index++) {
+      const worldX = centerX + rnd(-0.5, 0.5), worldZ = centerZ + rnd(-0.5, 0.5);
+      if (octagonExtent(worldX, worldZ) > LAWN_EDGE - 0.18 || !free(worldX, worldZ)) continue;
+      const radius = Math.hypot(worldX, worldZ);
+      if (radius < 5.2 || groundY(worldX, worldZ) !== LAWN_Y) continue;
+      const clearance = sstep(Math.abs(radius - 9), 0.4, 1.7);
+      const height = 0.29 + 0.93 * growth * clearance;
+      tufts.push([worldX, LAWN_Y, worldZ, height * rnd(0.74, 1.15)]);
+    }
+  }
+  tally('meadow');
 
   // 垫子边上补几簇矮草，打散圆片轮廓
   for (const [x, y, z, s] of pads) {
@@ -212,20 +231,20 @@ export function createGroundDetail(scene, top) {
     }
   }
   tally('pad');
-  const padMat = clay('#6a8f48', { roughness: 1, flatShading: true, envMapIntensity: 0.4 });
+  const padMat = clay('#ffffff', { roughness: 1, flatShading: true, envMapIntensity: 0.4 });
   const padMesh = inst(jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.14, { r, yScale: 0.2 }), padMat, pads.length);
   pads.forEach(([x, y, z, s], i) => {
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, r() * 6.28, 0);
     dummy.scale.set(s, 0.022, s * rnd(0.75, 1));
-    put(padMesh, i, col.setScalar(rnd(0.72, 0.9)));
+    put(padMesh, i, meadowColor(col, x, z).multiplyScalar(rnd(0.72, 0.9)));
   });
-  const tuftMesh = inst(grassClump(), windy(clay(PALETTE.leaf, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), tufts.length, { cast: true });
+  const tuftMesh = inst(grassClump(), windy(clay('#ffffff', { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), tufts.length);
   tufts.forEach(([x, y, z, s], i) => {
     dummy.position.set(x, y, z);
     dummy.rotation.set(rnd(-0.15, 0.15), r() * 6.28, rnd(-0.15, 0.15));
     dummy.scale.setScalar(s);
-    put(tuftMesh, i, col.set(PALETTE.leaf).offsetHSL(rnd(-0.03, 0.02), 0, rnd(-0.08, 0.06)));
+    put(tuftMesh, i, meadowColor(col, x, z).offsetHSL(0, 0.05, rnd(-0.06, 0.04)));
   });
   const stems = inst(flowerStem(), windy(clay(PALETTE.leaf, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), flowers.length);
   const heads = inst(flowerHead(), windy(clay('#ffffff', { roughness: 0.75, vertexColors: true })), flowers.length);

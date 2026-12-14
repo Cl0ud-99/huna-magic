@@ -54,9 +54,10 @@ export function iceRink(caster, dir, mode) {
   const b = caster.body;
   const { particles, physics } = ctx;
   const p = mode === 'nova' ? V().set(b.pos.x, 0, b.pos.z) : groundTarget(caster, 10, V());
-  addZone('ice', p.x, p.z, b);
+  if (!addZone('ice', p.x, p.z, b)) return null;
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 3.6;
+    if (!Number.isFinite(physics.groundAt(p.x + Math.cos(a)*r,p.z + Math.sin(a)*r))) continue;
     particles.spawn({ pos: V().set(p.x + Math.cos(a) * r, 0.15, p.z + Math.sin(a) * r), vel: V().set(0, rnd(1.5, 3.5), 0), life: rnd(0.4, 0.8), size: 0.12, sizeEnd: 0.02, color: i % 2 ? '#ffffff' : '#bff0ff', glow: true, gravity: -4 });
   }
   if (mode === 'nova') {

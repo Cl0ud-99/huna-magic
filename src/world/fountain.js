@@ -131,8 +131,14 @@ export function createFountain(scene, physics, particles) {
   water.renderOrder = 2;
   scene.add(water);
 
-  physics.addCircle({ x: 0, z: 0, radius: 0.92, y0: -1, height: 3.6, restitution: 0.45 });
-  physics.addWater({ x: 0, z: 0, radius: R, surfaceY: ISLAND.waterY });
+  const obstacle = physics.addCircle({ x: 0, z: 0, radius: 0.92, y0: -1, height: 3.6, restitution: 0.45 });
+  const pool = { x: 0, z: 0, radius: R, surfaceY: ISLAND.waterY };
+  physics.addWater(pool);
+  function setEnabled(enabled) {
+    if (enabled === physics.waters.includes(pool)) return;
+    if (enabled) { physics.circles.push(obstacle); physics.addWater(pool); }
+    else { physics.removeCircle(obstacle); physics.waters = physics.waters.filter(w => w !== pool); }
+  }
 
   let rippleIdx = 0;
   function ripple(x, z, strength = 1) {
@@ -146,6 +152,7 @@ export function createFountain(scene, physics, particles) {
   const p = new THREE.Vector3();
   function update(dt) {
     uniforms.uTime.value += dt;
+    if (!statue.visible) return;
     emitAcc += dt;
     while (emitAcc > 0.022) {
       emitAcc -= 0.022;
@@ -158,5 +165,5 @@ export function createFountain(scene, physics, particles) {
     }
   }
 
-  return { update, ripple };
+  return { setEnabled, update, ripple, statue, rim, waterColors: [uniforms.uShallow.value, uniforms.uDeep.value] };
 }

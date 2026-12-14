@@ -13,9 +13,8 @@
 // 石座上 10 道分格是充能进度条（玩法在 spells/stonePower.js）：越满石头越亮、呼吸和自转越快，快满时高频闪，释放时整块闪一下。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ELEMENTS as EMBLEMS, glyphPts } from './sundial.js';
+import { ELEMENTS as EMBLEMS, EMBLEM_RADIUS, LAWN_Y, glyphPts, lawnSigil } from './sundial.js';
 
-const R = 12.3; // 和 sundial.js 里元素徽的半径一致
 const SIZE = 3; // 四块石头的整体尺寸倍数（最初 1 → 1.5 → 3）
 const Y = 0.75 + 0.55 * SIZE; // 石心悬浮高度：跟着尺寸抬高，免得下尖贴地
 const BY_GLYPH = { fire: 'fire', bolt: 'lightning', water: 'water', stone: 'rock' };
@@ -246,6 +245,12 @@ function emblemGlow(glyph, a, x, z, color) {
   }
   const seg = []; // 每个顶点属于哪一块：-1 = 符号，0..9 = 第几道分格
   parts.forEach((g, j) => { for (let i = 0; i < g.attributes.position.count; i++) seg.push(j - 1); });
+  for (const points of lawnSigil(a)) {
+    const outline = points.map(([worldX, worldZ]) => new THREE.Vector2(worldX - x, z - worldZ));
+    const section = new THREE.ShapeGeometry(new THREE.Shape(outline)).rotateX(-Math.PI / 2).translate(0, LAWN_Y + 0.006, 0);
+    parts.push(section);
+    for (let index = 0; index < section.attributes.position.count; index++) seg.push(-2);
+  }
   const geo = mergeGeometries(parts);
   const c = new THREE.Color(color), col = new Float32Array(seg.length * 4);
   for (let i = 0; i < seg.length; i++) { col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; }
@@ -267,7 +272,7 @@ export function createElementStones(scene) {
   const stones = EMBLEMS.map((em, i) => {
     const id = BY_GLYPH[em.glyph];
     const s = BUILD[id]();
-    const x = R * Math.cos(em.a), z = R * Math.sin(em.a);
+    const x = EMBLEM_RADIUS * Math.cos(em.a), z = EMBLEM_RADIUS * Math.sin(em.a);
     const g = new THREE.Group();
     g.add(s.spin, s.sats);
     g.scale.setScalar(SIZE);
@@ -338,7 +343,8 @@ export function createElementStones(scene) {
       for (let i = 0; i < seg.length; i++) {
         const j = seg[i];
         let v;
-        if (j < 0) v = 0.3 + 0.3 * b + 0.35 * c + 0.3 * flash;
+        if (j === -2) v = s.corrupt ? 0 : 0.58 * Math.max(0, (s.burst - 0.35) / 0.65);
+        else if (j < 0) v = 0.3 + 0.3 * b + 0.35 * c + 0.3 * flash;
         else {
           const lit = THREE.MathUtils.clamp(p - j, 0, 1);
           v = 0.12 + 0.06 * b + 0.78 * lit + (lit > 0 && lit < 1 ? 0.15 * (0.5 + 0.5 * Math.sin(t * 9)) : 0) + 0.5 * flash;

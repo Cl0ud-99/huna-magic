@@ -237,7 +237,9 @@ export class EliteGoblin extends Enemy {
     if (this.intro) { this.t += step; if (updateIntro(this, step, heroes)) return; }
     // 霸体：抬手 / 跳砸时推不动；变羊时随便推
     b.knock = b.statuses.sheep > 0 ? 1 : this.windT > 0 || this.leap ? 0 : this.cfg.knock ?? 1;
-    if (!this.pendingDeath && !b.fallen && hover(this, step)) { this.interrupt(); return; }
+    // 工坊跳砸的正常弧线会经过无支撑区域，低于桥面才按坠落返场。
+    const crossing = this.env.physics.landing && this.leap?.phase === 'air' && b.pos.y >= 0;
+    if (!crossing && !this.pendingDeath && !b.fallen && hover(this, step)) { this.interrupt(); return; }
     // 跳砸在空中：落地前不吃硬直（落到人旁边撞一下也照样砸下去）
     if (this.leap?.phase === 'air' && !this.pendingDeath && !b.fallen && b.pos.y > -6) { this.t += step; b.stun = 0; this.updateLeap(step); return; }
     super.control(dt, heroes);
@@ -269,7 +271,8 @@ export class EliteGoblin extends Enemy {
     const dx0 = t.body.pos.x - b.pos.x, dz0 = t.body.pos.z - b.pos.z, d0 = Math.hypot(dx0, dz0) || 1;
     let x = t.body.pos.x - (dx0 / d0) * 1.1, z = t.body.pos.z - (dz0 / d0) * 1.1; // 落在目标身前，不砸到头顶上
     const ext = octagonExtent(x, z);
-    if (ext > lim) { x *= lim / ext; z *= lim / ext; } // 落点收回岛内
+    if (!this.env.physics.landing && ext > lim) { x *= lim / ext; z *= lim / ext; }
+    if (this.env.physics.landing) ({x,z}=this.env.physics.landing({x,z},1.5));
     this.leap = { phase: 'crouch', t: 0, x, z };
     this.windT = 0;
     this.leapCd = this.cfg.leap.cd;

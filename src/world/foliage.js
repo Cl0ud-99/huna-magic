@@ -6,6 +6,19 @@ import { mulberry32 } from '../util.js';
 
 export const WIND = { value: 0 }; // 秒；world.update 里推进
 
+const meadowDark = new THREE.Color('#4f995a');
+const meadowLight = new THREE.Color('#a1ce72');
+
+export function meadowGrowth(worldX, worldZ) {
+  const broad = Math.sin(0.49 * worldX + 0.31 * worldZ) * Math.cos(0.52 * worldZ - 0.16 * worldX);
+  const fine = Math.sin(1.31 * worldX - 0.47 * worldZ) * Math.sin(1.66 * worldZ + 0.6 * worldX);
+  return 0.5 + 0.34 * broad + 0.16 * fine;
+}
+
+export function meadowColor(target, worldX, worldZ) {
+  return target.copy(meadowLight).lerp(meadowDark, meadowGrowth(worldX, worldZ));
+}
+
 function paint(geo, r, g = r, b = r) {
   const n = geo.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = r; a[i * 3 + 1] = g; a[i * 3 + 2] = b; }
@@ -15,7 +28,7 @@ function paint(geo, r, g = r, b = r) {
 
 // 一片草叶：沿 +y 长、向 +z 弯，越往上越窄，叶尖收成一点
 function blade(h, w, bend) {
-  const SEG = 4, pos = [], col = [], idx = [];
+  const SEG = 2, pos = [], col = [], idx = [];
   for (let j = 0; j <= SEG; j++) {
     const t = j / SEG, y = t * h, z = t * t * bend, hw = (w / 2) * (1 - t) ** 0.8, c = 0.74 + 0.26 * t;
     pos.push(-hw, y, z, hw, y, z);
@@ -38,7 +51,7 @@ export function grassClump() {
   const r = mulberry32(909), parts = [];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + r() * 0.7;
-    const g = blade(0.2 + r() * 0.17, 0.045 + r() * 0.025, 0.05 + r() * 0.09);
+    const g = blade(0.2 + r() * 0.17, 0.065 + r() * 0.04, 0.05 + r() * 0.09);
     g.rotateX(0.12 + r() * 0.25);
     g.rotateY(a);
     g.translate(Math.sin(a) * 0.025, 0, Math.cos(a) * 0.025);

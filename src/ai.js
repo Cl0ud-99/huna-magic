@@ -113,11 +113,13 @@ export class Teammate extends Hero {
     this.sheepScale = 1;
     this.canSheep = true;
     this.flip = () => { this.visual.m.tilt.rotation.z = Math.PI * 0.65; this.visual.kick('boom'); };
-    ctx.events.on('hit', (h) => {
-      if (h.body === this.player?.body && h.by === this.body && Math.random() < 0.65) this.speak(pick(this.role.lines.friendly));
-    });
-    ctx.events.on('heroFell', (e) => { if (e.hero === this) this.speak(this.role.lines.fell); });
-    ctx.events.on('anvilSquash', (e) => { if (e.body === this.body) this.speak(this.role.lines.squashed); });
+    this.subscriptions.push(
+      ctx.events.on('hit', (h) => {
+        if (h.body === this.player?.body && h.by === this.body && Math.random() < 0.65) this.speak(pick(this.role.lines.friendly));
+      }),
+      ctx.events.on('heroFell', (e) => { if (e.hero === this) this.speak(this.role.lines.fell); }),
+      ctx.events.on('anvilSquash', (e) => { if (e.body === this.body) this.speak(this.role.lines.squashed); }),
+    );
   }
 
   get persona() { return this.role; } // 旧调试 / 测试代码里的别名
@@ -148,6 +150,7 @@ export class Teammate extends Hero {
       const stop = goal === rescue ? COMBAT.reviveRadius * 0.8 : goal.team === 'player' ? this.role.follow : this.role.engage;
       this.approach(goal.body.pos, stop);
     }
+    if (this.state === 'alive') ctx.world?.arena?.steer(this, rescue || burning, goal?.body.pos);
     super.control(dt, t);
     // canAct 也涵盖压扁和过载；击飞中不能隔空推进救援进度。
     if (!this.canAct() || b.stun > 0 || b.fallen || b.offIsland) return;
@@ -175,7 +178,7 @@ export class Teammate extends Hero {
     const d = this.moveDir.length();
     if (d <= stop) { this.moveDir.set(0, 0, 0); return; }
     this.moveDir.divideScalar(d);
-    edgeSafe(this.body.pos, this.moveDir);
+    if (!this.physics.landing) edgeSafe(this.body.pos, this.moveDir);
     this.moveDir.multiplyScalar(Math.min(1, (d - stop) / 1.4));
   }
 
@@ -239,6 +242,14 @@ export class Teammate extends Hero {
 
   cast(elements, mode, target) {
     if (!this.canAct()) return false;
+    // 桥上没有护栏。落点周围有自己人时，不用双火、熔岩弹或铁砧把整队掀下去。
+    if (ctx.world?.arena?.floor === 2 && mode === 'bolt' && target && elements.length === 2 &&
+        elements.every(e => e === E.fire || e === E.rock)) {
+      const d = flat(this.body.pos, target);
+      if (d < 4 || this.allies.some(h => h.state === 'alive' && flat(h.body.pos, target) < 4)) {
+        elements = [d < 4 && elements.includes(E.fire) ? E.fire : E.rock];
+      }
+    }
     this.slots.clear();
     elements.forEach((e) => this.slots.push(e));
     if (target) this.aimPoint.copy(target);

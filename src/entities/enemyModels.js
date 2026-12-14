@@ -6,7 +6,7 @@ import { buildBarrel } from '../world/propModels.js';
 
 const S = new THREE.SphereGeometry(1, 16, 12);
 
-function rig() {
+export function rig() {
   const root = new THREE.Group();
   const squash = new THREE.Group();
   const yaw = new THREE.Group();

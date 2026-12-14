@@ -63,7 +63,7 @@ export function bowling(caster, dir, mode) {
 export function shockPuddle(caster, dir, mode) {
   const b = caster.body;
   const p = mode === 'nova' ? V().set(b.pos.x, 0, b.pos.z) : groundTarget(caster, 10, V());
-  addZone('shock', p.x, p.z, b);
+  if (!addZone('shock', p.x, p.z, b)) return null;
   ctx.particles.emit('splash', V().set(p.x, 0.1, p.z), { strength: 7 });
   ctx.arcs.burst(V().set(p.x, 0.3, p.z), 6);
   if (mode !== 'nova') ctx.arcs.zap(originOf(caster, V()), V().set(p.x, 0.15, p.z), { color: '#bff6ff', width: 0.05, life: 0.18 });

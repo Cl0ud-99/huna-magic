@@ -165,17 +165,18 @@ export function hover(a, dt) {
   const out = ph.groundAt(b.pos.x, b.pos.z) === -Infinity;
   if (!a.hovering) {
     if (!out || b.fallen) return false;
-    a.hovering = { t: 0 };
+    a.hovering = { t: 0, goal: ph.landing?.(b.pos, 2) };
     ctx.say(b, '浮空术！', '#e8d4ff');
     ctx.sfx('whoosh', b.pos);
   }
   const s = a.hovering;
   s.t += dt;
   const ext = octagonExtent(b.pos.x, b.pos.z);
-  if (!out && ext < APOTHEM - 2.5) { a.hovering = null; return false; }
+  const dx=(s.goal?.x ?? 0)-b.pos.x, dz=(s.goal?.z ?? 0)-b.pos.z;
+  if (!out && (s.goal ? Math.hypot(dx,dz)<.8 : ext < APOTHEM - 2.5)) { a.hovering = null; return false; }
   if (s.t > 8) {
     const k = (APOTHEM - 4) / Math.max(ext, 1e-3);
-    b.pos.set(b.pos.x * k, 1, b.pos.z * k);
+    b.pos.set(s.goal?.x ?? b.pos.x * k, 1, s.goal?.z ?? b.pos.z * k);
     b.prevPos.copy(b.pos);
     b.vel.set(0, 0, 0);
     a.hovering = null;
@@ -185,9 +186,9 @@ export function hover(a, dt) {
   b.drive.set(0, 0, 0);
   b.stun = 0;
   b.vel.y = THREE.MathUtils.clamp((TOP - b.pos.y) * 3.5, -3, 9) - PHYSICS.gravity * dt; // 抵消这一帧的重力
-  const d = Math.hypot(b.pos.x, b.pos.z) || 1, go = b.pos.y > 1.4 ? 5.5 : 0, f = 1 - Math.exp(-5 * dt);
-  b.vel.x += ((-b.pos.x / d) * go - b.vel.x) * f;
-  b.vel.z += ((-b.pos.z / d) * go - b.vel.z) * f;
+  const d = Math.hypot(dx, dz) || 1, go = b.pos.y > 1.4 ? 5.5 : 0, f = 1 - Math.exp(-5 * dt);
+  b.vel.x += ((dx / d) * go - b.vel.x) * f;
+  b.vel.z += ((dz / d) * go - b.vel.z) * f;
   if (Math.floor(s.t * 12) !== Math.floor((s.t - dt) * 12)) {
     a.env.particles.emit('burst', V.set(b.pos.x, b.pos.y + 0.1, b.pos.z), { color: '#c99bff', count: 4, size: 0.1 });
   }

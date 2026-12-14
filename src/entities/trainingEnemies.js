@@ -53,7 +53,10 @@ export class TrialEnemy extends Enemy {
     super.interrupt();
     if(active)this.recover(1);
   }
-  move(direction,speed) { edgeSafe(this.body.pos,direction);this.body.drive.copy(direction).multiplyScalar(speed); }
+  move(direction,speed) {
+    if (!this.env.physics.landing) edgeSafe(this.body.pos,direction);
+    this.body.drive.copy(direction).multiplyScalar(speed);
+  }
   face(target) {this.dir.subVectors(target.body.pos,this.body.pos).setY(0).normalize();}
   melee(target,d) {
     if(d>this.cfg.reach){this.move(this.dir,normalEnemySpeed(this));return;}
@@ -268,8 +271,9 @@ export class GoblinThrower extends TrialEnemy {
   aim(target) {
     const v=target.body.vel.clone().setY(0).multiplyScalar(.7);if(v.length()>3.5)v.setLength(3.5);
     this.aimPoint.copy(target.body.pos).add(v);
+    if(this.env.physics.landing)Object.assign(this.aimPoint,this.env.physics.landing(this.aimPoint,.35));
     const ext=octagonExtent(this.aimPoint.x,this.aimPoint.z);
-    if(ext>APOTHEM-1.2){const k=(APOTHEM-1.2)/ext;this.aimPoint.x*=k;this.aimPoint.z*=k;}
+    if(!this.env.physics.landing && ext>APOTHEM-1.2){const k=(APOTHEM-1.2)/ext;this.aimPoint.x*=k;this.aimPoint.z*=k;}
     const ground=this.env.physics.groundAt(this.aimPoint.x,this.aimPoint.z);
     this.aimPoint.y=Number.isFinite(ground)?ground:0;
   }

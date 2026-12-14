@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createSkyEnvironment } from './world/envMap.js';
 import { CAMERA, ISLAND, COMBAT, WAVES, ENEMY_TRIAL_WAVES, PLAYER } from './config.js';
+import { jumpStarBeam } from './world/starDisc.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
 import { Player, ParticleSystem } from './entities.js';
@@ -20,6 +21,7 @@ import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
 import { createFpsPanel } from './ui/fpsPanel.js';
 import { CampaignRun } from './campaign/run.js';
+import { createCheckpoints } from './campaign/checkpoint.js';
 import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 
 const app = document.getElementById('app');
@@ -44,8 +46,13 @@ const camOffset = new THREE.Vector3();
 // 手机竖屏适配：fitView 按画面比例调整竖直 FOV 和镜头距离（viewDist），菜单环绕镜头同比缩放（menuScale）
 let viewDist = CAMERA.distance;
 let menuScale = 1;
-function refreshCamOffset() {
-  camOffset.set(Math.sin(camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(camYaw) * Math.cos(pitch)).multiplyScalar(viewDist);
+function refreshCamOffset(floor = 1) {
+  const workshop=floor===2;
+  // 工坊沿桥看向对岸，左右两条路线并排。中键旋转仍以本局的转角为准。
+  const yaw = workshop ? camYaw + THREE.MathUtils.degToRad(90 - CAMERA.yawDeg) : camYaw;
+  const angle = workshop ? THREE.MathUtils.degToRad(52) : pitch;
+  camOffset.set(Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle))
+    .multiplyScalar(viewDist * (workshop ? 1.32 : floor===3 ? 1.25 : 1));
 }
 refreshCamOffset();
 const particles = new ParticleSystem(scene);
@@ -73,6 +80,7 @@ let waveBreakT = 0;
 let matchStarted = false;
 let matchMode = 'exam';
 let campaign = null;
+const checkpoints = createCheckpoints();
 let menuT = 0;
 let menuZoom = 0, menuZoomT = 0, menuZoomSent = -1; // 主菜单滚轮缩放：0 = 环绕全景，1 = 凑近选中的角色
 let battle = null;
@@ -119,6 +127,7 @@ function clearTransientEffects() {
 
 function removeHero(hero) {
   hero.reset();
+  hero.detach();
   physics.remove(hero.body);
   scene.remove(hero.visualRoot);
   scene.remove(hero.pillar.group);
@@ -155,7 +164,19 @@ function resetSandbox() {
   waveBreakT = 0;
 }
 
+function resumeCampaign(retry) {
+  if (retry ? state !== 'DEFEAT' || !campaign || campaign.practice : state !== 'MENU') return false;
+  const point = retry ? checkpoints.retry() : checkpoints.resume();
+  if (!point) return false;
+  beginMatch('campaign', {}, point);
+  startFx();
+  return true;
+}
+
 ui = createUI({
+  getCheckpoint: checkpoints.peek,
+  onResume: () => resumeCampaign(false),
+  onRetry: () => resumeCampaign(true),
   onReset: resetSandbox,
   onSquash: () => { if (input.enabled) player?.squashTest(); },
   onStart: () => { startMatch('exam'); startFx(); },
@@ -226,6 +247,9 @@ input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
 input.on('dash', dash);
+input.on('jump',()=>{
+  if(input.enabled && inGame() && world.arena.floor===3)jumpStarBeam(player);
+});
 input.on('ult', () => {
   if (!input.enabled || !inGame()) return;
   updatePlayerInput(); // 铁砧雨砸在当前准星处
@@ -260,7 +284,8 @@ function prepareCampaignWave(full) {
   physics.clearZones();
   for (const hero of battleHeroes) {
     if (full || hero.state !== 'alive' || hero.body.fallen || hero.body.offIsland) {
-      hero.placeAt(hero.spawn.x, 0, hero.spawn.z);
+      const p = world.arena?.spawn?.(hero) ?? hero.spawn;
+      hero.placeAt(p.x, 0, p.z);
       hero.renderPos.copy(hero.body.pos);
       hero.body.restitution = 0;
       hero.body.inWater = false;
@@ -274,27 +299,28 @@ function makeBattle() {
   battle = new Battle({ scene, physics, particles, world, ui, player,
     trial: matchMode === 'trial', waves: campaign?.waves ?? (matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES) });
   battle.onReinforcement = () => { ui.banner('增援入场！', '留出走位路线，先处理后排'); audio.play('portal'); };
+  const activeBattle = battle;
   battle.onWaveClear = (wave) => {
-    if (state !== 'PLAYING') return;
+    if (battle !== activeBattle || state !== 'PLAYING') return;
     if (campaign) {
       const event = campaign.clearWave(wave);
       if (!event) return;
-      if (event.type === 'victory') { finishMatch('VICTORY'); return; }
       prepareCampaignWave(campaign.current.stage >= 5);
       if (event.type === 'reward') {
         setGameState('CAMP_REWARD');
         ui.campaign.showReward(event.options, (id) => {
-          if (state !== 'CAMP_REWARD' || !campaign?.choose(id)) return;
+          if (battle !== activeBattle || state !== 'CAMP_REWARD' || campaign.index + 1 !== wave || !campaign.choose(id)) return;
           for (const hero of battleHeroes) applyBuild(hero, campaign.build);
+          if (campaign.finished) { finishMatch('VICTORY'); return; }
           waveBreakT = COMBAT.waveBreak;
           setGameState('WAVE_CLEAR');
           ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；三秒后继续，期间可以施法');
           renderer.domElement.focus({preventScroll:true});
-        }, {floor:campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,build:campaign.build});
+        }, {floor:campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build});
       } else {
         waveBreakT = COMBAT.waveBreak;
         setGameState('WAVE_CLEAR');
-        ui.banner(`${campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常；三秒后迎战' : '全队回复1心，倒地队员已拉起；三秒后继续');
+        ui.banner(`${campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常，三秒后迎战' : '回复1心，倒地队员已拉起，全员至少3心。三秒后继续');
       }
       audio.play('victory');
       return;
@@ -312,15 +338,58 @@ function makeBattle() {
 }
 
 function startMatch(mode = 'exam', options = {}) {
+  beginMatch(mode, options);
+}
+
+function enterWave(wave, restored = false) {
+  const oldFloor = world.arena?.floor;
+  battle.startWave(wave);
+  const workshop=world.arena?.floor===2;
+  if (oldFloor !== world.arena?.floor || workshop) {
+    // 波间可以施法，但离开地图时不把倒计时期间生成的法术带到新场地。
+    clearSpells();
+    physics.clearZones();
+    particles.clear();
+    clearTransientEffects();
+    for (const hero of battleHeroes) {
+      const p = world.arena.spawn(hero);
+      hero.placeAt(p.x, 0, p.z);
+      hero.renderPos.copy(hero.body.pos);
+      hero.body.drive.set(0,0,0);
+      hero.body.inWater=false;
+      hero.body.wetShockUntil=0;
+      hero.body.restitution=0;
+      if(hero.state==='falling'||hero.state==='respawning'){
+        hero.pillar.group.visible=false;
+        hero.goDown();
+      }
+    }
+    if(workshop)camTarget.set(player.body.pos.x*.44,0,player.body.pos.z*.5);
+  }
+  stats.wave = wave;
+  stats.floor = campaign?.current.floor ?? 1;
+  stats.localWave = campaign?.current.stage ?? wave;
+  if (campaign && !campaign.practice && !restored) checkpoints.save(campaign, battleHeroes, stats);
+  setGameState('PLAYING');
+}
+
+function beginMatch(mode, options, point = null) {
   matchMode = mode === 'campaign' ? 'campaign' : mode === 'trial' ? 'trial' : 'exam';
-  campaign = matchMode === 'campaign' ? new CampaignRun(options) : null;
+  campaign = matchMode === 'campaign' ? (point?.run ?? new CampaignRun(options)) : null;
   setGameState('MENU');
   clearTransientEffects();
   waveBreakT = 0;
   clearSpells();
   battle?.clear();
   world.reset();
-  const role = ROLES[ui.role] ?? ROLES.master;
+  if (point) {
+    physics.clearZones();
+    particles.clear();
+    ui.clearFloaters();
+    player.body.wetShockUntil = 0;
+    player.wasSquashed = false;
+  }
+  const role = ROLES[point?.playerRole ?? ui.role] ?? ROLES.master;
   resetBuild(player);
   player.applyRole(role); // 先换角色（名字 / 外观 / 出生点 / 特长），再按新出生点复位
   player.reset();
@@ -332,24 +401,30 @@ function startMatch(mode = 'exam', options = {}) {
   battle = makeBattle();
   window.__huna && (window.__huna.battle = battle);
   battleHeroes = [player, ...teammates];
-  if (campaign) for (const hero of battleHeroes) applyBuild(hero, campaign.build);
+  if (campaign) for (const hero of battleHeroes) {
+    applyBuild(hero, campaign.build);
+    if (point) {
+      const entry = point.heroes[hero.role.id];
+      hero.hp = entry.hp;
+      hero.energy = entry.energy;
+    }
+  }
   for (const ally of allies()) {
     ally.player = player;
     ally.allies = battleHeroes.filter((hero) => hero !== ally);
     ally.enemies = battle.enemies;
   }
-  battle.startWave(1);
   matchStarted = true;
   stats.reset();
+  if (point) Object.assign(stats, point.stats);
   stats.mode = matchMode;
   stats.practice = campaign?.practice ?? false;
-  stats.floor = campaign?.current.floor ?? 1;
-  stats.localWave = 1;
-  stats.wave = 1;
   stats.playerRole = role.id;
-  setGameState('PLAYING');
+  stats.build = campaign ? [...campaign.build] : [];
+  enterWave((campaign?.index ?? 0) + 1, !!point);
   renderer.domElement.focus({ preventScroll: true });
-  ui.banner(campaign || matchMode === 'trial' ? battle.waves[0].title : '第 1 波：开始！', battle.waves[0].sub);
+  const def = battle.waves[battle.wave - 1];
+  ui.banner(campaign || matchMode === 'trial' ? def.title : '第 1 波：开始！', def.sub);
   audio.play('victory');
 }
 
@@ -374,13 +449,14 @@ function menuSparkles(dt) {
 }
 
 function finishMatch(result) {
-  if (!inGame()) return; // 同一帧多个结束条件只允许结算一次。
+  if (!inGame() && !(state==='CAMP_REWARD' && campaign?.finished && result==='VICTORY')) return;
   setGameState(result);
   matchStarted = false;
   stats.wave = battle?.wave ?? stats.wave;
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? stats.wave;
   stats.build = campaign ? [...campaign.build] : [];
+  if (result === 'VICTORY' && campaign?.finished && !campaign.practice) checkpoints.clear();
   ui.showAwards(result, stats);
   audio.play(result === 'VICTORY' ? 'victory' : 'defeat');
 }
@@ -432,7 +508,7 @@ function updateMenuCamera(dt) {
 // 中键拖动转视角：在取准星射线和移动方向之前先转好朝向并摆好相机，保证两者都对应当前画面而不是上一帧。
 function turnCamera() {
   camYaw += input.consumeTurn();
-  refreshCamOffset();
+  refreshCamOffset(world.arena.floor);
   camera.position.copy(camTarget).add(camOffset);
   camera.lookAt(camTarget);
   // 准星射线直接读 matrixWorld：不等渲染就能对着本帧相机取地面点。
@@ -441,7 +517,7 @@ function turnCamera() {
 
 function updateCamera(dt) {
   if (state === 'MENU') { updateMenuCamera(dt); return; }
-  refreshCamOffset();
+  refreshCamOffset(world.arena.floor);
   const p = player.renderPos;
   if (player.state === 'falling') desired.set(p.x, Math.max(p.y, CAMERA.fallFollowMinY), p.z);
   else {
@@ -450,6 +526,11 @@ function updateCamera(dt) {
     const len = Math.hypot(ax, az) || 1;
     const k = (Math.min(1, len / 8) * CAMERA.aimOffset) / len;
     desired.x += ax * k; desired.z += az * k;
+    if (world.arena.floor === 2) {
+      // 桥口让出视野给对岸，深入平台后仍紧跟玩家。
+      desired.x -= THREE.MathUtils.clamp(desired.x * .5, -5, 5);
+      desired.z -= THREE.MathUtils.clamp(desired.z * .5, -1.6, 1.6);
+    }
   }
   const damping = player.state === 'falling' ? 2.5 : CAMERA.followDamping;
   camTarget.lerp(desired, 1 - Math.exp(-damping * dt));
@@ -500,12 +581,8 @@ function tick(dt) {
     waveBreakT -= h;
     if (waveBreakT <= 0) {
       if (campaign && !campaign.advance()) return;
-      const next = (battle?.wave ?? 0) + 1;
-      battle.startWave(next);
-      stats.wave = next;
-      stats.floor = campaign?.current.floor ?? 1;
-      stats.localWave = campaign?.current.stage ?? next;
-      setGameState('PLAYING');
+      const next = (campaign?.index ?? battle?.wave ?? 0) + 1;
+      enterWave(next);
       ui.banner(battle.waves[next - 1]?.title ?? `第 ${next} 波`, battle.waves[next - 1]?.sub ?? '');
     }
   }
@@ -534,7 +611,8 @@ function tick(dt) {
   ui.update(h, camera);
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
     wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT,
-    campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0 });
+    campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0,
+    arenaStatus: world.arena.status });
   if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
   // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
 }
@@ -564,7 +642,7 @@ function fitView(aspect) {
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanV));
   menuScale = Math.max(1, need / tanV);
   viewDist = CAMERA.distance * menuScale;
-  refreshCamOffset();
+  refreshCamOffset(world.arena.floor);
 }
 syncViewport();
 

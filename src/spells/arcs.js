@@ -51,9 +51,10 @@ export class Arcs {
       if (i > 0 && i < n) pts[i].add(dir.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.7, Math.random() - 0.5).multiplyScalar(k * 2));
     }
     for (let i = 0; i < n; i++) {
+      if (o.ground && (!Number.isFinite(o.ground(pts[i].x,pts[i].z)) || !Number.isFinite(o.ground(pts[i+1].x,pts[i+1].z)))) continue;
       this.seg(pts[i], pts[i + 1], w * 2.4, color, life);
       this.seg(pts[i], pts[i + 1], w, '#ffffff', life * 0.8);
-      if (o.branches !== false && Math.random() < 0.22) {
+      if (!o.ground && o.branches !== false && Math.random() < 0.22) {
         const end = dir.copy(pts[i]).add(sc.set(Math.random() - 0.5, Math.random() * 0.4 - 0.1, Math.random() - 0.5).multiplyScalar(len * 0.25 + 0.4));
         this.seg(pts[i], end, w * 1.2, color, life * 0.7);
       }

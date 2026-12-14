@@ -145,7 +145,7 @@ export class Enemy {
       return;
     }
     if (d > this.cfg.reach) {
-      edgeSafe(b.pos, this.dir);
+      if (!this.env.physics.landing) edgeSafe(b.pos, this.dir);
       const sp = normalEnemySpeed(this) * (t.state === 'alive' ? 1 : 0.5);
       b.drive.set(this.dir.x * sp, 0, this.dir.z * sp);
     } else {

@@ -92,6 +92,7 @@ export class Headmaster {
     this.hovering = null;
     this.intro = null;
     this.warning = warningRing(1);
+    for (const part of this.warning.children) env.physics.clipGround?.(part.material);
     this.warningLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: '#ff6352', transparent: true, opacity: 0.8, depthWrite: false }));
     this.warning.visible = this.warningLine.visible = false;
     env.scene.add(this.warning, this.warningLine);
@@ -226,13 +227,17 @@ export class Headmaster {
     const count = this.env.enemies.filter((e) => !e.dead && e.hp > 0 && e.kind !== 'boss' && !e.guard).length;
     const n = Math.min(this.cfg.summonCount, Math.max(0, cap - count));
     const kinds = this.enraged ? this.rageSummons : this.summons;
+    const workshopSpawns = this.env.world?.arena?.floor === 2 ? this.env.positions(n,true) : null;
     const face = Math.atan2(this.aimDir.x, this.aimDir.z), limit = APOTHEM - 1.2;
     for (let i = 0; i < n; i++) {
       // 在身前排成一个扇面，朝着英雄冲过去
       const a = face + (i - (n - 1) / 2) * 1.0;
       let x = this.body.pos.x + Math.sin(a) * 2.2, z = this.body.pos.z + Math.cos(a) * 2.2;
-      const extent = octagonExtent(x, z);
-      if (extent > limit) { x *= limit / extent; z *= limit / extent; }
+      if (workshopSpawns) ({x,z}=workshopSpawns[i]);
+      else {
+        const extent = octagonExtent(x, z);
+        if (extent > limit) { x *= limit / extent; z *= limit / extent; }
+      }
       this.env.spawnEnemy(kinds[i % kinds.length], x, z);
       this.env.particles.emit('burst', V().set(x, 0.6, z), { color: '#a55bff', count: 18, size: 0.14 });
     }
@@ -266,7 +271,7 @@ export class Headmaster {
     W.set(ux * radial - uz * this.strafe * 0.6, 0, uz * radial + ux * this.strafe * 0.6);
     if (W.lengthSq() < 1e-4) return;
     W.normalize();
-    edgeSafe(b.pos, W, 1.6);
+    if (!this.env.physics.landing) edgeSafe(b.pos, W, 1.6);
     const sp = c.speed * this.mul('speed');
     b.drive.set(W.x * sp, 0, W.z * sp);
     this.aim(heroes, dt * 3);
@@ -366,8 +371,9 @@ export class Headmaster {
       const h = team[pts.length % team.length].body.pos;
       const spread = pts.length < team.length ? 0.8 : 3.4;
       const a = Math.random() * TAU, r = Math.random() * spread;
-      const x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
-      if (octagonExtent(x, z) > APOTHEM - 1) continue;
+      let x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
+      if (ph.landing) ({x,z}=ph.landing({x,z},R));
+      else if (octagonExtent(x, z) > APOTHEM - 1) continue;
       if (pts.some((p) => Math.hypot(p.x - x, p.z - z) < R * 1.1)) continue;
       pts.push({ x, z });
     }

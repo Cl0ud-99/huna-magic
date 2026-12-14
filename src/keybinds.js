@@ -5,11 +5,12 @@ import { ELEMENTS } from './config.js';
 
 export const DEFAULT_BINDS = Object.freeze({
   up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', dash: 'ShiftLeft',
-  fire: 'KeyQ', water: 'KeyF', lightning: 'KeyE', rock: 'KeyR', ult: 'KeyG',
+  fire: 'KeyQ', water: 'KeyF', lightning: 'KeyE', rock: 'KeyR', ult: 'KeyG', jump: 'Space',
 });
 export const ACTIONS = [
   ['up', '前进'], ['left', '左移'], ['down', '后退'], ['right', '右移'], ['dash', '冲刺'],
   ['fire', '装填 火'], ['water', '装填 水'], ['lightning', '装填 雷'], ['rock', '装填 石'], ['ult', '大招'],
+  ['jump','星盘跳跃'],
 ];
 export const ACTION_NAMES = Object.fromEntries(ACTIONS);
 const ARROWS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
@@ -68,6 +69,9 @@ function changed() { sync(); save(); const snap = getBinds(); for (const fn of l
 export function loadBinds() {
   let saved = null;
   try { saved = JSON.parse(storage()?.getItem(STORE) ?? 'null'); } catch {}
+  if (saved && typeof saved==='object' && !saved.jump) {
+    saved.jump = ['Space',...Object.values(DEFAULT_BINDS)].find(code=>!Object.values(saved).map(norm).includes(code));
+  }
   Object.assign(binds, DEFAULT_BINDS);
   if (valid(saved)) for (const k of Object.keys(DEFAULT_BINDS)) binds[k] = norm(saved[k]);
   sync();

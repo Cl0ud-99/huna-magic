@@ -2,10 +2,11 @@
 // spells.el 使用元素 id；createCampaignBoss 在构造前解析为 ELEMENTS。
 export const BOSS_PROFILES = {
   alchemist: {
-    id: 'alchemist', name: '炼金监考官', hp: 96,
+    id: 'alchemist', name: '炼金监考官', hp: 84,
     cfg: {
-      hp: 96, speed: 2.5, castEvery: 2.8, telegraph: .9,
-      summonEvery: 12, firstSummon: 5, summonCap: 5, summonCount: 2,
+      hp: 84, speed: 2.5, castEvery: 2.8, telegraph: .9,
+      stompWindup: .8, stompCd: 4.2,
+      summonEvery: 15, firstSummon: 7, summonCap: 5, summonCount: 2,
       enrageAt: .5, chainDelay: .9, backfire: .05,
       enrage: {cast: 1, summon: 1, stomp: 1, speed: 1.08},
       corrupt: false,
@@ -30,9 +31,10 @@ export const BOSS_PROFILES = {
     },
   },
   archmage: {
-    id: 'archmage', name: '秘法总监', hp: 125,
+    id: 'archmage', name: '秘法总监', hp: 110,
     cfg: {
-      hp: 125, speed: 2.7, castEvery: 2.6, telegraph: .85,
+      hp: 110, speed: 2.7, castEvery: 2.6, telegraph: .85,
+      stompWindup: .7, stompCd: 3.8,
       summonEvery: 13, firstSummon: 6, summonCap: 6, summonCount: 2,
       enrageAt: .5, chainDelay: .85, backfire: .03,
       enrage: {cast: 1, summon: 1, stomp: 1, speed: 1.08},

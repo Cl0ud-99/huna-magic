@@ -12,7 +12,9 @@ test('战役手册实际渲染十八关、两位新首领和全队进修',()=>{
  const source=readFileSync(new URL('../src/campaign/guide.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'');
  vm.runInNewContext(source,{FLOORS,REWARDS,waveSummary,PRACTICE_BUILDS,ENEMIES,CAMPAIGN_ENEMIES,BOSS_PROFILES,document:{querySelector:()=>target}});
  assert.equal((target.innerHTML.match(/class="wave"/g)??[]).length,18);
- assert.ok(target.innerHTML.includes('3-6'));assert.ok(target.innerHTML.includes('炼金监考官 96HP'));
- assert.ok(target.innerHTML.includes('秘法总监 125HP'));assert.ok(target.innerHTML.includes('138固定总HP'));
+ assert.equal((target.innerHTML.match(/class="reward-tag"/g)??[]).length,6);
+ assert.ok(target.innerHTML.includes('3-6'));assert.ok(target.innerHTML.includes('炼金监考官 84HP'));
+ assert.ok(target.innerHTML.includes('秘法总监 110HP'));assert.ok(target.innerHTML.includes('121固定总HP'));
+ for(const term of ['双桥工坊','冷却管','深沟','星轨观测台','重试本关','星印','蒸汽','215 名敌人','964 HP','至少恢复到3心']) assert.ok(target.innerHTML.includes(term),term);
  assert.ok(target.innerHTML.includes('8秒增援'));assert.ok(!target.innerHTML.includes('undefined'));
 });

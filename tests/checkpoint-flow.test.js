@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { CAMERA, COMBAT, WAVES, ENEMY_TRIAL_WAVES } from '../src/config.js';
+import { ROLES, ROLE_ORDER } from '../src/roles.js';
+import { Battle } from '../src/battle.js';
+import { Hero } from '../src/entities/hero.js';
+import { Player } from '../src/entities.js';
+import { ElementSlots } from '../src/input.js';
+import { Teammate } from '../src/ai.js';
+import { PhysicsWorld } from '../src/physics.js';
+import { createGameStats } from '../src/stats.js';
+import { spellCtx, clearSpells } from '../src/spells.js';
+import { CampaignRun } from '../src/campaign/run.js';
+import { createCheckpoints } from '../src/campaign/checkpoint.js';
+import { applyBuild, resetBuild, settleWave } from '../src/campaign/effects.js';
+import { installCanvas } from './helpers/canvas.js';
+
+// 同 campaign-flow，跳过 WebGL 启动。运行真实开局、清场、波间推进、结算和 UI 回调。
+const source = readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const block = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+function setup(t) {
+  installCanvas(t);
+  const scene = new THREE.Scene(), physics = new PhysicsWorld();
+  const particles = {emit(){},clear(){}}, world = {reset(){},props:{refill(){}},groundAt:()=>0};
+  const previous = {...spellCtx}, rules = Hero.rules;
+  Object.assign(spellCtx,{scene,physics,particles,world,arcs:{clear(){}},say(){},sfx(){},shake(){}});
+  let value = null;
+  const storage = {getItem:()=>value, setItem(k,v){ value=v; }, removeItem(){ value=null; }};
+  const game = vm.createContext({THREE, CAMERA, COMBAT, WAVES, ENEMY_TRIAL_WAVES, ROLES, ROLE_ORDER,
+    Battle, Hero, Teammate, CampaignRun, applyBuild, resetBuild, settleWave, clearSpells, spellCtx,
+    createCheckpoints:()=>createCheckpoints(()=>storage), scene, physics, particles, world,
+    createGameStats, window:{}, renderer:{domElement:{focus(){}}}, audio:{play(){}}, camYaw:0,
+    player:new Player({scene,physics,particles,slots:new ElementSlots()}),
+    ui:null, startFx(){}, input:{enabled:false,setEnabled(on){this.enabled=on;}},
+    createUI(callbacks){return {...callbacks,setState(){},role:'ayan',campaign:{showReward(opts,choose){game.choose=choose;}},
+      banner(title){game.title=title;},clearFloaters(){},showAwards(){}};},
+  });
+  vm.runInContext([
+    block('let shakeAmt', 'const shake ='),block('const inGame =', 'ui.mute(audio.muted)'),
+    block('function prepareCampaignWave(', '// 点「开始考核」'),block('function finishMatch(', 'const camTarget ='),
+    `function advance(){const h = 4; ${block("if (state === 'WAVE_CLEAR') {", 'stats.elapsed += h;')} }`,
+    'stats = createGameStats();',
+    'globalThis.read = () => ({battle, state, campaign, stats, battleHeroes});',
+  ].join('\n'), game);
+  t.after(()=>{ game.resetSandbox(); Hero.rules=rules; Object.assign(spellCtx,previous); });
+  return {game, storage, read:game.read, clear(){const {battle}=game.read(); battle.clear();
+    battle.wave=game.read().campaign.index+1; battle.onWaveClear(battle.wave);}};
+}
+
+test('主流程按入场存档，失败重试重建 2-2 阵容与增援，统计回滚，跨模式不串档', t => {
+  const {game:g, read, storage, clear} = setup(t);
+  const original = structuredClone(ROLES.ayan.perks);
+  g.ui.onCampaign({});
+  assert.ok(storage.getItem());
+  for (let i=1; i<=7; i++) {
+    const entry = storage.getItem();
+    clear();
+    if (i===3 || i===6) {
+      assert.equal(read().state, 'CAMP_REWARD');
+      g.choose(i===3?'vitality':'fire');
+      g.choose('haste');
+    }
+    assert.equal(storage.getItem(),entry);
+    if (i===7) {
+      g.player.hp=2; g.player.energy=4; read().stats.elapsed=65;
+      spellCtx.events.emit('revive',{by:g.player});
+    }
+    g.advance();
+    assert.equal(read().battle.wave,i+1);
+    assert.notEqual(storage.getItem(),entry);
+  }
+  const {battle:old,stats} = read();
+  old.waveTime=6; stats.elapsed=90; stats.ayan.revives++;
+  g.player.hp=0; g.player.energy=0; g.player.state='downed';
+  g.player.cooldowns.fire=15; g.player.body.statuses.burn=5; g.player.shield=1;
+  g.physics.addZone({type:'ice',x:0,z:0,radius:3,life:10});
+  g.finishMatch('DEFEAT');
+  g.ui.role='master';
+  g.ui.onRetry();
+  const a=read();
+  assert.notEqual(old,a.battle); assert.equal(old.enemies.length,0);
+  assert.equal(a.battle.wave,8); assert.equal(a.battle.pendingCount,4);
+  assert.equal(a.battle.waveTime,0); assert.equal(a.battle.enemies.length,10);
+  old.onWaveClear(8);
+  assert.equal(read().state,'PLAYING'); assert.equal(a.campaign.cleared,false);
+  assert.equal(a.stats,stats); assert.equal(stats.elapsed,65); assert.equal(stats.ayan.revives,1);
+  assert.equal(stats.wave,8); assert.equal(stats.floor,2); assert.equal(stats.localWave,2);
+  assert.equal(stats.playerRole,'ayan'); assert.match(g.title,/2-2/);
+  assert.deepEqual(a.battleHeroes.map(h=>h.role.id).join(','),'ayan,master,ahdai,ayuan');
+  assert.deepEqual(a.campaign.build,['vitality','fire']);
+  assert.equal(g.player.hp,2); assert.equal(g.player.energy,4); assert.equal(g.player.maxHp,5);
+  assert.equal(g.player.state,'alive'); assert.equal(g.player.perks.fireBonus,3);
+  assert.equal(g.player.shield,0); assert.equal(g.player.body.statuses.burn,0);
+  assert.deepEqual(g.player.cooldowns,{}); assert.equal(g.physics.zones.length,0);
+  assert.deepEqual(ROLES.ayan.perks,original);
+  spellCtx.events.emit('revive',{by:g.player}); assert.equal(stats.ayan.revives,2);
+  const saved = storage.getItem();
+  g.resetSandbox();
+  for (const mode of ['trial','exam','campaign']) {
+    g.startMatch(mode,{practice:true,floor:3});
+    g.finishMatch('VICTORY'); g.resetSandbox();
+    assert.equal(storage.getItem(),saved);
+  }
+  assert.equal(g.ui.role,'master');
+  g.ui.onResume();
+  assert.equal(read().battle.wave,8); assert.equal(read().stats.ayan.revives,1);
+  assert.equal(g.player.role.id,'ayan');
+  g.finishMatch('DEFEAT'); g.ui.onRestart();
+  assert.equal(read().battle.wave,1); assert.equal(read().campaign.build.length,0);
+  assert.equal(read().stats.ayan.revives,0); assert.equal(read().stats.elapsed,0);
+});
+
+test('完整战役六次成长，最终胜利才删除存档，失效的继续操作不重开', t => {
+  const {game:g, read, storage, clear} = setup(t);
+  g.ui.onCampaign({});
+  const choices=['vitality','fire','haste','rescue','mobility','haste'];
+  for (let i=1; i<=18; i++) {
+    assert.ok(storage.getItem());
+    clear();
+    if(i===18){assert.equal(read().state,'CAMP_REWARD');assert.ok(storage.getItem());}
+    if (read().state==='CAMP_REWARD') g.choose(choices.shift());
+    if (i<18) g.advance();
+  }
+  assert.equal(read().state,'VICTORY'); assert.equal(choices.length,0);
+  assert.equal(storage.getItem(),null);
+  g.resetSandbox(); g.ui.onResume();
+  assert.equal(read().state,'MENU'); assert.equal(read().campaign,null);
+});

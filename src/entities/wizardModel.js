@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE, SPELLS } from '../config.js';
 import { clay, glowMaterial, haloSprite, trimCasters } from '../util.js';
+import { addOrnament, addRegalia, crownSegments } from './wizardCostumes.js';
 
 const V2 = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y));
 
@@ -63,9 +64,15 @@ export function buildWizard(o = {}) {
   const hat = new THREE.Group();
   hat.position.y = 0.97;
   yaw.add(hat);
-  add(hat, new THREE.LatheGeometry(V2([[0, 0.05], [0.3, 0.045], [0.56, 0.0], [0.7, -0.07], [0.69, -0.09], [0.55, -0.03], [0.3, 0.0], [0, 0.0]]), 32), mats.hat);
-  add(hat, new THREE.CylinderGeometry(0.335, 0.345, 0.1, 24), mats.trim, 0, 0.09, 0);
-  const segDims = [[0.34, 0.26, 0.34], [0.26, 0.18, 0.32], [0.18, 0.1, 0.3], [0.1, 0.008, 0.34]];
+  const crown = crownSegments[o.regalia];
+  if (crown) {
+    add(hat, new THREE.CylinderGeometry(.37, .354, .079, 16), mats.trim, 0, .045, 0);
+  } else {
+    add(hat, new THREE.LatheGeometry(V2([[0, 0.05], [0.3, 0.045], [0.56, 0.0], [0.7, -0.07], [0.69, -0.09], [0.55, -0.03], [0.3, 0.0], [0, 0.0]]), 32), mats.hat);
+    add(hat, new THREE.CylinderGeometry(0.335, 0.345, 0.1, 24), mats.trim, 0, 0.09, 0);
+    addOrnament(hat, o.palette);
+  }
+  const segDims = crown ?? [[0.34, 0.26, 0.34], [0.26, 0.18, 0.32], [0.18, 0.1, 0.3], [0.1, 0.008, 0.34]];
   const hatSegs = [];
   let parent = hat;
   let y = 0.04;
@@ -149,8 +156,10 @@ export function buildWizard(o = {}) {
   pointer.add(tri);
   root.add(pointer);
 
+  const model = { root, tilt, squash, yaw, eyes, hat, hatSegs, handL, handR, staff, crystal, crystalHalo, crystalLight, orbs, pointer, pointerMat: pMat, mats };
+  if (crown) model.regalia = addRegalia(model, o.regalia);
   trimCasters(root); // 眼睛 / 瞳孔 / 扣子 / 拇指 / 帽尖这些小件不再进阴影 pass
-  return { root, tilt, squash, yaw, eyes, hat, hatSegs, handL, handR, staff, crystal, crystalHalo, crystalLight, orbs, pointer, pointerMat: pMat, mats };
+  return model;
 }
 
 export function buildAimRing() {
