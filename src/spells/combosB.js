@@ -35,10 +35,10 @@ export function steamCannon(caster, dir, mode) {
   }
   for (let i = 0; i < 70; i++) {
     const a = rnd(-0.62, 0.62), cs = Math.cos(a), sn = Math.sin(a), sp = rnd(8, 15);
-    particles.spawn({ pos: o, vel: V().set((dir.x * cs + dir.z * sn) * sp, rnd(-0.5, 1.8), (-dir.x * sn + dir.z * cs) * sp), life: rnd(0.45, 0.75), size: 0.18, sizeEnd: 0.65, color: STEAM[i % 3], drag: 2.8 });
+    particles.spawn({ pos: o, vel: V().set((dir.x * cs + dir.z * sn) * sp, dir.y * sp + rnd(-0.5, 1.8), (-dir.x * sn + dir.z * cs) * sp), life: rnd(0.45, 0.75), size: 0.18, sizeEnd: 0.65, color: STEAM[i % 3], drag: 2.8 });
   }
   const fx = b.pos.x + dir.x * 3.6, fz = b.pos.z + dir.z * 3.6;
-  if (physics.groundAt(fx, fz) !== -Infinity) addZone('fog', fx, fz, b);
+  addZone('fog', fx, fz, b, { y: b.pos.y + dir.y * 3.6 });
   physics.applyImpulse(b, V().set(-dir.x * 4, 1, -dir.z * 4), 0.3);
   ctx.shake(0.3);
   ctx.sfx('steam', o);
@@ -51,6 +51,7 @@ export function laser(caster, dir, mode) {
   const { arcs, particles, physics } = ctx;
   const spin = mode === 'nova';
   let ang = Math.atan2(dir.x, dir.z);
+  let pitch = spin ? 0 : Math.asin(dir.y);
   const start = ang;
   const cool = new Map();
   const head = grabLight('#ff8a2a', 8, 7);
@@ -69,15 +70,18 @@ export function laser(caster, dir, mode) {
         let target = Math.atan2(aim.x, aim.z);
         let diff = target - ang;
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        ang += diff * (1 - Math.exp(-2.2 * dt));
+        const follow = 1 - Math.exp(-2.2 * dt);
+        ang += diff * follow;
+        pitch += (Math.asin(aim.y) - pitch) * follow;
       }
       ang += rnd(-0.08, 0.08);
-      d.set(Math.sin(ang), 0, Math.cos(ang));
+      const horizontal = Math.cos(pitch);
+      d.set(Math.sin(ang) * horizontal, Math.sin(pitch), Math.cos(ang) * horizontal);
       originOf(caster, from);
       low.set(b.pos.x, b.pos.y + 0.75, b.pos.z);
       const { hits, length } = sweep(low, d, 14, 0.3, b);
       end.copy(from).addScaledVector(d, length);
-      end.y = Math.max(from.y - 0.25, b.pos.y + 0.55);
+      end.y = Math.max(from.y - 0.25, b.pos.y + 0.55) + d.y * length;
       const w = 1 + Math.sin(t * 60) * 0.15;
       arcs.beam(from, end, 0.32 * w, '#ff6a2a');
       arcs.beam(from, end, 0.14 * w, '#ffd24a');
@@ -92,7 +96,8 @@ export function laser(caster, dir, mode) {
         cool.set(body, now + rnd(0.12, 0.4));
         hit(body, { by: b, dmg: 1, laser: true, fire: true, impulse: V().set(d.x * 5, 1.5, d.z * 5), stun: 0.3, spell: 'fire+lightning' });
       }
-      b.vel.addScaledVector(d, -6 * dt);
+      b.vel.x -= d.x * 6 * dt;
+      b.vel.z -= d.z * 6 * dt;
       shakeT -= dt;
       if (shakeT <= 0) { shakeT = 0.1; ctx.shake(0.05); }
       sfxT -= dt;

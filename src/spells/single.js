@@ -44,7 +44,7 @@ export function fire(caster, dir, mode) {
       for (let i = 0; i < 6; i++) {
         const a = rnd(-0.4, 0.4);
         const cs = Math.cos(a), sn = Math.sin(a), sp = rnd(7, 10.5);
-        particles.spawn({ pos: o, vel: V().set((d.x * cs + d.z * sn) * sp, rnd(-0.3, 0.8), (-d.x * sn + d.z * cs) * sp), life: rnd(0.32, 0.48), size: 0.1, sizeEnd: 0.36, color: pick(FIRE), glow: true, drag: 2.4 });
+        particles.spawn({ pos: o, vel: V().set((d.x * cs + d.z * sn) * sp, d.y * sp + rnd(-0.3, 0.8), (-d.x * sn + d.z * cs) * sp), life: rnd(0.32, 0.48), size: 0.1, sizeEnd: 0.36, color: pick(FIRE), glow: true, drag: 2.4 });
       }
       if (light) { light.light.position.copy(o).addScaledVector(d, 1.6); light.light.intensity = 9 + Math.random() * 4; }
       if (acc >= 0.07) {
@@ -119,11 +119,14 @@ export function lightning(caster, dir, mode) {
     return null;
   }
   const from = originOf(caster, V());
-  const { hits, length } = sweep(V().set(b.pos.x, b.pos.y + 0.7, b.pos.z), dir, 10, 0.45, b);
+  const start = V().set(b.pos.x, b.pos.y + 0.7, b.pos.z);
+  const range = caster.airAim ? Math.min(10, start.distanceTo(caster.aimPoint)) : 10;
+  const { hits, length } = sweep(start, dir, range, 0.45, b);
   const first = hits[0]?.body;
-  const end = first ? chest(first, V()) : V().copy(from).addScaledVector(dir, length);
-  if (!first) { const g = physics.groundAt(end.x, end.z); end.y = g === -Infinity ? b.pos.y : Math.max(g, -0.06); }
-  if (!first && length < 10 - 1e-6) ctx.events.emit('boltWall', { pos: V().copy(end), by: b }); // 雷电被墙截断：打在建筑上
+  const end = first ? chest(first, V()) : V().copy(start).addScaledVector(dir, length);
+  if (!first && caster.airAim && length === range && range < 10) end.copy(caster.aimPoint);
+  if (!first && !caster.airAim) { const g = physics.groundAt(end.x, end.z); end.y = g === -Infinity ? b.pos.y : Math.max(g, -0.06); }
+  if (!first && length < range - 1e-6) ctx.events.emit('boltWall', { pos: V().copy(end), by: b });
   arcs.zap(from, end, { width: 0.08, life: 0.22 });
   flash(end, '#ffe135', 20, 0.25);
   particles.emit('spark', end, { color: '#fff6a8', count: 10 });
@@ -148,7 +151,7 @@ export function rock(caster, dir, mode) {
   const { particles, physics } = ctx;
   physics.applyImpulse(b, V().set(-dir.x * 1.5, 0, -dir.z * 1.5), 0.1);
   new Projectile({
-    pos: originOf(caster, V()), vel: V().set(dir.x * 13, 5.5, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
+    pos: originOf(caster, V()), vel: V().set(dir.x * 13, 5.5 + dir.y * 13, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
     object: rockMesh(0.4), ground: 'bounce', maxBounces: 1, groundE: 0.45,
     buildingHit: { dmg: 2, heavy: true },
     onStep(p, dt) { p.object.rotation.x += dt * 8; p.object.rotation.z += dt * 5; },

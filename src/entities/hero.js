@@ -84,7 +84,8 @@ export class Hero {
   }
 
   computeAimDir() {
-    this.aimDir.set(this.aimPoint.x - this.body.pos.x, 0, this.aimPoint.z - this.body.pos.z);
+    this.aimDir.subVectors(this.aimPoint, this.body.pos);
+    this.aimDir.y = this.airAim ? Math.max(0, this.aimDir.y - this.body.height * 0.7) : 0;
     if (this.aimDir.lengthSq() < 1e-4) this.aimDir.set(0, 0, 1);
     return this.aimDir.normalize();
   }

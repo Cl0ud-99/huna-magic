@@ -67,7 +67,9 @@ export class Input extends Emitter {
     this.slots = new ElementSlots();
     this.raycaster = new THREE.Raycaster();
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.airPoint = new THREE.Vector3();
     this.aimPoint = new THREE.Vector3(0, 0, 0);
+    this.airAim = false;
     this.moveDir = new THREE.Vector3();
     this.dragHeld = false; // 中键按住：左右拖动转视角
     this.dragX = 0; // 上一次拖动时的光标横坐标
@@ -182,12 +184,21 @@ export class Input extends Emitter {
     return d;
   }
 
-  // 每帧调用：准星射线 → 地面瞄准点；W/A/S/D → 以镜头朝向为准的移动方向（与准星无关，可以边退边打）
-  update(origin, groundY = 0) {
+  update(origin, groundY = 0, groundAt = null) {
     if (!this.enabled) { this.clearPressed(); return; }
+    this.airAim = false;
     this.plane.constant = -groundY;
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    this.raycaster.ray.intersectPlane(this.plane, this.aimPoint);
+    const ray = this.raycaster.ray;
+    if (ray.intersectPlane(this.plane, this.aimPoint) && groundAt && !Number.isFinite(groundAt(this.aimPoint.x, this.aimPoint.z))) {
+      this.airAim = true;
+      this.plane.constant = -(groundY + 1.2);
+      if (ray.intersectPlane(this.plane, this.airPoint) && !Number.isFinite(groundAt(this.airPoint.x, this.airPoint.z))) {
+        this.aimPoint.copy(this.airPoint);
+      } else {
+        this.plane.constant = -groundY;
+      }
+    }
     this.moveDir.set(0, 0, 0);
     const x = Number(this.pressed(moveCodes('right'))) - Number(this.pressed(moveCodes('left')));
     const z = Number(this.pressed(moveCodes('up'))) - Number(this.pressed(moveCodes('down')));

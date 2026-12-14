@@ -71,7 +71,8 @@ export function castSpell(caster, elements, mode, aimDir) {
     return false;
   }
   caster.cooldowns[key] = ctx.physics.time + (book?.cd ?? 0.5) * (caster.perks?.cdMul ?? 1);
-  const dir = tmp2.copy(aimDir ?? caster.aimDir ?? tmp.set(0, 0, 1)).setY(0);
+  const dir = tmp2.copy(aimDir ?? caster.aimDir ?? tmp.set(0, 0, 1));
+  if (mode === 'nova') dir.y = 0;
   if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
   dir.normalize();
   // 湿身搓雷：电流先走自己，抽搐 1.5 秒并打断施法

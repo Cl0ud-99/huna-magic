@@ -2,14 +2,14 @@
 // 过载惩罚复用：label=true 印 100t、更大、警示更短
 import * as THREE from 'three';
 import { ctx, hit, flash, ctrlScale } from './core.js';
-import { groundTarget } from './aim.js';
+import { freeTarget } from './aim.js';
 import { buildAnvil, warningRing } from './models.js';
 
 const V = () => new THREE.Vector3();
 
 export function anvilSpell(caster, dir, mode) {
   const b = caster.body;
-  const p = mode === 'nova' ? V().set(b.pos.x, 0, b.pos.z) : groundTarget(caster, 12, V());
+  const p = mode === 'nova' ? V().set(b.pos.x, b.pos.y, b.pos.z) : freeTarget(caster, 12, V());
   if (mode === 'nova') ctx.say(b, '头顶好像有点黑…', '#ffd0d0');
   return dropAnvil(p, { by: b, caster });
 }
@@ -19,7 +19,8 @@ export function dropAnvil(pos, o = {}) {
   const scale = o.scale ?? 1;
   const warn = o.warn ?? 1.1;
   const g = physics.groundAt(pos.x, pos.z);
-  const gy = g === -Infinity ? 0 : g;
+  const air = !Number.isFinite(g);
+  const gy = air ? pos.y : g;
   const ring = warningRing(1.3 * scale);
   ring.position.set(pos.x, gy + 0.06, pos.z);
   scene.add(ring);
@@ -48,7 +49,7 @@ export function dropAnvil(pos, o = {}) {
       } else if (phase === 'fall') {
         const k = Math.min(1, t / FALL);
         anvil.position.set(pos.x, gy + 14 * (1 - k * k), pos.z);
-        if (k >= 1) { phase = 'stay'; t = 0; impact(); }
+        if (k >= 1) { phase = air ? 'sink' : 'stay'; t = 0; impact(); }
       } else if (phase === 'stay') {
         // 停留期间：没被压扁的实体不能穿过铁砧
         for (const body of physics.bodies) {
@@ -61,8 +62,8 @@ export function dropAnvil(pos, o = {}) {
         if (t >= STAY) { phase = 'sink'; t = 0; }
       } else {
         const k = Math.min(1, t / SINK);
-        anvil.position.y = gy - 1.8 * scale * k * k;
-        anvil.scale.setScalar(scale * (1 - 0.3 * k));
+        anvil.position.y = gy - (air ? 14 : 1.8 * scale) * k * k;
+        anvil.scale.setScalar(scale * (1 - (air ? 1 : 0.3) * k));
         if (k >= 1) this.dispose();
       }
     },
@@ -80,7 +81,7 @@ export function dropAnvil(pos, o = {}) {
       squashed.add(body);
       if (body.userData.actor) hitActor = true;
       body.statuses.squashed = 2 * ctrlScale(body); // 韧性缩短压扁时间
-      body.pos.y = gy;
+      if (!air) body.pos.y = gy;
       body.vel.set(0, 0, 0);
       hit(body, { by: o.by ?? null, dmg: 3, heavy: true, squash: true, stun: 0.3, spell: o.label ? 'overload-anvil' : 'rock+rock' });
       ctx.events.emit('anvilSquash', { body, by: o.by ?? null });

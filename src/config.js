@@ -158,15 +158,15 @@ export const SPELL_BOOK = {
   lightning: { combo: 'E', name: '折线闪电', color: '#ffe135', cd: 0.3, desc: '左：闪电命中再弹射一次｜右：电弧环（湿身必反噬）' },
   rock: { combo: 'R', name: '扔大石头', color: '#b5895a', cd: 0.35, desc: '左：抛石撞人、砸碎木箱｜右：石甲护盾挡 1 点伤害（6 秒），顺手震开身边' },
   'fire+fire': { combo: 'Q+Q', name: '后坐力大爆弹', color: '#ff7a1a', cd: 0.6, desc: '左：巨型火球，后坐力把自己崩飞｜右：脚下引爆火箭跳' },
-  'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：瞄准处铺 8 秒冰面｜右：脚下铺冰 + 滑铲' },
+  'water+water': { combo: 'F+F', name: '零摩擦滑冰场', color: '#a8f0ff', cd: 0.5, desc: '左：准星处铺 8 秒冰场（可悬空）｜右：脚下铺冰 + 滑铲' },
   'lightning+lightning': { combo: 'E+E', name: '抽风闪电球', color: '#fff27a', cd: 0.6, desc: '左：乱窜雷球专劈最近的人｜右：两颗迷你抽风球' },
-  'rock+rock': { combo: 'R+R', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：1.1 秒后铁砧砸落压扁｜右：砸在自己头顶' },
+  'rock+rock': { combo: 'R+R', name: '天降巨型铁砧', color: '#7a7f8c', cd: 0.8, desc: '左：预警 1.1 秒后砸落，可砸向平台外｜右：砸在自己头顶' },
   'fire+water': { combo: 'Q+F', name: '蒸汽大炮', color: '#f4f8ff', cd: 0.6, desc: '左：扇形气浪吹飞 + 浓雾｜右：全向蒸汽冲浪' },
   'fire+lightning': { combo: 'Q+E', name: '失控高压激光', color: '#ff9a3c', cd: 0.9, desc: '左：1.6 秒乱抖激光｜右：360° 旋转扫射' },
   'fire+rock': { combo: 'Q+R', name: '弹跳保龄火球', color: '#ff6a3a', cd: 0.6, desc: '左：弹跳火球撞墙反弹｜右：碎石火爆掀翻自己' },
-  'water+lightning': { combo: 'F+E', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：6 秒带电水洼｜右：铺在自己脚下' },
+  'water+lightning': { combo: 'F+E', name: '漏电洗脚盆', color: '#7fe9ff', cd: 0.6, desc: '左：铺 6 秒带电水洼，可悬空｜右：铺在自己脚下' },
   'water+rock': { combo: 'F+R', name: '滚动大泥球', color: '#8a6a4a', cd: 0.6, desc: '左：越滚越大，粘住一切｜右：把自己裹进泥球' },
-  'lightning+rock': { combo: 'E+R', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：磁力奇点吸拢再炸开｜右：以自己为吸力中心' },
+  'lightning+rock': { combo: 'E+R', name: '磁力乱吸怪', color: '#c08cff', cd: 0.8, desc: '左：吸拢后在地面炸开，悬空时向下砸｜右：以自己为吸力中心' },
 };
 export const ELEMENT_ORDER = ['fire', 'water', 'lightning', 'rock'];
 

@@ -1,10 +1,10 @@
 // 双元素组合（下）：QR 弹跳保龄火球 / FE 漏电洗脚盆 / ER 磁力乱吸怪
 import * as THREE from 'three';
 import { ctx, hit, explode, flash, chest } from './core.js';
-import { originOf, groundTarget } from './aim.js';
+import { originOf, freeTarget } from './aim.js';
 import { Projectile, projectiles } from './projectile.js';
 import { glowBall, rockMesh, GEO } from './models.js';
-import { addZone } from './zoneFx.js';
+import { addZone, castZone } from './zoneFx.js';
 import { glowMaterial } from '../util.js';
 
 const V = () => new THREE.Vector3();
@@ -32,7 +32,7 @@ export function bowling(caster, dir, mode) {
   physics.applyImpulse(b, V().set(-dir.x * 2.5, 0, -dir.z * 2.5), 0.15);
   ctx.sfx('throw', b.pos);
   new Projectile({
-    pos: originOf(caster, V()), vel: V().set(dir.x * 12, 2, dir.z * 12), radius: 0.5, gravity: -26, life: 4.5,
+    pos: originOf(caster, V()), vel: V().set(dir.x * 12, 2 + dir.y * 12, dir.z * 12), radius: 0.5, gravity: -26, life: 4.5,
     caster: b, immune: 0.35, object: g, light: '#ff7a2a', lightPower: 7,
     ground: 'roll', groundE: 0.55, wall: 'bounce', wallE: 0.95, pierce: true,
     buildingHit: { dmg: 2, heavy: true, fire: true },
@@ -62,23 +62,23 @@ export function bowling(caster, dir, mode) {
 
 export function shockPuddle(caster, dir, mode) {
   const b = caster.body;
-  const p = mode === 'nova' ? V().set(b.pos.x, 0, b.pos.z) : groundTarget(caster, 10, V());
-  if (!addZone('shock', p.x, p.z, b)) return null;
-  ctx.particles.emit('splash', V().set(p.x, 0.1, p.z), { strength: 7 });
-  ctx.arcs.burst(V().set(p.x, 0.3, p.z), 6);
-  if (mode !== 'nova') ctx.arcs.zap(originOf(caster, V()), V().set(p.x, 0.15, p.z), { color: '#bff6ff', width: 0.05, life: 0.18 });
+  const p = V().copy(castZone('shock', caster, mode));
+  ctx.particles.emit('splash', V().set(p.x, p.y + 0.1, p.z), { strength: 7 });
+  ctx.arcs.burst(V().set(p.x, p.y + 0.3, p.z), 6);
+  if (mode !== 'nova') ctx.arcs.zap(originOf(caster, V()), V().set(p.x, p.y + 0.15, p.z), { color: '#bff6ff', width: 0.05, life: 0.18 });
   else ctx.say(b, '脚底麻麻的…', '#bff6ff');
   ctx.sfx('splash', p);
   ctx.sfx('zap', p);
   return null;
 }
 
-// ER：1.2 秒内把半径 6.5 内所有实体（连同飞行中的法术球）吸成一团，然后猛地向外炸开
 export function magnet(caster, dir, mode) {
   const b = caster.body;
   const { scene, physics, particles, arcs } = ctx;
   const self = mode === 'nova';
-  const center = self ? V() : groundTarget(caster, 10, V()).add(V().set(0, 1.2, 0));
+  const center = self ? b.pos.clone() : freeTarget(caster, 10);
+  const overVoid = !self && !Number.isFinite(physics.groundAt(center.x, center.z));
+  center.y += 1.2;
   const orb = glowBall('#b05cff', 0.45, 3.4);
   const ringMat = glowMaterial('#ffd24a', { transparent: true, opacity: 0.85 });
   const rings = [0, 1].map(() => new THREE.Mesh(GEO.torus, ringMat));
@@ -117,7 +117,7 @@ export function magnet(caster, dir, mode) {
   };
 
   function blast() {
-    const hits = physics.radialImpulse(center, R, 15, 9, self ? b : null);
+    const hits = overVoid ? physics.radialImpulse(center, R, 0, -9) : physics.radialImpulse(center, R, 15, 9, self ? b : null);
     for (const h of hits) hit(h.body, { by: b, dmg: 1, shock: true, heavy: true, spell: 'lightning+rock' });
     particles.emit('burst', center, { color: '#b05cff', count: 36, size: 0.18 });
     particles.emit('burst', center, { color: '#ffd24a', count: 18, size: 0.12 });

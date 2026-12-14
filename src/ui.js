@@ -54,7 +54,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
       <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
-      <div><kbd class="w">左键</kbd><span>前放</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 站到倒地队友身边就能拉起</span></div>
+      <div><kbd class="w">左键</kbd><span>前放（可悬空）</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 站到倒地队友身边就能拉起</span></div>
     </div>
     <div class="hm-combo"><span class="hm-ult"><i></i><b data-bind="ult"></b></span></div>
     <div class="hm-debug">

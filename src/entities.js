@@ -15,10 +15,11 @@ export class Player extends Hero {
     this.applyRole(role); // 开局时 main 会换成玩家选中的角色
   }
 
-  setInput(moveDir, aimPoint, aimY) {
+  setInput(moveDir, aimPoint, aimY, airAim = false) {
     this.moveDir.copy(moveDir);
     this.aimPoint.copy(aimPoint);
     this.aimY = aimY;
+    this.airAim = airAim;
   }
 
   // Shift 冲刺：沿当前移动方向猛冲一小段；冷却中、被控住或没在移动时返回 false

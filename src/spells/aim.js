@@ -9,16 +9,17 @@ export function originOf(caster, out = new THREE.Vector3()) {
   return out.set(b.pos.x, b.pos.y + b.height * 0.7, b.pos.z);
 }
 
-// 地面落点：限制在施法距离内，并收进岛内（区域、铁砧不会落到岛外）
+function rangedPoint(caster, maxRange, out) {
+  const origin = caster.body.pos;
+  const aim = caster.aimPoint ?? origin;
+  const distance = Math.hypot(aim.x - origin.x, aim.z - origin.z);
+  if (distance <= maxRange) return out.copy(aim);
+  return out.set(aim.x - origin.x, 0, aim.z - origin.z).multiplyScalar(maxRange / distance).add(origin);
+}
+
 export function groundTarget(caster, maxRange, out = new THREE.Vector3()) {
-  const b = caster.body;
-  const ap = caster.aimPoint ?? b.pos;
-  let dx = ap.x - b.pos.x;
-  let dz = ap.z - b.pos.z;
-  const d = Math.hypot(dx, dz);
-  if (d > maxRange) { dx *= maxRange / d; dz *= maxRange / d; }
-  out.set(b.pos.x + dx, 0, b.pos.z + dz);
-  if (ctx.physics.landing) return Object.assign(out, ctx.physics.landing(out, .3, b.pos, maxRange));
+  rangedPoint(caster, maxRange, out).setY(0);
+  if (ctx.physics.landing) return Object.assign(out, ctx.physics.landing(out, .3, caster.body.pos, maxRange));
   const ext = octagonExtent(out.x, out.z);
   const lim = APOTHEM - 1.2;
   if (ext > lim) out.multiplyScalar(lim / ext);
@@ -27,24 +28,32 @@ export function groundTarget(caster, maxRange, out = new THREE.Vector3()) {
   return out;
 }
 
+export function freeTarget(caster, maxRange, out = new THREE.Vector3()) {
+  if (caster.team === 'enemy') return groundTarget(caster, maxRange, out);
+  rangedPoint(caster, maxRange, out);
+  const ground = ctx.physics.groundAt(out.x, out.z);
+  return out.setY(Number.isFinite(ground) ? ground : caster.aimPoint?.y ?? caster.body.pos.y);
+}
+
 export function cone(origin, dir, range, halfAngle, exclude = null) {
   const out = [];
   const cos = Math.cos(halfAngle);
+  const horizontal = Math.hypot(dir.x, dir.z);
   for (const b of ctx.physics.bodies) {
     if (b === exclude) continue;
     const dx = b.pos.x - origin.x;
     const dz = b.pos.z - origin.z;
     const dy = b.pos.y + b.height * 0.5 - origin.y;
-    if (Math.abs(dy) > 2.2) continue;
     const d = Math.hypot(dx, dz);
-    if (d > range + b.radius) continue;
-    if (d > 0.6 && (dx * dir.x + dz * dir.z) / d < cos) continue;
+    if (Math.abs(dy) > range + b.height * 0.5) continue;
+    if (Math.abs(dy * horizontal - d * dir.y) > 2.2) continue;
+    if (d > range * horizontal + b.radius) continue;
+    if (d > 0.6 && dx * dir.x + dz * dir.z < cos * d * horizontal) continue;
     out.push({ body: b, d, f: 1 - Math.min(1, d / (range + b.radius)) });
   }
   return out;
 }
 
-// 射线贴着地面平扫：返回与射线距离 < width 的实体（按距离排序）以及被静态物体截断后的长度
 export function sweep(from, dir, len, width, exclude = null) {
   const step = 0.25;
   let L = len;
@@ -54,11 +63,13 @@ export function sweep(from, dir, len, width, exclude = null) {
     if (ctx.physics.staticHit(p, 0.08)) { L = s; break; }
   }
   const hits = [];
+  const horizontalSq = dir.x ** 2 + dir.z ** 2;
   for (const b of ctx.physics.bodies) {
     if (b === exclude) continue;
     const cx = b.pos.x - from.x;
     const cz = b.pos.z - from.z;
-    const t = cx * dir.x + cz * dir.z;
+    const t = horizontalSq > 1e-6 ? (cx * dir.x + cz * dir.z) / horizontalSq
+      : (b.pos.y + b.height * 0.5 - from.y) / dir.y;
     if (t < 0 || t > L + b.radius) continue;
     const py = from.y + dir.y * t;
     if (py < b.pos.y - 0.3 || py > b.pos.y + b.height + 0.3) continue;

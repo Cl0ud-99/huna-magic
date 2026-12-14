@@ -1,6 +1,7 @@
 // 法术共享核心：上下文、6 盏复用点光源池、闪光、统一受击结算 hit()、通用爆炸 explode()、水域导电 conduct()
 import * as THREE from 'three';
 import { ELEMENT_ORDER, PROPS_FX } from '../config.js';
+import { atZoneHeight, inZone } from '../physics/zones.js';
 
 class Emitter {
   constructor() { this.map = new Map(); }
@@ -161,27 +162,27 @@ const WET_SHOCK_GUARD = 3; // 水电僵直保护期（秒）
 // 雷电落点若在喷泉或带电水洼里：电弧沿整片水域瞬间传导
 export function conduct(pos, by) {
   const { physics } = ctx;
-  if (!Number.isFinite(physics.groundAt(pos.x,pos.z))) return false;
-  const water = physics.waters.find(w => (pos.x-w.x)**2 + (pos.z-w.z)**2 < w.radius**2 && pos.y < w.surfaceY+.8);
-  const puddles = physics.zonesAt(pos.x, pos.z, 'shock');
+  const water = Number.isFinite(physics.groundAt(pos.x, pos.z))
+    ? physics.waters.find(pool => (pos.x - pool.x) ** 2 + (pos.z - pool.z) ** 2 < pool.radius ** 2 && pos.y < pool.surfaceY + .8)
+    : null;
+  const puddles = physics.zonesAt(pos.x, pos.z, 'shock').filter(zone => !zone.dead && atZoneHeight(physics, zone, pos));
   if (!water && !puddles.length) return false;
   for (const b of physics.bodies) {
-    const ground=physics.groundAt(b.pos.x,b.pos.z);
-    if (!Number.isFinite(ground) || b.offIsland || b.fallen) continue;
-    const inPuddle = puddles.some((z) => (b.pos.x - z.x) ** 2 + (b.pos.z - z.z) ** 2 < z.radius ** 2);
-    const connected = water && b.inWater && (b.pos.x-water.x)**2 + (b.pos.z-water.z)**2 < water.radius**2;
-    if (connected || (inPuddle && Math.abs(b.pos.y-ground) <= .35)) {
+    if (b.offIsland || b.fallen) continue;
+    const connected = water && b.inWater && Number.isFinite(physics.groundAt(b.pos.x, b.pos.z))
+      && (b.pos.x - water.x) ** 2 + (b.pos.z - water.z) ** 2 < water.radius ** 2;
+    if (connected || puddles.some(zone => inZone(physics, zone, b))) {
       b.statuses.wet = Math.max(b.statuses.wet, 2);
       hit(b, { by, dmg: 1, shock: true, spell: 'conduct' });
     }
   }
-  const c = water ?? puddles[0], y = (water?.surfaceY ?? 0) + .05;
+  const c = water ?? puddles[0], y = (water?.surfaceY ?? c.y) + .05;
   for (let i = 0; i < 7; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = c.radius * (0.4 + Math.random() * 0.55);
     tmp2.set(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r);
-    if (Number.isFinite(physics.groundAt(tmp2.x,tmp2.z))) ctx.arcs.zap(tmp.set(pos.x,y,pos.z),tmp2,{color:'#bff6ff',life:.28,ground:physics.clipGround && physics.groundAt});
+    if (c.air || Number.isFinite(physics.groundAt(tmp2.x, tmp2.z))) ctx.arcs.zap(tmp.set(pos.x,y,pos.z),tmp2,{color:'#bff6ff',life:.28,ground:!c.air && physics.clipGround && physics.groundAt});
   }
-  ctx.say(tmp.set(c.x, 1.4, c.z), '整池导电！', '#bff6ff');
+  ctx.say(tmp.set(c.x, y + 1.35, c.z), '整池导电！', '#bff6ff');
   return true;
 }

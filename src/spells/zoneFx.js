@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ZONES } from '../config.js';
 import { ctx } from './core.js';
+import { freeTarget } from './aim.js';
 import { glowMaterial } from '../util.js';
 
 const visuals = [];
@@ -14,11 +15,18 @@ const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 const rnd = (a, b) => a + (b - a) * Math.random();
 
+export function castZone(type, caster, mode) {
+  const point = mode === 'nova' ? caster.body.pos : freeTarget(caster, 10);
+  const air = !Number.isFinite(ctx.physics.groundAt(point.x, point.z));
+  return addZone(type, point.x, point.z, caster.body, air ? { air, y: point.y } : {});
+}
+
 export function addZone(type, x, z, by = null, extra = {}) {
-  if (type!=='fog' && !Number.isFinite(ctx.physics.groundAt(x,z))) return null;
-  const zone = ctx.physics.addZone({ type, x, z, by, ...ZONES[type], ...extra });
+  const ground = ctx.physics.groundAt(x, z);
+  if (type !== 'fog' && !Number.isFinite(ground) && !extra.air) return null;
+  const zone = ctx.physics.addZone({ type, x, z, y: Math.max(0, ground), by, ...ZONES[type], ...extra });
   const g = new THREE.Group();
-  g.position.set(x, 0, z);
+  g.position.set(x, zone.y, z);
   const v = { zone, g, mats: [], puffs: [], t: 0 };
   if (type === 'ice') {
     const mat = new THREE.MeshStandardMaterial({ color: '#d4f3ff', emissive: '#7fd6ff', emissiveIntensity: 0.3, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.78, depthWrite: false });
@@ -63,7 +71,7 @@ export function addZone(type, x, z, by = null, extra = {}) {
     }
     v.mats.push([mat, 0.88]);
   }
-  if (type!=='fog' && ctx.physics.clipGround) for (const [material] of v.mats) ctx.physics.clipGround(material);
+  if (type !== 'fog' && !zone.air && ctx.physics.clipGround) for (const [material] of v.mats) ctx.physics.clipGround(material);
   ctx.scene.add(g);
   visuals.push(v);
   return zone;
@@ -84,9 +92,9 @@ export function updateZoneFx(dt) {
     if (z.type === 'shock' && Math.random() < 0.55) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * z.radius * 0.9;
-      tmp.set(z.x + Math.cos(a) * r, 0.08, z.z + Math.sin(a) * r);
-      tmp2.set(tmp.x + rnd(-0.9, 0.9), 0.1 + Math.random() * 0.25, tmp.z + rnd(-0.9, 0.9));
-      arcs.zap(tmp, tmp2, { ground:ctx.physics.clipGround && ctx.physics.groundAt, color: Math.random() < 0.5 ? '#fff6a8' : '#bff6ff', life: 0.1, width: 0.03, step: 0.2, jag: 0.6, branches: false });
+      tmp.set(z.x + Math.cos(a) * r, z.y + 0.08, z.z + Math.sin(a) * r);
+      tmp2.set(tmp.x + rnd(-0.9, 0.9), z.y + 0.1 + Math.random() * 0.25, tmp.z + rnd(-0.9, 0.9));
+      arcs.zap(tmp, tmp2, { ground: !z.air && ctx.physics.clipGround && ctx.physics.groundAt, color: Math.random() < 0.5 ? '#fff6a8' : '#bff6ff', life: 0.1, width: 0.03, step: 0.2, jag: 0.6, branches: false });
     } else if (z.type === 'fire' && k > 0.2) {
       tmp.set(z.x + rnd(-0.45, 0.45), 0.08, z.z + rnd(-0.45, 0.45));
       if (!Number.isFinite(ctx.physics.groundAt(tmp.x,tmp.z))) continue;

@@ -1,10 +1,10 @@
 // 双元素组合（上）：QQ 后坐力大爆弹 / FF 零摩擦滑冰场 / EE 抽风闪电球
 import * as THREE from 'three';
 import { ctx, hit, explode, flash, chest, conduct } from './core.js';
-import { originOf, groundTarget, nearest } from './aim.js';
+import { originOf, nearest } from './aim.js';
 import { Projectile } from './projectile.js';
 import { glowBall } from './models.js';
-import { addZone } from './zoneFx.js';
+import { castZone } from './zoneFx.js';
 import { octagonExtent, APOTHEM } from '../physics.js';
 
 const V = () => new THREE.Vector3();
@@ -31,7 +31,7 @@ export function bigFireball(caster, dir, mode) {
   ctx.shake(0.3);
   ctx.sfx('fireball', o);
   new Projectile({
-    pos: o, vel: V().set(dir.x * 15, 0.6, dir.z * 15), radius: 0.55, gravity: -2, life: 2.4, caster: b, immune: 0.3,
+    pos: o, vel: V().set(dir.x * 15, 0.6 + dir.y * 15, dir.z * 15), radius: 0.55, gravity: -2, life: 2.4, caster: b, immune: 0.3,
     object: ball, light: '#ff7a2a', lightPower: 10,
     buildingHit: { dmg: 0 }, // 撞墙即爆炸，伤害走爆炸接入点
     onStep(p, dt) { ball.userData.shell.rotation.y += dt * 9; ball.scale.setScalar(1 + Math.sin(p.age * 30) * 0.06); },
@@ -53,20 +53,21 @@ export function bigFireball(caster, dir, mode) {
 export function iceRink(caster, dir, mode) {
   const b = caster.body;
   const { particles, physics } = ctx;
-  const p = mode === 'nova' ? V().set(b.pos.x, 0, b.pos.z) : groundTarget(caster, 10, V());
-  if (!addZone('ice', p.x, p.z, b)) return null;
+  const zone = castZone('ice', caster, mode);
+  const point = V().copy(zone);
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 3.6;
-    if (!Number.isFinite(physics.groundAt(p.x + Math.cos(a)*r,p.z + Math.sin(a)*r))) continue;
-    particles.spawn({ pos: V().set(p.x + Math.cos(a) * r, 0.15, p.z + Math.sin(a) * r), vel: V().set(0, rnd(1.5, 3.5), 0), life: rnd(0.4, 0.8), size: 0.12, sizeEnd: 0.02, color: i % 2 ? '#ffffff' : '#bff0ff', glow: true, gravity: -4 });
+    const pos = V().set(point.x + Math.cos(a) * r, point.y + 0.15, point.z + Math.sin(a) * r);
+    if (!zone.air && !Number.isFinite(physics.groundAt(pos.x, pos.z))) continue;
+    particles.spawn({ pos, vel: V().set(0, rnd(1.5, 3.5), 0), life: rnd(0.4, 0.8), size: 0.12, sizeEnd: 0.02, color: i % 2 ? '#ffffff' : '#bff0ff', glow: true, gravity: -4 });
   }
   if (mode === 'nova') {
     physics.applyImpulse(b, V().set(dir.x * 9, 0.5, dir.z * 9), 0.6);
     ctx.say(b, '刹…刹不住！', '#bff0ff');
   } else {
-    ctx.arcs.zap(originOf(caster, V()), V().set(p.x, 0.2, p.z), { color: '#bff0ff', width: 0.05, life: 0.15, branches: false });
+    ctx.arcs.zap(originOf(caster, V()), point.clone().setY(point.y + 0.2), { color: '#bff0ff', width: 0.05, life: 0.15, branches: false });
   }
-  ctx.sfx('ice', p);
+  ctx.sfx('ice', point);
   return null;
 }
 
@@ -78,7 +79,7 @@ export function crazyBall(caster, dir, mode) {
       spawnBall(caster, V().set(Math.sin(a), 0, Math.cos(a)), { size: 0.24, speed: 9, every: 0.35, life: 3.5, range: 5.5 });
     }
   } else {
-    spawnBall(caster, dir, { size: 0.4, speed: 6.5, every: 0.45, life: 4, range: 7 });
+    spawnBall(caster, dir, { size: 0.4, speed: 6.5, every: 0.45, life: 4, range: 7, air: caster.airAim });
   }
   ctx.sfx('zap', caster.body.pos);
   return null;
@@ -87,7 +88,7 @@ export function crazyBall(caster, dir, mode) {
 function spawnBall(caster, dir, o) {
   const b = caster.body;
   const ball = glowBall('#ffe135', o.size, 3.4);
-  let steer = rnd(0.25, 0.45);
+  let steer = o.air ? Math.min(10, b.pos.distanceTo(caster.aimPoint)) / o.speed : rnd(0.25, 0.45);
   let zapT = o.every * 0.7;
   const c = V();
   new Projectile({
@@ -97,10 +98,10 @@ function spawnBall(caster, dir, o) {
     onBody: () => false,
     onStep(p, dt) {
       const g = ctx.physics.groundAt(p.pos.x, p.pos.z);
-      if (g !== -Infinity) p.pos.y += (g + 0.9 + Math.sin(p.age * 7) * 0.18 - p.pos.y) * Math.min(1, dt * 8);
+      if (!o.air && g !== -Infinity) p.pos.y += (g + 0.9 + Math.sin(p.age * 7) * 0.18 - p.pos.y) * Math.min(1, dt * 8);
       steer -= dt;
       const ext = octagonExtent(p.pos.x, p.pos.z);
-      if (ext > APOTHEM - 1.6) {
+      if (!o.air && ext > APOTHEM - 1.6) {
         // 快飞出岛了：掉头朝中心
         const l = Math.max(0.5, Math.hypot(p.pos.x, p.pos.z));
         p.vel.set(-p.pos.x / l * o.speed, 0, -p.pos.z / l * o.speed);

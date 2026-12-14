@@ -48,7 +48,7 @@ export function mudBall(caster, dir, mode) {
   }
   ctx.sfx('splat', start);
   new Projectile({
-    pos: start, vel: V().set(dir.x * MUD.speed, 1, dir.z * MUD.speed), radius: 0.6, gravity: -20, life: LIFE,
+    pos: start, vel: V().set(dir.x * MUD.speed, 1 + dir.y * MUD.speed, dir.z * MUD.speed), radius: 0.6, gravity: -20, life: LIFE,
     caster: b, immune: self ? 99 : 0.3, object: mesh, ground: 'roll', wall: 'end', pierce: true,
     buildingHit: { dmg: 1, heavy: true, water: true },
     onBody(body, p) { stick(body, p); return false; },

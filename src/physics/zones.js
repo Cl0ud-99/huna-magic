@@ -4,7 +4,19 @@
 import { PHYSICS } from '../config.js';
 
 export function makeZone(z) {
-  return { age: 0, life: 5, radius: 2, tickEvery: 1, ...z, inside: new Set(), last: new Map(), dead: false };
+  return { age: 0, life: 5, radius: 2, tickEvery: 1, y: 0, air: false, airHeight: 3, ...z, inside: new Set(), last: new Map(), dead: false };
+}
+
+export function atZoneHeight(world, zone, pos, height = 0) {
+  if (zone.air) return Math.abs(pos.y + height * 0.5 - zone.y) <= zone.airHeight * 0.5;
+  return Math.abs(pos.y - world.groundAt(pos.x, pos.z)) <= 0.35;
+}
+
+export function inZone(world, zone, body) {
+  if (body.offIsland || body.fallen) return false;
+  const radius = world.clipGround ? zone.radius : zone.radius + body.radius * 0.5;
+  return (body.pos.x - zone.x) ** 2 + (body.pos.z - zone.z) ** 2 <= radius ** 2
+    && atZoneHeight(world, zone, body.pos, body.height);
 }
 
 export function resolveZones(world, h) {
@@ -25,12 +37,7 @@ export function resolveZones(world, h) {
     if (z.type === 'fog') continue; // 浓雾只遮挡视线，不影响物理
     const now = new Set();
     for (const b of world.bodies) {
-      const dx = b.pos.x - z.x;
-      const dz = b.pos.z - z.z;
-      const r = world.clipGround ? z.radius : z.radius + b.radius * 0.5;
-      if (dx * dx + dz * dz > r * r) continue;
-      const g = world.groundAt(b.pos.x, b.pos.z);
-      if (!Number.isFinite(g) || Math.abs(b.pos.y - g) > 0.35) continue;
+      if (!inZone(world, z, b)) continue;
       now.add(b.id);
       applyZone(z, b);
       if (!z.inside.has(b.id)) {

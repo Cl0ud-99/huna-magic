@@ -263,9 +263,9 @@ input.on('cast', ({ mode }) => {
 });
 
 function updatePlayerInput() {
-  input.update(player.body.pos, 0);
-  const g = world.groundAt(input.aimPoint.x, input.aimPoint.z);
-  player.setInput(input.moveDir, input.aimPoint, g === -Infinity ? 0 : Math.max(g, ISLAND.waterY));
+  input.update(player.body.pos, 0, world.groundAt);
+  const aimY = input.airAim ? input.aimPoint.y : Math.max(world.groundAt(input.aimPoint.x, input.aimPoint.z), ISLAND.waterY);
+  player.setInput(input.moveDir, input.aimPoint, aimY, input.airAim);
 }
 
 // Shift 冲刺：按着移动键时朝移动方向（方便闪避），站着不动时朝准星；冷却 0.9 秒

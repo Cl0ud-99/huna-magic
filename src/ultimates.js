@@ -32,11 +32,11 @@ function timeline(steps) {
 const ULTS = {
   master: {
     cast(h) {
-      const c = V().set(h.aimPoint.x, 0, h.aimPoint.z);
+      const c = V().copy(h.aimPoint);
       const spots = [c];
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + Math.random() * 0.8, r = 1.8 + Math.random() * 1.4;
-        spots.push(V().set(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r));
+        spots.push(V().set(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r));
       }
       timeline(spots.map((p, k) => [k * 0.16, () => runEffect(dropAnvil(p, { by: h.body, caster: h, warn: 0.9, scale: k === 0 ? 1.3 : 1 }))]));
     },
