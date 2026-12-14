@@ -13,7 +13,7 @@ export const THEME_CSS = `
 .hm-ui { top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); left: env(safe-area-inset-left, 0px); }
 .hm-bubble.below::after { top: -8px; bottom: auto; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--hm-ink); }
 .hm-ui button:focus-visible, .hm-ui [tabindex]:focus-visible { outline-color: var(--hm-gold-hi); }
-.hm-keys, .hm-combo { z-index: 12; }
+.hm-keys { z-index: 12; }
 .hm-edge-tag { background: linear-gradient(160deg, #ffe48f, #f2b23a);
   box-shadow: 0 0 0 2.5px var(--hm-ink), 0 3px 0 2.5px var(--hm-ink), 0 0 14px rgba(180,107,255,.7); }
 .hm-award-head h2 { color: transparent; text-shadow: none; }

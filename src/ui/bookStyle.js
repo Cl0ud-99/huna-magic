@@ -80,6 +80,11 @@ export const BOOK_CSS = `
 .hm-ui .hm-spell::before { content: ''; position: absolute; top: -7px; left: 50%; width: 54px; height: 15px; translate: -50% 0; rotate: -3deg;
   background: rgba(214,196,140,.7); box-shadow: 0 0 1px rgba(0,0,0,.2); }
 .hm-ui .hm-spell-k { min-width: 66px; justify-content: center; align-self: center; }
+.hm-ui .hm-spell-k:has(.hm-spell-icon) { flex-direction: column; gap: 5px; }
+.hm-ui .hm-spell-k .hm-spell-icon { width: 46px; height: 46px; padding: 2px; border-radius: 50%; border: 2px solid var(--bk-ink);
+  background: linear-gradient(#fffaed, color-mix(in srgb, var(--sc) 38%, #fff2d0)); box-shadow: 0 2px var(--bk-ink); }
+.hm-ui .hm-spell-k > div { display: flex; align-items: center; gap: 3px; }
+.hm-ui .hm-spell-k > div kbd.el { width: auto; min-width: 22px; height: 22px; font-size: 13px; }
 .hm-ui .hm-spell-k i { font-style: normal; font-size: 13px; color: var(--bk-ink2); }
 .hm-ui .hm-book kbd.el { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 48% 52% 50% 46%;
   font: 700 15px/1 var(--bk-body); color: var(--bk-ink); box-shadow: 0 0 0 1.5px var(--bk-ink);
@@ -110,6 +115,7 @@ export const BOOK_CSS = `
   .hm-book-scroll { padding: 24px 10px 12px calc(var(--bk-margin) + 8px); }
   .hm-ui .hm-spell { flex-direction: column; gap: 6px; padding: 12px 10px 10px; }
   .hm-ui .hm-spell-k { align-self: flex-start; justify-content: flex-start; min-width: 0; }
+  .hm-ui .hm-spell-k:has(.hm-spell-icon) { flex-direction: row; gap: 10px; }
 }
 @media (max-height: 460px) {
   .hm-book-scroll { padding-top: 24px; }

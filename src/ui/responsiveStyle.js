@@ -1,4 +1,3 @@
-// 场景尽量露出来：只有菜单 / 图鉴会滚动。技能栏固定在底部正中，开局操作提示叠在它上方。
 export const RESPONSIVE_CSS = `
 @media (max-width: 1100px) {
   .hm-ui.hm-has-boss .hm-debug { top: 86px; }
@@ -38,10 +37,6 @@ export const RESPONSIVE_CSS = `
   .hm-keys { padding: 6px 8px; gap: 5px; max-width: calc(100% - 16px); font-size: 11px; }
   .hm-keys span { margin-right: 5px; margin-left: 1px; }
   .hm-ui kbd { min-width: 17px; padding-inline: 3px; }
-  .hm-combo { gap: 6px; padding: 0 12px 0 8px; max-width: calc(100% - 16px); }
-  .hm-slot { flex-basis: 44px; width: 44px; height: 44px; }
-  .hm-spell-now b { font-size: 16px; }
-  .hm-spell-now small { font-size: 11px; }
 }
 @media (max-height: 460px) {
   .hm-menu-card { padding: 14px 18px; }
@@ -52,9 +47,7 @@ export const RESPONSIVE_CSS = `
   .hm-menu-buttons button { padding-block: 10px; }
   .hm-menu-island { margin-top: 8px; }
   .hm-award-card { padding: 14px; }
-  .hm-combo { bottom: 8px; height: 60px; }
-  .hm-slot { flex-basis: 42px; width: 42px; height: 42px; }
-  .hm-keys, .hm-revive { bottom: 80px; }
+  .hm-keys, .hm-revive { bottom: 10px; }
 }
 @media (max-height: 460px) and (min-width: 480px) {
   .hm-vitals { top: 10px; left: 10px; width: 132px; }
@@ -65,7 +58,7 @@ export const RESPONSIVE_CSS = `
   .hm-debug button kbd { display: none; }
   .hm-wave { top: 82px; left: calc(50% + 84px); max-width: calc(100% - 196px); padding: 7px 10px; }
   .hm-wave b { font-size: 16px; letter-spacing: 1px; }
-  .hm-keys, .hm-combo { left: calc(50% + 84px); max-width: calc(100% - 196px); }
+  .hm-keys { left: calc(50% + 84px); max-width: calc(100% - 196px); }
   /* 横屏矮视口：左上已被血量 + 波次占满，救援卡片放左下、声音按钮上方 */
   .hm-revive, .hm-revive.progressing { left: 10px; top: auto; bottom: 42px; max-width: 154px; padding: 7px 8px; transform: none; animation: none; }
 }

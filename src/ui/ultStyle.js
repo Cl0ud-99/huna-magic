@@ -1,9 +1,10 @@
-// 技能栏大招圆章的结构；能量和就绪皮肤由 HUD_CSS 定义。
 export const ULT_CSS = `
-.hm-ult { position: relative; flex: 0 0 48px; width: 48px; height: 48px; margin-left: 4px; border-radius: 50%; display: grid; place-items: center; }
-.hm-ult i { position: absolute; inset: 5px; border-radius: 50%; }
-.hm-ult b { position: relative; paint-order: stroke fill; white-space: nowrap; }
-.hm-ult::after { content: '大招'; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; white-space: nowrap; }
+.hm-combo { display: none; flex: none; }
+.hm-hearts .me .hm-combo { display: block; }
+.hm-ult { position: relative; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; display: grid; place-items: center; }
+.hm-ult i { position: absolute; inset: 4px; border-radius: 50%; }
+.hm-ult b { position: relative; transform: translateY(-2px); white-space: nowrap; }
+.hm-ult::after { content: '大招'; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 3px; border-radius: 5px; white-space: nowrap; }
 .hm-ult.ready::after { content: '就绪'; }
-@media (max-width: 600px) { .hm-ult { flex-basis: 42px; width: 42px; height: 42px; } }
+@media (max-width: 820px), (max-height: 460px) { .hm-ult { width: 26px; height: 26px; } .hm-ult i { inset: 3px; } }
 `;

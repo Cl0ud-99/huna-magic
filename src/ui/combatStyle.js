@@ -16,7 +16,7 @@ export const COMBAT_CSS = `
 .hm-bossbar [role="meter"] { height: 12px; margin-top: 3px; border: 2px solid var(--hm-ink); border-radius: 99px; overflow: hidden; }
 .hm-bossbar i { display: block; height: 100%; width: 100%; border-radius: inherit; transition: width .2s; }
 .hm-bossbar small { font-variant-numeric: tabular-nums; }
-.hm-revive { position: absolute; left: 50%; bottom: 98px; transform: translateX(-50%); width: max-content;
+.hm-revive { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content;
   max-width: calc(100% - 24px); padding: 9px 18px; font-weight: 900; text-align: center; }
 .hm-revive b { display: block; }
 .hm-revive-progress { height: 7px; margin-top: 5px; border-radius: 8px; overflow: hidden; }

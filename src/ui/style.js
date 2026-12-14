@@ -17,7 +17,7 @@ export const CSS = `
 .hm-ui, .hm-ui *, .hm-ui *::before, .hm-ui *::after { box-sizing: border-box; }
 .hm-glass { background: var(--hm-paper); box-shadow: var(--hm-line), var(--hm-drop); }
 .hm-title { display: none; }
-.hm-keys { position: absolute; z-index: 10; left: 50%; bottom: 94px; transform: translateX(-50%); width: max-content;
+.hm-keys { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content;
   max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 14px; display: grid; gap: 6px; transition: opacity .3s, visibility .3s; }
 .hm-keys.off, .hm-ui.hm-has-rescue .hm-keys { visibility: hidden; opacity: 0; }
 .hm-keys div { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; row-gap: 6px; }
@@ -89,26 +89,6 @@ export const CSS = `
   color: var(--hm-ink); font: 800 13px/1.35 ${FONT}; box-shadow: var(--hm-line), var(--hm-drop); white-space: nowrap; }
 .hm-bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -7px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--hm-ink); }
 .hm-bubble.dean { background: #f3e8ff; color: #3b1d5e; }
-.hm-combo { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: max-content;
-  height: 68px; max-width: calc(100% - 24px); padding: 0 18px 0 10px; border-radius: 24px; background: var(--hm-paper);
-  box-shadow: 0 0 0 2.5px var(--hm-ink), 0 5px 0 2.5px var(--hm-ink); visibility: hidden; opacity: 0; transition: opacity .2s, box-shadow .2s; }
-.hm-ui.hm-in-game .hm-combo { visibility: visible; opacity: 1; }
-.hm-combo.ready { background: #fff1c2; box-shadow: 0 0 0 2.5px var(--hm-ink), 0 5px 0 2.5px var(--hm-ink), 0 0 0 8px rgba(242,193,78,.6); }
-.hm-slot { position: relative; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--c); box-shadow: inset 0 -6px 0 rgba(25,21,48,.22), 0 0 0 2.5px var(--hm-ink); }
-.hm-slot b { font: 900 21px/1 ${FONT}; color: #fff; -webkit-text-stroke: 5px var(--hm-ink); paint-order: stroke fill; }
-.hm-slot i { position: absolute; right: -5px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #fff;
-  box-shadow: 0 0 0 2px var(--hm-ink); font: 900 11px/20px ${FONT}; text-align: center; color: var(--hm-ink); }
-.hm-slot i:empty { display: none; }
-.hm-slot.empty { background: rgba(25,21,48,.06); box-shadow: inset 0 0 0 2.5px rgba(25,21,48,.28); }
-.hm-slot.empty b { color: rgba(25,21,48,.3); -webkit-text-stroke: 0; }
-.hm-combo.pop .hm-slot:not(.empty) { animation: hmSlotPop .24s ease-out; }
-@keyframes hmSlotPop { 0% { transform: scale(.55); } 65% { transform: scale(1.15); } 100% { transform: scale(1); } }
-.hm-spell-now { display: grid; gap: 3px; min-width: 0; margin-left: 6px; }
-.hm-spell-now b { font: 900 19px/1.15 ${FONT}; color: var(--hm-robe); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hm-combo.ready .hm-spell-now b { color: #b4321f; }
-.hm-spell-now small { font: 700 12px/1.3 ${FONT}; color: var(--hm-muted); }
-.hm-spell-now em { display: inline-block; margin-right: 3px; padding: 0 5px; border-radius: 6px; font-style: normal; font-weight: 900; color: #fff; background: var(--hm-ink); }
 ${SCREEN_CSS}
 ${COMBAT_CSS}
 ${RESPONSIVE_CSS}

@@ -1,6 +1,9 @@
 // 战斗中按 Esc（或点右上角「⏸ 暂停」）：弹出纸面小窗「继续考核 / 回主菜单」。
 // 打开期间 main 的 tick 直接返回（和图鉴一样真暂停）；按键在 window 捕获阶段拦下，游戏输入收不到。
 export function createPausePanel(root, { onChange, onExit } = {}) {
+  const store = 'huna-magic.cast-hint';
+  let followCursor = false;
+  try { followCursor = localStorage.getItem(store) === 'cursor'; } catch {}
   const el = document.createElement('div');
   el.className = 'hm-pause';
   el.hidden = true;
@@ -10,6 +13,11 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
   el.innerHTML = `<div class="hm-pause-card">
     <h2 id="hm-pause-title">暂停一下</h2>
     <p>敌人和队友都在原地等你。</p>
+    <div class="hm-follow" role="group" aria-label="搓招提示">
+      <span>搓招提示</span>
+      <button type="button" data-follow="hero">跟随人物</button>
+      <button type="button" data-follow="cursor">跟随光标</button>
+    </div>
     <div class="hm-pause-btns">
       <button type="button" class="primary" data-pause="resume">继续考核 <kbd>Esc</kbd></button>
       <button type="button" data-pause="exit">回主菜单</button>
@@ -18,6 +26,17 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
   </div>`;
   root.appendChild(el);
   const btns = [...el.querySelectorAll('button')];
+  const resume = el.querySelector('[data-pause="resume"]');
+  const modes = el.querySelectorAll('[data-follow]');
+  function syncMode() {
+    for (const option of modes) option.setAttribute('aria-pressed', String((option.dataset.follow === 'cursor') === followCursor));
+  }
+  for (const option of modes) option.addEventListener('click', () => {
+    followCursor = option.dataset.follow === 'cursor';
+    syncMode();
+    try { localStorage.setItem(store, option.dataset.follow); } catch {}
+  });
+  syncMode();
   let opener = null;
 
   function onKey(e) {
@@ -40,7 +59,7 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
     el.hidden = false;
     window.addEventListener('keydown', onKey, true);
     onChange?.(true);
-    btns[0].focus({ preventScroll: true });
+    resume.focus({ preventScroll: true });
   }
 
   function close(restore = true) {
@@ -52,8 +71,8 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
     onChange?.(false);
   }
 
-  btns[0].addEventListener('click', () => close());
-  btns[1].addEventListener('click', () => { close(false); onExit?.(); });
+  resume.addEventListener('click', () => close());
+  el.querySelector('[data-pause="exit"]').addEventListener('click', () => { close(false); onExit?.(); });
   el.addEventListener('pointerdown', (e) => { if (e.target === el) { e.preventDefault(); close(); } });
-  return { open, close, get isOpen() { return !el.hidden; } };
+  return { open, close, get isOpen() { return !el.hidden; }, get followCursor() { return followCursor; } };
 }

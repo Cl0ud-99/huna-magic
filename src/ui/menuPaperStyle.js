@@ -131,6 +131,13 @@ export const MENU_PAPER_CSS = `
 @keyframes hmPauseIn { from { opacity: 0; transform: rotate(-.6deg) scale(.94); } }
 .hm-ui .hm-pause-card h2 { margin: 0 0 2px; font: 400 32px/1.15 var(--hm-hand); letter-spacing: 3px; color: var(--pk); }
 .hm-ui .hm-pause-card p { margin: 0 0 14px; color: var(--pk2); }
+.hm-follow { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 4px; margin: 0 0 16px; }
+.hm-follow span { margin-right: 6px; }
+.hm-follow button { padding: 7px 3px; color: var(--pk); background: #e9dcbd; font: inherit; border: 1.5px solid #b9a685; border-radius: 8px; cursor: pointer; }
+.hm-follow button:hover { border-color: var(--pk); }
+.hm-follow button[aria-pressed=true] { color: #fff2ca; background: #41355b; border-color: var(--pk); box-shadow: 0 2px var(--pk); }
+.hm-follow button[aria-pressed=true]::before { content: '✓ '; color: #ffdc78; }
+@media (max-height: 335px) { .hm-ui .hm-pause-card { max-height: calc(100dvh - 30px); overflow: auto; } }
 .hm-ui .hm-pause-btns { display: grid; gap: 10px; }
 .hm-ui .hm-pause-btns button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border: 0;
   border-radius: 12px 16px 13px 15px; cursor: pointer; font: 400 20px/1.2 var(--hm-hand); letter-spacing: 2px; color: var(--pk);

@@ -73,6 +73,20 @@ export function runControlsRegression(h = window.__huna) {
     assert(key('keydown', 'ArrowDown').defaultPrevented, 'Arrow key would still scroll the page');
     key('keyup', 'ArrowDown');
   });
+  check('Cast hint tracks the actual load order, closes on cast and shares icons with the book', () => {
+    idle();
+    const hint = document.querySelector('.hm-cast-hint');
+    assert(hint.hidden, 'Empty slots should not cover the arena');
+    tap('KeyE'); h.tick(1 / 60);
+    assert(!hint.hidden && hint.querySelector('.hm-rune.empty'), 'Missing free slot');
+    tap('KeyQ'); h.tick(1 / 60);
+    const icon = hint.querySelector('.hm-cast-face svg');
+    assert(icon.dataset.spell === 'fire+lightning', 'Incorrect combo');
+    assert([...hint.querySelectorAll('[data-bind]')].map(element => element.textContent).join('') === 'EQ', 'Load order changed');
+    assert(document.querySelector(`.hm-book [data-spell="${icon.dataset.spell}"]`)?.isEqualNode(icon), 'Book icon mismatch');
+    mouse('mousedown', 0); mouse('mouseup', 0);
+    assert(hint.hidden, 'Cast hint stayed visible after firing');
+  });
   check('W/A/S/D move along the camera axes and releasing stops', () => {
     for (const [code, axis] of [['KeyW', () => forward()], ['KeyS', () => forward().negate()],
       ['KeyD', () => right()], ['KeyA', () => right().negate()], ['ArrowUp', () => forward()]]) {

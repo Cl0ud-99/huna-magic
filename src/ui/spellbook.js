@@ -2,6 +2,7 @@
 import { SPELL_BOOK, ELEMENTS, ULT } from '../config.js';
 import { ROLES, ROLE_ORDER } from '../roles.js';
 import { label } from '../keybinds.js';
+import { spellIcon } from './spellIcons.js';
 
 const keyOf = (id) => ELEMENTS[id];
 let bookId = 0;
@@ -21,7 +22,7 @@ function row(key, i = 0) {
   const s = SPELL_BOOK[key];
   const [left, right] = s.desc.split('｜');
   return `<div class="hm-spell" style="--sc:${s.color};--r:${TILT[i % TILT.length]}deg">
-    <div class="hm-spell-k">${chips(key)}</div>
+    <div class="hm-spell-k">${spellIcon(key)}<div>${chips(key)}</div></div>
     <div class="hm-spell-b"><b>${s.name}</b><small>冷却 ${s.cd}s</small>
       <p><em>左键</em>${left.replace(/^左：/, '')}</p><p><em>右键</em>${(right ?? '').replace(/^右：/, '')}</p></div>
   </div>`;

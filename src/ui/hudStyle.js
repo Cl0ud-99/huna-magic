@@ -81,25 +81,27 @@ export const HUD_CSS = `
 .hm-ui .hm-revive-progress { background: rgba(42,34,56,.15); box-shadow: inset 0 0 0 1.5px var(--pk); }
 .hm-ui .hm-revive-progress i { background: linear-gradient(90deg, var(--pac), var(--pgold)); }
 
-/* ---------- 底部技能栏：纸条 + 元素宝石槽 + 大招圆章 ---------- */
-.hm-ui .hm-combo { border-radius: 20px 26px 18px 28px / 26px 18px 28px 20px; background: var(--p-paper); color: var(--pk);
-  box-shadow: 0 0 0 2.5px var(--pk), 0 5px 0 2.5px var(--pk); }
-.hm-ui .hm-combo.ready { background: var(--p-warm);
-  box-shadow: 0 0 0 2.5px var(--pk), 0 5px 0 2.5px var(--pk), 0 0 0 7px rgba(227,167,58,.4), 0 0 26px rgba(255,190,80,.45); }
-.hm-ui .hm-slot { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 45%, #fff) 0 16%, var(--c) 55%, color-mix(in srgb, var(--c) 62%, #000) 100%);
-  box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk); }
-.hm-ui .hm-slot b { font: 900 21px/1 var(--hm-body); color: #fff; -webkit-text-stroke: 5px var(--pk); paint-order: stroke fill; }
-.hm-ui .hm-slot i { background: var(--pp1); color: var(--pk); font: 400 13px/20px var(--hm-hand); box-shadow: 0 0 0 2px var(--pk); }
-.hm-ui .hm-slot.empty { background: rgba(42,34,56,.05); box-shadow: none; outline: 2px dashed rgba(42,34,56,.4); outline-offset: -2px; }
-.hm-ui .hm-slot.empty b { color: rgba(42,34,56,.35); -webkit-text-stroke: 0; }
-.hm-ui .hm-spell-now b { font: 400 22px/1.1 var(--hm-hand); color: var(--pk); letter-spacing: 1px; text-shadow: none; }
-.hm-ui .hm-combo.ready .hm-spell-now b { color: var(--pac); text-shadow: none; }
-.hm-ui .hm-spell-now small { font: 700 12px/1.3 var(--hm-body); color: var(--pk2); }
-.hm-ui .hm-spell-now em { color: var(--pk); background: var(--pp2); border-radius: 5px; box-shadow: 0 0 0 1.2px var(--pk); }
-.hm-ui .hm-ult { background: conic-gradient(var(--pgold) calc(var(--p, 0) * 1%), rgba(42,34,56,.16) 0); box-shadow: 0 0 0 2.5px var(--pk), 0 3px 0 2.5px var(--pk); }
-.hm-ui .hm-ult i { background: radial-gradient(circle at 40% 35%, #fffaf0, var(--pp2)); box-shadow: 0 0 0 1.5px var(--pk); }
-.hm-ui .hm-ult b { font: 900 17px/1 var(--hm-body); color: var(--pk); -webkit-text-stroke: 0; }
-.hm-ui .hm-ult::after { font: 400 11px/14px var(--hm-hand); color: var(--pk); background: var(--pp2); box-shadow: 0 0 0 1.5px var(--pk); }
+.hm-cast-hint { position: fixed; left: 0; top: 0; z-index: 13; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; height: 44px;
+  padding: 0 10px 0 0; border-radius: 24px 12px 14px 24px; color: var(--pp1); background: #292138f2; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px #ffdc95, 0 0 0 2px var(--pk), 0 3px 0 2px #1a142890; }
+.hm-cast-face { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 0 2px var(--pk);
+  background: linear-gradient(#fff8e0, color-mix(in srgb, var(--spell) 54%, #fff0bb)); border: 2px solid #ffdf97;
+  animation: hmCastIn .16s ease-out; }
+@keyframes hmCastIn { from { transform: scale(.8) rotate(-12deg); } 75% { transform: scale(1.06); } }
+.hm-cast-face .hm-spell-icon { width: 38px; height: 38px; }
+.hm-cast-copy { display: grid; justify-items: center; gap: 2px; }
+.hm-cast-copy strong { white-space: nowrap; font: 400 15px/17px var(--hm-hand); letter-spacing: .5px; }
+.hm-cast-copy > div { display: flex; gap: 4px; }
+.hm-rune { height: 16px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0 4px 0 2px;
+  border-radius: 8px; color: var(--pk); background: color-mix(in srgb, var(--element) 47%, white); }
+.hm-rune .hm-spell-icon { width: 16px; height: 16px; flex: none; }
+.hm-rune b { font: 800 11px/1 Arial, sans-serif; overflow: hidden; max-width: 24px; text-overflow: ellipsis; white-space: nowrap; }
+.hm-rune.empty { color: #eeddb7; border: 1px dashed #ceb893; font: 700 13px/1 Arial; }
+.hm-cast-hint.overload { background: #932f31; color: #ffe077; }
+.hm-ui .hm-ult { background: conic-gradient(var(--pgold) calc(var(--p, 0) * 1%), rgba(42,34,56,.16) 0); box-shadow: 0 0 0 1.8px var(--pk); }
+.hm-ui .hm-ult i { background: radial-gradient(circle at 40% 35%, #fffaf0, var(--pp2)); box-shadow: 0 0 0 1px var(--pk); }
+.hm-ui .hm-ult b { font: 800 14px/1 Arial, sans-serif; color: var(--pk); max-width: 28px; overflow: hidden; text-overflow: ellipsis; }
+.hm-ui .hm-ult::after { font: 400 10px/12px var(--hm-body); color: var(--pk); background: var(--pp2); box-shadow: 0 0 0 1.5px var(--pk); }
 .hm-ui .hm-ult.ready { animation: hmUltPulsePaper .9s ease-in-out infinite alternate; }
 .hm-ui .hm-ult.ready i { background: radial-gradient(circle at 40% 35%, #fff3b8, #f2b640); }
 .hm-ui .hm-ult.ready::after { background: var(--pgold); }
@@ -113,6 +115,8 @@ export const HUD_CSS = `
 .hm-ui .hm-keys .hm-dim { color: var(--pk2); }
 .hm-ui .hm-keys kbd { background: #fffaf0; }
 .hm-ui .hm-keys kbd.el { background: var(--c); }
+.hm-keys kbd.el + span { display: inline-flex; align-items: center; gap: 1px; }
+.hm-keys .hm-spell-icon { width: 19px; height: 19px; }
 
 /* ---------- 宽屏：波次横幅挂到顶部正中，Boss 条和开波横幅往下让 ---------- */
 @media (min-width: 821px) and (min-height: 461px) {
@@ -136,8 +140,8 @@ export const HUD_CSS = `
   .hm-ui .hm-pips i { width: 11px; height: 10px; }
   .hm-ui .hm-pips i::before { inset: 1.6px; }
   .hm-ui .hm-wave-status b { font-size: 16px; }
-  .hm-ui .hm-spell-now b { font-size: 17px; }
-  .hm-ui .hm-spell-now small { font-size: 11px; }
+  .hm-ui .hm-ult b { font-size: 12px; max-width: 22px; }
+  .hm-ui .hm-ult::after { font-size: 9px; line-height: 10px; }
 }
 @media (max-width: 820px) and (min-height: 461px) { .hm-ui .hm-wave { top: 234px; } }
 @media (max-width: 620px), (max-height: 460px) {

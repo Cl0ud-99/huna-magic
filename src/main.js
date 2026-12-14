@@ -174,6 +174,7 @@ function resumeCampaign(retry) {
 }
 
 ui = createUI({
+  cursor: input.ndc,
   getCheckpoint: checkpoints.peek,
   onResume: () => resumeCampaign(false),
   onRetry: () => resumeCampaign(true),
