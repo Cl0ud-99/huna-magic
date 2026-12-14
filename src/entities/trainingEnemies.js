@@ -1,9 +1,10 @@
 // 第一层考核与短试玩共用：可打断的哥布林扑打、投罐与战鼓强化。
 import * as THREE from 'three';
 import { Enemy, edgeSafe } from './enemy.js';
-import { goblinModel } from './enemyModels.js';
+import { goblinModel, stonePot, swingBaton } from './goblinModels.js';
+import { enemyFloor } from './enemyDetails.js';
 import { AttackDirector } from './enemyTactics.js';
-import { throwerModel, priestModel, drumMark, lungeWarning, potWarning, stonePot, disposeModel } from './trainingModels.js';
+import { drumMark, lungeWarning, potWarning, disposeModel } from './trainingModels.js';
 import { addDrumBoost, removeDrumBoost, normalEnemySpeed } from './drumBoosts.js';
 import { Projectile } from '../spells/projectile.js';
 import { sweepProjectile } from '../physics/projectileSweep.js';
@@ -100,7 +101,7 @@ export class TrialEnemy extends Enemy {
 
 export class TrainingGoblin extends TrialEnemy {
   constructor(env,x,z) {
-    super('goblin',env,x,z,goblinModel());
+    super('goblin',env,x,z,goblinModel(enemyFloor(env)));
     this.warning=lungeWarning(env.scene);this.lungeReadyAt=this.now()+.8;
     this.pathFrom=new THREE.Vector3(); this.side=(this.body.id%3)-1;
     this.stopPhysicsStep=env.physics.on('beforeContacts',()=>{
@@ -169,12 +170,12 @@ export class TrainingGoblin extends TrialEnemy {
     }
     this.melee(target,d);
   }
-  animate(dt,sp) {this.m.arm.rotation.x=this.mode==='lungeWind'||this.windT>0?-2.2:Math.sin(this.t*12)*.4*Math.min(1,sp/2);}
+  animate(dt,sp) { swingBaton(this, sp); }
 }
 
 export class WarDrumPriest extends TrialEnemy {
   constructor(env,x,z) {
-    super('priest',env,x,z,priestModel());
+    super('priest',env,x,z,goblinModel(enemyFloor(env), 'priest'));
     this.warning=drumMark(env.scene,6);this.warning.visible=false;
     this.boosts=new Map();this.boostUntil=0;this.drumReadyAt=0;
     this.retreatUntil=0;this.retreatReadyAt=0;this.halfBeat=false;
@@ -251,8 +252,11 @@ export class WarDrumPriest extends TrialEnemy {
   }
   animate(dt,sp) {
     const winding=this.mode==='drumWind';
-    this.m.arm.rotation.x=winding?-1.5-Math.abs(Math.sin((1-this.modeT)*Math.PI*4))*.9:
-      this.windT>0?-2:Math.sin(this.t*10)*.25*Math.min(1,sp/2);
+    const beat = Math.abs(Math.sin((1 - this.modeT) * Math.PI * 4));
+    this.m.arm.position.y = winding ? .597 : .396;
+    this.m.arm.rotation.z = winding ? -.18 + .57 * beat : -.31;
+    this.m.arm.rotation.x = winding ? .4 + 1.05 * beat :
+      this.windT > 0 ? -.85 : Math.sin(this.t * 10) * .25 * Math.min(1, sp / 2);
     this.m.drum.scale.setScalar(winding?1+.06*Math.sin((1-this.modeT)*Math.PI*4):1);
     if(winding) {
       this.warning.position.copy(this.body.pos).y+=.05;
@@ -264,7 +268,7 @@ export class WarDrumPriest extends TrialEnemy {
 
 export class GoblinThrower extends TrialEnemy {
   constructor(env,x,z) {
-    super('thrower',env,x,z,throwerModel());
+    super('thrower',env,x,z,goblinModel(enemyFloor(env), 'thrower'));
     this.warning=potWarning(env.scene);this.aimPoint=new THREE.Vector3();
     this.retreatUntil=0;this.retreatReadyAt=0;this.repositionUntil=0;
   }
@@ -287,7 +291,7 @@ export class GoblinThrower extends TrialEnemy {
     const velocity=end.clone().sub(origin).multiplyScalar(1/flight);velocity.y-=.5*gravity*flight;
     const marker=this.warning;this.warning=potWarning(this.env.scene);
     const token=this.attackToken;this.attackToken=null;this.attackTarget=null;
-    const pot=stonePot();const director=this.env.enemyAttacks,scene=this.env.scene;
+    const pot=stonePot(this.m.floor);const director=this.env.enemyAttacks,scene=this.env.scene;
     let shot;
     shot=new Projectile({pos:origin,vel:velocity,radius:.16,gravity,life:1.5,caster:this.body,immune:Infinity,object:pot,
       onBody:()=>false,
@@ -339,7 +343,10 @@ export class GoblinThrower extends TrialEnemy {
     } else if(d<7)this.move(this.dir.clone().negate(),1.2);
   }
   animate(dt,sp) {
-    this.m.arm.rotation.x=this.mode==='throwWind'?-2.4:Math.sin(this.t*10)*.3*Math.min(1,sp/2);
+    const lift = this.mode === 'throwWind' ? 1 - THREE.MathUtils.smoothstep(this.modeT, .14, .6) : 0;
+    this.m.arm.position.set(.324 + .096 * lift, .396 + .35 * lift, .14);
+    this.m.arm.rotation.x = this.mode === 'throwWind' ? -.78 * lift + .98 * (1 - THREE.MathUtils.smoothstep(this.modeT, 0, .14)) :
+      Math.sin(this.t * 10) * .3 * Math.min(1, sp / 2);
     this.m.pot.visible=this.mode!=='recover';
   }
 }

@@ -2,7 +2,7 @@
 import { ELEMENT_LIST, ULT } from './config.js';
 import { CSS } from './ui/style.js';
 import { ULT_CSS } from './ui/ultStyle.js';
-import { HUD_CSS } from './ui/hudStyle.js';
+import { HUD_CSS, SEAT_COLORS } from './ui/hudStyle.js';
 import { MENU_PAPER_CSS } from './ui/menuPaperStyle.js';
 import { createPausePanel } from './ui/pausePanel.js';
 import { createCampaignPanel, CAMPAIGN_CSS } from './ui/campaignPanel.js';
@@ -182,13 +182,13 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     applyDebug();
   }
 
-  // 掉血反馈：误伤橙色、自伤紫色、敌人伤害红色；玩家自己受伤时屏幕边缘闪红
   function onDamage({ victim, by, dmg } = {}, isPlayer = false) {
     if (!victim?.body || !(dmg > 0)) return;
     const from = by?.userData?.actor;
     const kind = from === victim ? 'self' : from && from.team === victim.team ? 'friendly' : 'enemy';
     const { label, color } = DAMAGE[kind];
-    floaters.say(victim.body, `${label}-${dmg}`, color, { big: isPlayer || dmg >= 2 });
+    const tint = kind === 'friendly' ? SEAT_COLORS[from.seat - 1] ?? color : color;
+    floaters.say(victim.body, `${label}-${dmg}`, tint, { big: isPlayer || dmg >= 2 });
     if (victim.team === 'player') replay(root.querySelector(`[data-hero="${victim.statsId ?? 'master'}"]`), 'hurt');
     if (isPlayer) replay(vignette, 'hit');
   }
@@ -208,6 +208,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     campaign,
     get modalOpen() { return book.open || pause.isOpen || campaign.isOpen; },
     onDamage,
+    onCast: bars.onCast,
     update(dt, camera) {
       floaters.update(dt, camera);
       bars.update(camera, dt);

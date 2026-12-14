@@ -13,37 +13,37 @@ export const MENU_PAPER_CSS = `
 .hm-ui .hm-menu p::before, .hm-ui .hm-menu p::after { content: ''; position: absolute; top: 7px; bottom: -6px; width: 16px; background: var(--pp3); }
 .hm-ui .hm-menu p::before { left: -16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%); }
 .hm-ui .hm-menu p::after { right: -16px; clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
-.hm-ui .hm-menu-card { width: min(890px,100%); }
-.hm-ui .hm-menu-card p { display: table; margin: 8px auto 21px; }
-.hm-ui .hm-menu-buttons .hm-resume[hidden] { display: none; }
-.hm-ui .hm-menu-buttons .hm-resume { padding-inline: 20px; }
-.hm-ui .hm-menu-buttons .hm-resume[hidden]+button { background: var(--p-warm); }
-.hm-ui .hm-campaign-menu :is(button,a) { background: #fff1ce; color: var(--pk); border: 2px solid var(--pk); box-shadow: 0 2px var(--pk); font-weight: 700; }
+.hm-ui .hm-menu-card p { display: table; margin: 9px auto 24px; }
+.hm-ui .hm-campaign-menu { color: var(--pk); background: var(--p-paper); border-radius: 7px 12px 8px 11px;
+  font: 400 13px/1.2 var(--hm-body); box-shadow: 0 0 0 2px var(--pk), 0 3px 0 2px var(--pk); }
+.hm-ui .hm-campaign-menu span { color: var(--pac); letter-spacing: 1px; }
+.hm-ui .hm-campaign-menu :is(button,a) { color: inherit; font-family: inherit; background: none; border: 0; border-radius: 6px; }
+.hm-ui .hm-campaign-menu b { background: #33646a; color: #fff8da; border-radius: 50%; font: 700 12px/1 system-ui; }
+.hm-ui .hm-campaign-menu [data-floor="3"] b { background: #53467b; }
+.hm-ui .hm-campaign-menu a { box-shadow: -1.5px 0 #cfba94; border-radius: 0 5px 5px 0; }
 .hm-ui .hm-campaign-menu :is(button,a):hover { background: #ffdf91; }
+.hm-ui .hm-campaign-menu :is(button,a):focus-visible { outline: 2px solid var(--pac); }
 .hm-ui .hm-award-card .hm-restart { margin: 6px 7px; }
 .hm-ui .hm-award-card .hm-restart+.hm-restart { background: var(--p-paper); }
-@media (max-width: 920px) { .hm-ui .hm-menu-buttons button { padding-inline: 14px; font-size: 15px; } .hm-ui .hm-menu-buttons button::before { display: none; } }
-@media (max-width: 570px) {
-  .hm-ui .hm-menu-card { padding: 8px 3px; }
-  .hm-ui .hm-menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  .hm-ui .hm-menu-buttons button { padding: 7px; min-height: 36px; }
-  .hm-ui .hm-menu-buttons .hm-resume { grid-column: 1 / -1; }
-  .hm-ui .hm-campaign-menu :is(button,a) { padding: 5px 7px; font-size: 12px; }
-  .hm-ui .hm-menu-hint span:nth-child(n+4) { display: none; }
-}
+@media (max-height: 610px) { .hm-ui .hm-menu-card p { margin: 6px auto 17px; font-size: 12px; padding-block: 4px; } }
+@media (max-height: 460px) { .hm-ui .hm-menu-card p { display: none; } }
+@media (max-width: 365px) { .hm-ui .hm-menu-card p { letter-spacing: 0; font-size: 12px; } }
 
 /* 「开始考核」暖色纸、「法术图鉴」白纸；「再来一局」同主按钮 */
 .hm-ui .hm-menu-buttons button, .hm-ui .hm-restart { color: var(--pk); text-shadow: none; border-radius: 12px 16px 13px 15px; background: var(--p-warm);
   box-shadow: 0 0 0 2.5px var(--pk), inset 0 0 0 2px rgba(255,255,255,.55), 0 5px 0 2.5px var(--pk); }
-.hm-ui .hm-menu-buttons button + button { color: var(--pk); background: var(--p-paper); }
-.hm-ui .hm-menu-buttons button::before, .hm-ui .hm-restart::before { color: var(--pac); text-shadow: none; }
-.hm-ui .hm-menu-buttons button + button::before { color: #3d6f8f; }
+.hm-ui .hm-menu-buttons button { background: var(--p-paper); font-family: var(--hm-body); border-radius: 10px 13px 11px 12px;
+  box-shadow: 0 0 0 2px var(--pk), inset 0 0 0 2px #fff9e9, 0 4px 0 2px var(--pk); }
+.hm-ui .hm-menu-buttons .hm-primary { font-family: var(--hm-hand); border-radius: 15px 19px 14px 18px;
+  background: linear-gradient(178deg, #fff2b1, #ffd369 52%, #f4a93a); text-shadow: 0 1px #fff0a9;
+  box-shadow: 0 0 0 3px var(--pk), inset 0 0 0 2px #fff0ab, inset 0 -5px #e48c2f, 0 5px 0 3px var(--pk), 0 10px 13px #35192446; }
+.hm-ui .hm-menu-buttons .hm-resume { font-family: var(--hm-body); }
+.hm-ui .hm-restart::before { color: var(--pac); text-shadow: none; }
 .hm-ui .hm-menu-buttons button:hover, .hm-ui .hm-restart:hover {
   box-shadow: 0 0 0 2.5px var(--pk), inset 0 0 0 2px rgba(255,255,255,.55), 0 7px 0 2.5px var(--pk), 0 0 0 6px rgba(227,167,58,.35); }
-.hm-ui .hm-menu-buttons button:hover::before, .hm-ui .hm-restart:hover::before { color: var(--pac); text-shadow: none; }
-.hm-ui .hm-menu-buttons button + button:hover::before { color: #3d6f8f; }
+.hm-ui .hm-menu-buttons button:hover { filter: brightness(1.06); }
 .hm-ui .hm-menu-buttons button:active, .hm-ui .hm-restart:active { box-shadow: 0 0 0 2.5px var(--pk), 0 2px 0 2.5px var(--pk); }
-.hm-ui .hm-menu-buttons button:focus-visible, .hm-ui .hm-restart:focus-visible { outline: 3px solid var(--pac); outline-offset: 3px; }
+.hm-ui .hm-menu-buttons button:focus-visible, .hm-ui .hm-restart:focus-visible { outline: 3px solid #fff7ad; outline-offset: 5px; }
 
 /* 右上角小按钮（改键 / 声音 / 暂停 / 调试）：纸药丸 */
 .hm-ui .hm-debug button, .hm-ui .hm-btn, .hm-ui .hm-menu-options .hm-btn { color: var(--pk); background: var(--p-paper); font-family: var(--hm-body); font-weight: 700;
@@ -60,11 +60,13 @@ export const MENU_PAPER_CSS = `
 .hm-ui .hm-role-plates button b { font-family: var(--hm-hand); font-weight: 400; font-size: 16px; letter-spacing: 2px; }
 .hm-ui .hm-menu .hm-role-plates button small { color: var(--pk2); font-family: var(--hm-body); font-weight: 700; }
 .hm-ui .hm-role-plates button:hover { filter: brightness(1.04); }
-.hm-ui .hm-role-plates button[aria-checked="true"] { background: var(--p-warm);
-  box-shadow: 0 0 0 2px var(--pk), inset 0 -3px 0 var(--c), 0 3px 0 2px var(--pk), 0 0 0 5px color-mix(in srgb, var(--c) 45%, transparent); }
-.hm-ui .hm-menu .hm-role-plates button[aria-checked="true"] small { color: var(--pac); }
-.hm-ui .hm-role-plates button[aria-checked="true"]::after { color: var(--pac); }
-.hm-ui .hm-role-plates button:focus-visible { outline: 3px solid var(--pac); }
+.hm-ui .hm-role-plates button[aria-checked="true"] { background: linear-gradient(175deg, #fff4bf, #ffcb58);
+  box-shadow: 0 0 0 2px var(--pk), inset 0 -3px 0 var(--c), 0 3px 0 2px var(--pk), 0 0 0 5px #fff3ab; }
+.hm-ui .hm-menu .hm-role-plates button[aria-checked="true"] small { color: #78401c; }
+.hm-ui .hm-role-plates button[aria-checked="true"]::after { content: '✓'; display: grid; place-items: center; top: -9px; right: 0;
+  width: 19px; height: 19px; border-radius: 50%; background: var(--pk); color: #ffde7d; font: 700 13px/1 system-ui; }
+.hm-ui .hm-role-plates button:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+.hm-ui .hm-pick-tip { color: #fffbe5; font: 400 14px/1.4 var(--hm-body); letter-spacing: 1px; -webkit-text-stroke: 4px var(--pk); paint-order: stroke fill; }
 
 /* ---------- 底部键位条 + 所有纸面上的键帽 ---------- */
 .hm-ui .hm-menu-hint { background: var(--p-paper); color: var(--pk); font-family: var(--hm-body); border-radius: 8px 14px 10px 16px;
@@ -104,7 +106,21 @@ export const MENU_PAPER_CSS = `
 .hm-ui .hm-rc-facts em { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; font-style: normal; font-weight: 700; font-size: 11px;
   background: var(--pp2); box-shadow: 0 0 0 1.2px var(--pk); }
 .hm-ui .hm-role-card kbd { min-width: 18px; height: 18px; }
-@media (max-height: 460px) { .hm-ui .hm-rc-blurb, .hm-ui .hm-rc-more { display: none; } .hm-ui .hm-rc-rates { margin: 6px 0 4px; padding: 5px 0; } }
+@media (max-height: 500px), (max-width: 539px) and (max-height: 950px) {
+  .hm-ui .hm-rc-blurb, .hm-ui .hm-rc-more { display: none; }
+  .hm-ui .hm-rc-rates { margin: 6px 0 4px; padding: 5px 0; }
+}
+@media (max-width: 539px) and (min-height: 481px) and (max-height: 670px) {
+  .hm-ui .hm-rc-rates { display: none; }
+  .hm-ui .hm-role-card { padding-block: 9px; }
+}
+@media (max-width: 740px) and (max-height: 480px), (min-width: 540px) and (max-width: 740px) {
+  .hm-ui .hm-role-card { width: clamp(176px, 37vw, 252px); padding: 10px; }
+  .hm-ui .hm-rc-rates { gap: 4px 8px; }
+  .hm-ui .hm-rc-rate { gap: 4px; }
+  .hm-ui .hm-rc-rate i { width: clamp(7px, 1.6vw, 12px); }
+  .hm-ui .hm-rc-head b { font-size: 19px; }
+}
 
 .hm-ui .hm-kb { background: rgba(48,30,14,.45); }
 .hm-ui .hm-kb-card { color: var(--pk); background: var(--p-paper); font-family: var(--hm-body); border-radius: 10px 16px 12px 18px;

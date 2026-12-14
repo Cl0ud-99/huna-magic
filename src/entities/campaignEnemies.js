@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TrialEnemy } from './trainingEnemies.js';
 import { disposeModel } from './trainingModels.js';
 import { campaignModel, shakeFlask, windReel, raiseSeal } from './campaignModels.js';
+import { enemyFloor } from './enemyDetails.js';
 import { CAMPAIGN_ENEMIES } from '../campaign/enemyProfiles.js';
 import { addRuneProtection, removeRuneProtection } from './runeProtection.js';
 import { sweepProjectile } from '../physics/projectileSweep.js';
@@ -41,7 +42,7 @@ function cancelOnHit(enemy) { if (!available(enemy)) enemy.interrupt(); }
 
 export class Alchemist extends TrialEnemy {
   constructor(env,x,z) {
-    super('alchemist',env,x,z,campaignModel('alchemist'),CAMPAIGN_ENEMIES.alchemist);
+    super('alchemist',env,x,z,campaignModel('alchemist', enemyFloor(env)),CAMPAIGN_ENEMIES.alchemist);
     this.warning=ring(env.scene,1.9,'#68c9ff'); this.aimPoint=new THREE.Vector3();
     env.physics.clipGround?.(this.warning.children[0].material);
     this.skillReadyAt=0; this.fields=[];
@@ -70,7 +71,7 @@ export class Alchemist extends TrialEnemy {
   get pendingDanger() { this.syncFields();return this.fields.length>0; }
   control(dt,heroes) {this.syncFields();super.control(dt,heroes);this.syncFields();}
   onHit(h) {super.onHit(h);cancelOnHit(this);if(!living(this))this.clearFields();}
-  remove() {this.clearFields();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
+  remove() {this.clearFields();this.stopPhysicsStep?.();super.remove();}
   landWater() {
     const p=this.aimPoint.clone();
     for(const body of [...this.env.physics.bodies]) {
@@ -113,7 +114,7 @@ export class Alchemist extends TrialEnemy {
 
 export class Hooker extends TrialEnemy {
   constructor(env,x,z) {
-    super('hooker',env,x,z,campaignModel('hooker'),CAMPAIGN_ENEMIES.hooker);
+    super('hooker',env,x,z,campaignModel('hooker', enemyFloor(env)),CAMPAIGN_ENEMIES.hooker);
     this.warning=hookWarning(env.scene);this.skillReadyAt=0;this.pull=null;
     this.stopPhysicsStep=env.physics.on('beforeContacts',()=>this.syncPull());
   }
@@ -135,7 +136,7 @@ export class Hooker extends TrialEnemy {
     if(along>maxSpeed){body.vel.x-=dir.x*(along-maxSpeed);body.vel.z-=dir.z*(along-maxSpeed);}
   }
   interrupt() {this.stopPull();super.interrupt();}
-  remove() {this.stopPull();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
+  remove() {this.stopPull();this.stopPhysicsStep?.();super.remove();}
   showHook() {
     this.attackFacing=Math.atan2(this.attackDir.x,this.attackDir.z);
     this.warning.position.copy(this.body.pos).y+=.06;this.warning.rotation.y=this.attackFacing;
@@ -212,7 +213,7 @@ export class RuneWarden extends TrialEnemy {
   control(dt,heroes) {this.syncProtections();super.control(dt,heroes);this.syncProtections();}
   onHit(h) {super.onHit(h);cancelOnHit(this);}
   interrupt() {this.clearProtections();super.interrupt();}
-  remove() {this.clearProtections();this.stopPhysicsStep?.();if(!this.dead)disposeModel(this.env.scene,this.visualRoot);super.remove();}
+  remove() {this.clearProtections();this.stopPhysicsStep?.();super.remove();}
   giveProtection(e) {
     const mark=square(this.env.scene);mark.position.copy(e.body.pos).y+=.06;
     mark.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:'#84edc6',transparent:true,opacity:.45,depthWrite:false})));

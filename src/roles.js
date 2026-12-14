@@ -67,3 +67,4 @@ export const ROLES = {
 };
 
 export const ROLE_ORDER = ['master', 'ahdai', 'ayan', 'ayuan'];
+export const MENU_ORDER = ['ahdai', 'master', 'ayan', 'ayuan'];

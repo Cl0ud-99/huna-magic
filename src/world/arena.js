@@ -5,7 +5,7 @@ import { observatory } from './observatory.js';
 import { workshopModel } from './floor2/workshopModel.js';
 import { LANE, workshopGround, landing, steerWorkshop, clipToWorkshop, coolantRadius } from './workshop.js';
 import { heroStarts } from './floor2/spawns.js';
-import { discGround, discLanding, guardRim, starHazards, clipStar } from './starDisc.js';
+import { discGround, discLanding, steerStar, starHazards, clipStar } from './starDisc.js';
 import { label } from '../keybinds.js';
 
 const points = (radius, coords) => coords.map(([x,z]) => ({x,z,radius}));
@@ -16,9 +16,9 @@ export const ARENAS = {
     colors:['#ffdfb8','#cbf6ff','#faca9c','#f9b279','#98738a','#374b68'],
   },
   3: {
-    name:'星轨观测台', cover:points(.98, [[-11,-11],[11,-11],[-12,10],[11,10.8]]),
+    name:'星轨观测台', cover:points(.98, [[-8.5,-5],[8.5,-5],[-5,8.5],[8.5,5]]),
     pads:points(3, [[22,0],[0,22],[-22,0],[0,-22]]),
-    colors:['#d5deff','#e9d9ff','#635287','#272e68','#464682','#8468a5'],
+    colors:['#d5deff','#e9d9ff','#635287','#111639','#252051','#50356c'],
   },
 };
 const live = a => a.hp>0 && !a.dead && !a.pendingDeath && (!a.state || a.state==='alive');
@@ -140,24 +140,15 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
     }
     if(floor!==3) return;
     if(hazards?.avoid(ally))return;
-    const {pos,radius}=ally.body, dir=ally.moveDir;
+    const {pos}=ally.body, dir=ally.moveDir;
     if(!urgent && holder===ally) {
       dir.set(0,0,0);return;
     }
     if(!urgent && !holder && runner===ally){
-      const pad=pads[cursor];
-      dir.set(pad.x-pos.x,0,pad.z-pos.z).normalize();
+      goal=pads[cursor];
+      dir.set(goal.x-pos.x,0,goal.z-pos.z).normalize();
     }
-    const speed=dir.length();
-    if(!speed) return;
-    for(const c of circles) {
-      const x=c.x-pos.x,z=c.z-pos.z,r=c.radius+radius+.16;
-      const ahead=(x*dir.x+z*dir.z)/speed, side=(x*dir.z-z*dir.x)/speed;
-      if(ahead<=0 || ahead>r+.9 || Math.abs(side)>=r) continue;
-      const sign=side<0?-1:1;
-      dir.set(-sign*z,0,sign*x).normalize().multiplyScalar(speed);break;
-    }
-    guardRim(ally.body,dir);
+    steerStar(ally.body,dir,goal,circles);
   }
   const subscriptions=[];
   function dry(p) {
@@ -195,7 +186,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
   function spawn(hero) {return floor===2 ? starts[hero.role?.id]??starts.master : hero.spawn;}
   function walk(body,dir,goal) {
     if(floor===2)steerWorkshop(body,dir,goal,physics.circles);
-    if(floor===3)guardRim(body,dir);
+    if(floor===3)steerStar(body,dir,goal,circles);
   }
   function step(dt,heroes,enemies,rage=false,overload=false) {
     if(!status) return;

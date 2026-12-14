@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { Enemy } from './enemy.js';
 import { goblinModel, shieldModel, boarModel, slimeModel } from './enemyModels.js';
+import { swingBaton } from './goblinModels.js';
+import { enemyFloor } from './enemyDetails.js';
 import { spellCtx as ctx, hit } from '../spells.js';
 import { explode, chest } from '../spells/core.js';
 import { warningRing } from '../spells/models.js';
@@ -13,15 +15,12 @@ const tmp = new THREE.Vector3();
 const rnd = (a, b) => a + (b - a) * Math.random();
 
 export class Goblin extends Enemy {
-  constructor(env, x, z) { super('goblin', env, x, z, goblinModel()); }
-  animate(dt, sp) {
-    this.m.arm.rotation.x = this.windT > 0 ? -2.2 : Math.sin(this.t * 12) * 0.4 * Math.min(1, sp / 2);
-    this.m.head.rotation.z = Math.sin(this.t * 7) * 0.12;
-  }
+  constructor(env, x, z) { super('goblin', env, x, z, goblinModel(enemyFloor(env))); }
+  animate(dt, sp) { swingBaton(this, sp); }
 }
 
 export class ShieldSoldier extends Enemy {
-  constructor(env, x, z) { super('shield', env, x, z, shieldModel()); this.shieldOn = true; this.lostShield = null; }
+  constructor(env, x, z) { super('shield', env, x, z, shieldModel(enemyFloor(env))); this.shieldOn = true; this.lostShield = null; }
 
   // core.hit 必须在状态和冲量之前调用；返回 true 表示整次命中被盾吸收。
   blocksHit(h) {
@@ -77,14 +76,21 @@ export class ShieldSoldier extends Enemy {
     L.t += dt; L.vel.y -= 22 * dt;
     L.obj.position.addScaledVector(L.vel, dt); L.obj.rotation.x += dt * 9;
     if (L.obj.position.y < 0.1 && L.vel.y < 0) { L.obj.position.y = 0.1; L.vel.multiplyScalar(0.3); L.vel.y = Math.abs(L.vel.y); }
-    if (L.t > 1.6) { L.obj.removeFromParent(); this.lostShield = null; }
+    if (L.t > 1.6) this.clearLostShield();
   }
 
-  remove() { this.lostShield?.obj.removeFromParent(); this.lostShield = null; super.remove(); }
+  clearLostShield() {
+    if (!this.lostShield) return;
+    this.lostShield.obj.removeFromParent();
+    this.lostShield.obj.geometry.dispose();
+    this.lostShield = null;
+  }
+
+  remove() { this.clearLostShield(); super.remove(); }
 }
 
 export class Boar extends Enemy {
-  constructor(env, x, z) { super('boar', env, x, z, boarModel()); this.mode = 'roam'; this.modeT = 0; this.cdir = new THREE.Vector3(); this.rammed = new Set(); }
+  constructor(env, x, z) { super('boar', env, x, z, boarModel(enemyFloor(env))); this.mode = 'roam'; this.modeT = 0; this.cdir = new THREE.Vector3(); this.rammed = new Set(); }
 
   interrupt() {
     super.interrupt();
@@ -136,13 +142,14 @@ export class Boar extends Enemy {
     const run = this.mode === 'charge' ? 2.2 : this.mode === 'paw' ? 1.5 : Math.min(1, sp / 2);
     m.legs.forEach((l, i) => (l.rotation.x = Math.sin(this.t * (this.mode === 'charge' ? 26 : 14) + (i % 2) * Math.PI) * 0.6 * run));
     if (this.mode === 'paw') m.legs[0].rotation.x = Math.sin(this.t * 30) * 0.9;
-    m.head.rotation.x = this.mode === 'charge' ? 0.35 : 0;
+    m.yaw.rotation.x = 0;
+    m.head.rotation.x = this.mode === 'charge' ? .35 : this.windT > 0 ? -.35 : 0;
     m.head.rotation.z = this.mode === 'dizzy' ? Math.sin(this.t * 10) * 0.3 : 0;
   }
 }
 
 export class Slime extends Enemy {
-  constructor(env, x, z) { super('slime', env, x, z, slimeModel()); this.fuse = 0; }
+  constructor(env, x, z) { super('slime', env, x, z, slimeModel(enemyFloor(env))); this.fuse = 0; }
   modifyDamage(h, dmg) { if (h.fire || h.shock || h.laser || h.blast) this.ignite(); return dmg; }
   ignite() { if (this.fuse <= 0 && !this.dead) { this.fuse = 0.55; ctx.say(this.body, '滋滋滋…', '#ff8a2a'); ctx.sfx('fuse', this.body.pos); } }
   die(cause, by) {
@@ -175,30 +182,22 @@ export class Slime extends Enemy {
   animate() {
     const k = this.fuse > 0 ? 1 - this.fuse / 0.55 : 0;
     this.m.blob.scale.set(0.46 * (1 + Math.sin(this.t * 6) * 0.05 + k * 0.3), 0.38 * (1 - Math.sin(this.t * 6) * 0.05 + k * 0.2), 0.46 * (1 + k * 0.3));
-    this.m.barrel.scale.setScalar(0.42 * (1 + k * 0.4));
-    this.m.barrelMat.emissive.set(k > 0 && Math.sin(k * k * 70) > 0 ? '#ff2a1a' : '#000000');
-    this.m.barrelMat.emissiveIntensity = k > 0 ? 0.9 : 0;
+    this.m.blob.position.y = this.m.blob.scale.y - .01;
+    this.m.yaw.rotation.x = this.windT > 0 ? -.16 : 0;
+    const width = .42 * (1 + k * .4);
+    this.m.barrel.scale.set(width, .42, width);
+    if (k > 0 && Math.sin(k * k * 70) > 0) {
+      this.m.barrelMat.emissive.set('#ff2a1a');
+      this.m.barrelMat.emissiveIntensity = .9;
+    }
     if (k > 0 && Math.random() < 0.7) this.env.particles.emit('spark', tmp.set(this.body.pos.x, this.body.pos.y + 1.0, this.body.pos.z), { count: 2 });
   }
-}
-
-// 精英「哥布林头目」：大一号、戴金冠；抬手（脚下红圈预警）后原地猛砸，圈内英雄全挨 2 点并被震开；第一次掉到半血时喊来两只哥布林
-function eliteModel() {
-  const m = goblinModel();
-  m.yaw.scale.setScalar(1.55);
-  const gold = m.mat('#f2c14e', { emissive: '#7a5a10', emissiveIntensity: 0.25 });
-  m.add(m.head, new THREE.CylinderGeometry(0.2, 0.23, 0.1, 10), gold, 0, 0.23, 0);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    m.add(m.head, new THREE.ConeGeometry(0.045, 0.14, 4), gold, Math.sin(a) * 0.19, 0.34, Math.cos(a) * 0.19);
-  }
-  return m;
 }
 
 // 哥布林头目：猛砸 + 跳砸 + 分段喊人 + 半血狂暴连砸；脚下金色光环，击退减半，抬手 / 跳砸时霸体，被推出岛外会浮空飘回（champion.js）
 export class EliteGoblin extends Enemy {
   constructor(env, x, z) {
-    super('elite', env, x, z, eliteModel());
+    super('elite', env, x, z, goblinModel(enemyFloor(env), 'elite'));
     this.cfg = { ...this.cfg }; // 狂暴会改移速 / 攻击间隔：复制一份，不动全局配置
     this.elite = true;
     this.body.knock = this.cfg.knock ?? 1;
@@ -311,7 +310,7 @@ export class EliteGoblin extends Enemy {
     const f = this.cfg.frenzy ?? {}, b = this.body;
     this.cfg.speed *= f.speed ?? 1;
     this.cfg.attackCd *= f.attackCd ?? 1;
-    ctx.say(b, '头目暴怒了！', '#ff5a3a');
+    ctx.say(b, `${this.name}暴怒了！`, '#ff5a3a');
     this.env.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 1, b.pos.z), { color: '#ff5a3a', count: 30, size: 0.15 });
     ctx.shake(0.3);
   }
@@ -377,10 +376,7 @@ export class EliteGoblin extends Enemy {
     if (this.aura.group.visible) this.aura.update(dt, this.renderPos.x, this.renderPos.z, g, this.frenzy);
   }
 
-  animate(dt, sp) {
-    this.m.arm.rotation.x = this.windT > 0 || this.leap ? -2.6 : Math.sin(this.t * 10) * 0.4 * Math.min(1, sp / 2);
-    this.m.head.rotation.z = Math.sin(this.t * 5) * 0.1;
-  }
+  animate(dt, sp) { swingBaton(this, sp); }
 
   remove() {
     super.remove();

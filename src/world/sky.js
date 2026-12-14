@@ -60,7 +60,8 @@ export function createSky(scene) {
   sc.near = 2; sc.far = 60 * S;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.012; // 原来 0.025 把影子推离物体，底部露亮缝
-  sun.shadow.radius = 2.5; // PCF 软化半径（r187 已去掉 PCFSoftShadowMap）；太大会把贴地那一段糊掉
+  sun.shadow.intensity = 0.7;
+  sun.shadow.radius = 3.5;
   scene.add(sun, sun.target);
 
   const rim = new THREE.DirectionalLight(PALETTE.rim, 0.9);

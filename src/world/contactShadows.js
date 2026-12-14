@@ -37,14 +37,14 @@ void main() {
   vec2 q = abs(vL) - (b - rr);
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; // 到底面轮廓的有符号距离
   float spread = max(1e-3, min(vHs.x - b.x, vHs.y - b.y));
-  float f = 1.0 - clamp(d / spread, 0.0, 1.0);
-  float a = f * f * vShape.x * uStrength;
+  float fade = 1.0 - smoothstep(-0.25 * spread, spread, d);
+  float a = fade * vShape.x * uStrength;
   if (a < 0.003) discard;
-  gl_FragColor = vec4(0.04, 0.03, 0.07, a); // 略带冷色，和天空补光的阴影色一致
+  gl_FragColor = vec4(0.16, 0.2, 0.26, a);
 }`;
 
 // statics(): 每帧返回 [{ x, z, yaw, hx, hz, rr, spread, a }]（建筑塌了就不再返回它）
-export function createContactShadows(scene, physics, { statics = () => [], strength = 0.55 } = {}) {
+export function createContactShadows(scene, physics, { statics = () => [], strength = 0.36 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shape = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   shape.setUsage(THREE.DynamicDrawUsage);
@@ -83,8 +83,8 @@ export function createContactShadows(scene, physics, { statics = () => [], stren
       const g = physics.groundAt(b.pos.x, b.pos.z);
       if (!(g > -Infinity)) continue;
       const k = 1 - Math.min(1, Math.max(0, b.pos.y - g) / FADE_H);
-      const core = b.radius * 0.9 * k;
-      const spread = 0.22 + 0.55 * b.radius + 0.5 * b.radius * (1 - k);
+      const core = b.radius * 0.74 * k;
+      const spread = 0.26 + 0.62 * b.radius + 0.5 * b.radius * (1 - k);
       put(b.pos.x, b.pos.z, g, 0, core, core, core, spread, k * k * (b.inWater ? 0.5 : 1));
     }
     for (const s of statics()) {

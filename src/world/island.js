@@ -6,7 +6,7 @@ import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32, range, clay, pick, bakeAO } from '../util.js';
 import { surface, jitterInstanceUV } from './textures.js';
-import { meadowColor } from './foliage.js';
+import { groundFelt, meadowColor } from './foliage.js';
 import { createSundialGround, LAWN_Y } from './sundial.js';
 
 const dummy = new THREE.Object3D();
@@ -63,16 +63,17 @@ export function createIslandTop(scene) {
 
   // 岛边草皮：护栏内侧一圈，压在方砖下面；往里渐渐压低、压暗成石台色，和砖缝里看到的石台接上
   {
-    const RINGS = [0.4, 0.9, 1.5, 2.2, 2.9, 3.6, 4.3], NT = 384, pos = [], cols = [], idx = [];
+    const RINGS = [0.4, 0.72, 0.9, 1.12, 1.35, 1.6, 2.2, 2.9, 3.6, 4.3], NT = 384, pos = [], cols = [], idx = [];
     const cSlab = new THREE.Color(PALETTE.slab).multiplyScalar(0.62), c = new THREE.Color();
     for (const e of RINGS) {
       const k = THREE.MathUtils.smoothstep(e, 1.35, 2.25);
+      const shade = .72 + .28 * THREE.MathUtils.smoothstep(e, .7, .94) * (1 - THREE.MathUtils.smoothstep(e, 1.12, 1.38));
       for (let i = 0; i <= NT; i++) {
         const th = (i / NT) * Math.PI * 2;
         const d = ((((th + Math.PI / 8) % (Math.PI / 4)) + Math.PI / 4) % (Math.PI / 4)) - Math.PI / 8;
         const rad = (APOTHEM - e) / Math.cos(d), x = Math.sin(th) * rad, z = Math.cos(th) * rad;
         pos.push(x, THREE.MathUtils.lerp(TURF_Y, SLAB_Y + 0.01, k), z);
-        meadowColor(c, x, z).lerp(cSlab, k);
+        meadowColor(c, x, z).multiplyScalar(shade).lerp(cSlab, k);
         cols.push(c.r, c.g, c.b);
       }
     }
@@ -97,7 +98,8 @@ export function createIslandTop(scene) {
       geo.index.needsUpdate = true;
       geo.computeVertexNormals();
     }
-    const turf = new THREE.Mesh(geo, clay('#ffffff', { vertexColors: true, roughness: 1, envMapIntensity: 0.35 }));
+    const turf = new THREE.Mesh(geo, groundFelt());
+    turf.name = 'Perimeter turf';
     turf.receiveShadow = true;
     scene.add(turf);
   }

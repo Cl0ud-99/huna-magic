@@ -4,28 +4,28 @@
 // 当前选中的角色面朝镜头；换人时被选中的那位弹一下、说句台词。
 import * as THREE from 'three';
 import { WizardVisual } from './entities/wizard.js';
-import { ROLES, ROLE_ORDER } from './roles.js';
+import { ROLES, ROLE_ORDER, MENU_ORDER } from './roles.js';
 import { PLAYER } from './config.js';
 
 // 站位按屏幕排：量菜单卡片底边和键位条顶边，二分出离岛中心的距离 dist，让帽尖（连同一个说话气泡的空间）落在卡片下方、
 // 脚下名牌落在键位条上方；左右间距 side 保证四块名牌不互相压住，也不超出屏幕。
-const SLOTS = { ahdai: -1.5, master: -0.5, ayan: 0.5, ayuan: 1.5 }; // 从左到右：阿呆、师父、阿焰、阿圆
-const SIDE = 2.3; // 默认相邻间距（米）
+const SIDE = 3.25;
 const D_MIN = 3.6, D_MAX = 17; // 喷泉外沿约 3 米；再远会撞上外圈建筑
 const HAT = PLAYER.height + 0.6; // 帽尖高度
 const TALK_ROOM = 58, MIN_ROOM = 12; // 卡片底边到帽尖：留出一个气泡的高度；放不下时至少留 12px
-const PLATE_GAP = 6; // 脚底到名牌的像素距离
+const PLATE_GAP = 13;
 const NO_STATUS = Object.freeze({ wet: 0, burn: 0, shock: 0, squashed: 0, sheep: 0 });
 const WATER = ['#c4f5ff', '#7fe3ff', '#29c7ff'];
 const DRIP = 0.05; // 每隔多少秒抛一颗水珠
 const rnd = (a, b) => a + (b - a) * Math.random();
 
 // 鼠标悬停时轮流说的台词在 roles.js 的 menuLines 里
-export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = () => [], getRole = () => 'master', getLayout = null, placePlates = null }) {
+export function createMenuCast({ scene, particles, ui, world, onSpeak, getBuildings = () => [], getRole = () => 'master', getLayout = null, placePlates = null }) {
   const make = (id) => {
     const { visual, color, voice, menuLines: lines } = ROLES[id];
-    const slot = SLOTS[id] ?? 0;
+    const slot = MENU_ORDER.indexOf(id) - (MENU_ORDER.length - 1) / 2;
     const v = new WizardVisual(scene, particles, { ...visual, aimRing: false });
+    v.m.hat.rotation.x = -.42;
     v.setSlots([{ color }]);
     v.slots = []; // 只给水晶上色，不在身边挂元素球
     v.m.root.visible = false; // 第一次摆好位置之前不显示
@@ -36,14 +36,35 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
   const byId = Object.fromEntries(ROLE_ORDER.map((id) => [id, make(id)]));
   const { master, ahdai, ayan, ayuan } = byId;
   const members = ROLE_ORDER.map((id) => byId[id]);
+  const seal = new THREE.Group();
+  for (const [inner, outer, color] of [[.72, .8, '#fff6ab'], [.87, .91, '#ffbd47']]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 48), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2;
+    seal.add(ring);
+  }
+  seal.position.y = .05;
 
   const f = new THREE.Vector3(), r = new THREE.Vector3(), crystal = new THREE.Vector3(), target = new THREE.Vector3(), V = new THREE.Vector3();
   let visible = true, glancing = false, glanceT = rnd(3, 5), sparkT = 1.6, startleT = -1, dripT = 0, wadeT = 0, zapT = 2.6, picked = null;
   let hovered = null;
   const P0 = new THREE.Vector3(), P1 = new THREE.Vector3();
-  let dist = 6.2, side = SIDE, fitted = false, talker = null;
+  let dist = 6.2, side = SIDE, fitted = false, talker = null, orbitOffset = 0;
   const talk = { pos: new THREE.Vector3(), height: PLAYER.height }; // 四人共用的气泡锚点：同一时间只有一个气泡
   const Q = new THREE.Vector3(), S0 = { x: 0, y: 0, ok: false }, S1 = { x: 0, y: 0, ok: false };
+  const sight = new THREE.Line3(), nearestPoint = new THREE.Vector3(), obscuring = [];
+
+  function restoreProps() {
+    for (const pivot of obscuring) pivot.visible = true;
+    obscuring.length = 0;
+  }
+
+  function clearSight(pivot, radius) {
+    if (!pivot.visible) return;
+    sight.closestPointToPoint(pivot.position, true, nearestPoint);
+    if (nearestPoint.distanceToSquared(pivot.position) >= radius * radius) return;
+    pivot.visible = false;
+    obscuring.push(pivot);
+  }
 
   function place(c) {
     c.side = c.slot * side;
@@ -61,10 +82,10 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
   }
   const yAt = (d, h, camera) => toScreen(S0, f.x * d, h, f.z * d, camera).y;
   // 越靠近镜头（d 越大）屏幕上越靠下，所以可以二分
-  function nearest(camera, limit) { // 帽尖低于 limit 的最小 d
-    if (yAt(D_MAX, HAT, camera) < limit) return D_MAX;
+  function nearest(camera, limit, height) {
+    if (yAt(D_MAX, height, camera) < limit) return D_MAX;
     let lo = D_MIN, hi = D_MAX;
-    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (yAt(m, HAT, camera) >= limit) hi = m; else lo = m; }
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (yAt(m, height, camera) >= limit) hi = m; else lo = m; }
     return hi;
   }
   function farthest(camera, limit) { // 脚底高于 limit 的最大 d
@@ -74,31 +95,39 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     return lo;
   }
   // 实在放不下时优先保证帽子不钻进卡片（名牌可能压到键位条）
-  function fit(camera, dt) {
+  function fit(camera, dt, scale) {
     const L = getLayout?.();
     if (!L) return;
     const far = farthest(camera, L.bottom - PLATE_GAP - L.plateH - 6);
-    const want = Math.max(nearest(camera, L.top + MIN_ROOM), Math.min(nearest(camera, L.top + TALK_ROOM), far));
+    const height = HAT * scale;
+    const roomAbove = Math.max(TALK_ROOM, (L.bottom - L.top) * .26);
+    const want = Math.max(nearest(camera, L.top + MIN_ROOM, height), Math.min(nearest(camera, L.top + roomAbove, height), far));
     const a = toScreen(S0, f.x * want, 0, f.z * want, camera).x;
     const b = toScreen(S1, f.x * want + r.x, 0, f.z * want + r.z, camera).x;
     const ppm = Math.max(1, Math.abs(b - a)); // 站位处每米多少像素
-    const room = Math.max(1, (innerWidth * 0.94 - L.plateW) / (3 * ppm));
-    const sideWant = Math.min(Math.max(SIDE, (L.plateW + 10) / ppm), room);
+    const room = Math.max(1, (innerWidth - 24 - L.plateW) / (3 * ppm));
+    const sideWant = Math.min(Math.max(SIDE, (L.plateW + 16) / ppm), room);
     const k = fitted ? 1 - Math.exp(-8 * dt) : 1;
     dist += (want - dist) * k;
     side += (sideWant - side) * k;
     fitted = true;
   }
 
-  function update(dt, t, camera, { az = null, frozen = false } = {}) {
+  function update(dt, t, camera, { az = null, zoom = 0 } = {}) {
     if (!visible || dt <= 0) return;
     const camPos = camera.position;
     camera.updateMatrixWorld(); // 投影要用本帧的镜头矩阵
-    if (az === null) az = Math.atan2(camPos.x, camPos.z);
+    const viewAngle = Math.atan2(camPos.x, camPos.z);
+    if (az === null) az = viewAngle;
+    if (zoom <= .01) orbitOffset = viewAngle - az;
+    az += orbitOffset;
     f.set(Math.sin(az), 0, Math.cos(az)); // 指向镜头
     r.set(Math.cos(az), 0, -Math.sin(az)); // 屏幕右方
-    if (!frozen) fit(camera, dt); // 镜头凑近时保持站位不动
+    const scale = 1 + (1 - zoom) * THREE.MathUtils.clamp((innerHeight - 400) / 800, 0, .36);
+    if (zoom <= .01) fit(camera, dt, scale);
+    talk.height = PLAYER.height * scale;
     for (const c of members) {
+      c.v.m.root.scale.setScalar(scale);
       c.prev.copy(c.pos);
       place(c);
       if (!c.placed) { c.prev.copy(c.pos); c.placed = true; }
@@ -135,9 +164,17 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     if (zap) { zapT = rnd(2.8, 4.4); ayuan.v.kick('land', 6); ayuan.v.kick('recoil'); }
     // 选中的角色：换人时弹一下、说句台词（第一次显示时不说）
     const role = getRole();
+    restoreProps();
+    if (world && zoom > .45) {
+      sight.start.copy(camPos);
+      sight.end.copy(byId[role].pos).setY(.55);
+      for (const prop of world.props.props) clearSight(prop.pivot, 1.15);
+      for (const stone of world.stones.stones) clearSight(stone.pivot, 1.9);
+    }
     if (role !== picked) {
       const was = picked;
       picked = role;
+      byId[role].v.m.root.add(seal);
       if (was && byId[role]) speak(byId[role]);
     }
 
@@ -182,6 +219,7 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
 
   function setVisible(on) {
     if (!on && visible) { // 离开菜单：收起悬停状态和三人的气泡
+      restoreProps();
       if (hovered) hovered.hover = false;
       hovered = null;
       talker = null;
@@ -198,7 +236,7 @@ export function createMenuCast({ scene, particles, ui, onSpeak, getBuildings = (
     for (const c of members) {
       if (!c.v.m.root.visible) continue;
       P0.copy(c.pos).project(camera);
-      P1.copy(c.pos).setY(PLAYER.height + 0.6).project(camera);
+      P1.copy(c.pos).setY(HAT * c.v.m.root.scale.y).project(camera);
       if (P0.z > 1) continue;
       const fx = (P0.x + 1) / 2 * innerWidth, fy = (1 - P0.y) / 2 * innerHeight;
       const hx = (P1.x + 1) / 2 * innerWidth, hy = (1 - P1.y) / 2 * innerHeight;

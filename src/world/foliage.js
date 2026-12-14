@@ -2,21 +2,50 @@
 // 几何体都只生成一次；顶点色从根部 0.74 渐亮到叶尖 1，和 InstancedMesh 的 setColorAt 相乘。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mulberry32 } from '../util.js';
+import { clay, mulberry32 } from '../util.js';
+import { FELT_SPAN, feltTile, lattice } from './textures.js';
 
 export const WIND = { value: 0 }; // 秒；world.update 里推进
 
-const meadowDark = new THREE.Color('#4f995a');
-const meadowLight = new THREE.Color('#a1ce72');
+const meadowDark = new THREE.Color('#59b36f');
+const meadowLight = new THREE.Color('#9bd770');
+const field = lattice(64, 64, mulberry32(4821));
+const grassNoise = (worldX, worldZ) => field(worldX / 64, worldZ / 64);
 
 export function meadowGrowth(worldX, worldZ) {
-  const broad = Math.sin(0.49 * worldX + 0.31 * worldZ) * Math.cos(0.52 * worldZ - 0.16 * worldX);
-  const fine = Math.sin(1.31 * worldX - 0.47 * worldZ) * Math.sin(1.66 * worldZ + 0.6 * worldX);
-  return 0.5 + 0.34 * broad + 0.16 * fine;
+  const drift = grassNoise(worldX * .48, worldZ * .52);
+  const broad = grassNoise(worldX * .19 + worldZ * .1 + drift * .42, worldZ * .24 - worldX * .12 + 12);
+  return .8 * broad + .2 * drift;
 }
 
 export function meadowColor(target, worldX, worldZ) {
-  return target.copy(meadowLight).lerp(meadowDark, meadowGrowth(worldX, worldZ));
+  const growth = meadowGrowth(worldX, worldZ);
+  const shade = .24 * growth + .38 * THREE.MathUtils.smoothstep(growth, .3, .42)
+    + .38 * THREE.MathUtils.smoothstep(growth, .59, .71);
+  return target.copy(meadowLight).lerp(meadowDark, shade);
+}
+
+let feltMaterial;
+export function groundFelt() {
+  if (feltMaterial) return feltMaterial;
+  const fibers = new THREE.CanvasTexture(feltTile());
+  fibers.wrapS = fibers.wrapT = THREE.RepeatWrapping;
+  fibers.anisotropy = 8;
+  fibers.repeat.set(1 / FELT_SPAN, -1 / FELT_SPAN);
+  feltMaterial = clay(new THREE.Color().setScalar(255 / 128), {
+    map: fibers, bumpMap: fibers, bumpScale: .32, vertexColors: true, roughness: .9, envMapIntensity: .25,
+  });
+  feltMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
+      vec4 feltPoint = vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        feltPoint = instanceMatrix * feltPoint;
+      #endif
+      vMapUv = (mapTransform * vec3(feltPoint.xz, 1.0)).xy;
+      vBumpMapUv = vMapUv;
+    `);
+  };
+  return feltMaterial;
 }
 
 function paint(geo, r, g = r, b = r) {
@@ -30,11 +59,15 @@ function paint(geo, r, g = r, b = r) {
 function blade(h, w, bend) {
   const SEG = 2, pos = [], col = [], idx = [];
   for (let j = 0; j <= SEG; j++) {
-    const t = j / SEG, y = t * h, z = t * t * bend, hw = (w / 2) * (1 - t) ** 0.8, c = 0.74 + 0.26 * t;
+    const t = j / SEG, y = t * h, z = t * t * bend, hw = (w / 2) * Math.sqrt(1 - t), c = 0.74 + 0.26 * t;
     pos.push(-hw, y, z, hw, y, z);
     col.push(c, c, c, c, c, c);
   }
-  for (let j = 0; j < SEG; j++) { const a = j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  for (let j = 0; j < SEG; j++) {
+    const start = j * 2;
+    idx.push(start, start + 1, start + 3);
+    if (j + 1 < SEG) idx.push(start, start + 3, start + 2);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -51,7 +84,7 @@ export function grassClump() {
   const r = mulberry32(909), parts = [];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + r() * 0.7;
-    const g = blade(0.2 + r() * 0.17, 0.065 + r() * 0.04, 0.05 + r() * 0.09);
+    const g = blade(0.2 + r() * 0.15, 0.1 + r() * 0.04, 0.05 + r() * 0.09);
     g.rotateX(0.12 + r() * 0.25);
     g.rotateY(a);
     g.translate(Math.sin(a) * 0.025, 0, Math.cos(a) * 0.025);

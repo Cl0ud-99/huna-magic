@@ -2,33 +2,96 @@ import { Vector3 } from 'three';
 import { hit } from '../spells/core.js';
 import { clipSurface } from './workshop.js';
 
-export const TIP=31, BEAM_END=18, BEAM_HALF=.48, METEOR_RADIUS=2.3;
-const waist=10, diagonal=30, cut=3, bevel=TIP+waist-cut;
-const quadrant=[[TIP,waist-cut],[TIP-cut,waist],[diagonal-waist,waist],[waist,diagonal-waist],[waist,TIP-cut],[waist-cut,TIP]];
+export const TIP=28, BEAM_END=18, BEAM_HALF=.48, METEOR_RADIUS=2.3;
+export const HUB=11, BRIDGE=3.5, DOCK=16, WING=8;
+const corner=6, cut=3, diagonal=2*HUB-corner;
+const edge=[[TIP,WING-cut],[TIP-cut,WING],[DOCK+cut,WING],[DOCK,WING-cut],[DOCK,BRIDGE],[HUB,BRIDGE],[HUB,HUB-corner]];
+const quadrant=[...edge,...edge.slice().reverse().map(([along,across])=>[across,along])];
 export const outline=Array.from({length:4},(_,index)=>quadrant.map(([x,z])=>[[x,z],[-z,x],[-x,-z],[z,-x]][index])).flat();
 function supported(x,z,margin=0){
   const wide=Math.max(Math.abs(x),Math.abs(z)),thin=Math.min(Math.abs(x),Math.abs(z));
-  const sum=wide+thin+margin*Math.SQRT2;
-  return sum<=diagonal || (wide<=TIP-margin && thin<=waist-margin && sum<=bevel);
+  if(wide>TIP-margin)return false;
+  if(thin<=BRIDGE-margin)return true;
+  if(wide<=HUB-margin)return wide+thin<=diagonal-margin*Math.SQRT2;
+  return wide>=DOCK+margin && thin<=WING-margin && thin<=WING-cut+Math.min(wide-DOCK,TIP-wide)-margin*Math.SQRT2;
 }
 export const discGround=(x,z)=>supported(x,z)?0:-Infinity;
-export const clipStar=material=>clipSurface(material,`dot(abs(deckXZ),vec2(1.))<=${diagonal}. || (max(abs(deckXZ.x),abs(deckXZ.y))<=${TIP}. && min(abs(deckXZ.x),abs(deckXZ.y))<=${waist}. && dot(abs(deckXZ),vec2(1.))<=${bevel}.)`);
+const wide='max(abs(deckXZ.x),abs(deckXZ.y))',thin='min(abs(deckXZ.x),abs(deckXZ.y))';
+export const clipStar=material=>clipSurface(material,`${wide}<=${TIP}. && (
+  ${thin}<=${BRIDGE} || (${wide}<=${HUB}. && ${wide}+${thin}<=${diagonal}.) ||
+  (${wide}>=${DOCK}. && ${thin}<=${WING}. && ${thin}<=${WING-cut}.+min(${wide}-${DOCK}.,${TIP}.-${wide})))`);
+
+const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+function insetBlock(along,across,halfLength,halfWidth,bevel,margin){
+  const length=halfLength-margin,width=halfWidth-margin;
+  const limit=halfLength+halfWidth-bevel-margin*Math.SQRT2;
+  let forward=Math.min(Math.abs(along),length),side=Math.min(Math.abs(across),width);
+  if(forward+side>limit){
+    forward=clamp((Math.abs(along)-Math.abs(across)+limit)/2,limit-width,length);
+    side=limit-forward;
+  }
+  return [Math.sign(along)*forward,Math.sign(across)*side];
+}
 
 export function discLanding({x,z},margin=1,origin=null,range=Infinity){
   if(supported(x,z,margin))return {x,z};
-  const limit=(value,max)=>Math.sign(value)*Math.min(Math.abs(value),max);
-  const scale=(diagonal-margin*Math.SQRT2)/(Math.abs(x)+Math.abs(z));
-  const options=[{x:x*scale,z:z*scale}];
+  const [centerX,centerZ]=insetBlock(x,z,HUB,HUB,corner,margin);
+  const options=[{x:centerX,z:centerZ}];
   for(const horizontal of [true,false]){
-    const along=limit(horizontal?x:z,TIP-margin);
-    const across=limit(horizontal?z:x,Math.min(waist-margin,bevel-margin*Math.SQRT2-Math.abs(along)));
-    options.push(horizontal?{x:along,z:across}:{x:across,z:along});
+    const along=horizontal?x:z, across=horizontal?z:x;
+    const point=(forward,side)=>horizontal?{x:forward,z:side}:{x:side,z:forward};
+    if(margin<=BRIDGE)options.push(point(clamp(along,margin-TIP,TIP-margin),clamp(across,margin-BRIDGE,BRIDGE-margin)));
+    const center=(Math.sign(along)||1)*(DOCK+TIP)/2;
+    const [forward,side]=insetBlock(along-center,across,(TIP-DOCK)/2,WING,cut,margin);
+    options.push(point(center+forward,side));
   }
   const gap=point=>Math.hypot(x-point.x,z-point.z);
   return options.sort((first,second)=>gap(first)-gap(second)).find(point=>!origin||Math.hypot(point.x-origin.x,point.z-origin.z)<=range+1e-6)??{x:origin.x,z:origin.z};
 }
 
-export function guardRim(body,direction){
+function bridgeGate(start,goal,margin){
+  const inner=HUB-margin,outer=DOCK+margin;
+  for(const point of [start,goal]){
+    const axis=Math.abs(point.x)>Math.abs(point.z)?'x':'z',side=axis==='x'?'z':'x';
+    const sign=Math.sign(point[axis]),from=start[axis]*sign,to=goal[axis]*sign;
+    if(Math.max(from,to)<=inner || Math.min(from,to)>=outer || from===to)continue;
+    const crosses=gate=>Math.abs(start[side]+(goal[side]-start[side])*clamp((gate-from)/(to-from),0,1))>BRIDGE-margin;
+    if(!crosses(inner) && !crosses(outer))continue;
+    const gate=from>outer?outer:from<inner?inner:to>from?outer:inner;
+    return {[axis]:gate*sign,[side]:0};
+  }
+}
+
+export function steerStar(body,direction,goal,obstacles){
+  const {pos,radius}=body,speed=direction.length();
+  if(!speed)return;
+  if(goal && (goal.x-pos.x)*direction.x+(goal.z-pos.z)*direction.z>0){
+    const margin=radius+.45;
+    const gate=bridgeGate(discLanding(pos,margin),discLanding(goal,margin),margin);
+    if(gate)direction.set(gate.x-pos.x,0,gate.z-pos.z).setLength(speed);
+  }
+  for(const obstacle of obstacles){
+    const x=obstacle.x-pos.x,z=obstacle.z-pos.z,clearance=obstacle.radius+radius+.16;
+    const ahead=(x*direction.x+z*direction.z)/speed,side=(x*direction.z-z*direction.x)/speed;
+    if(ahead<=0 || ahead>clearance+.9 || Math.abs(side)>=clearance)continue;
+    const sign=side<0?-1:1;
+    direction.set(-sign*z,0,sign*x).setLength(speed);break;
+  }
+  guardRim(body,direction);
+}
+
+export function starStarts(count,reinforcing=false){
+  const first=Math.floor(Math.random()*4),sign=Math.random()<.5?-1:1;
+  return Array.from({length:count},(_,index)=>{
+    const row=Math.floor(index/4),side=row%2?-sign:sign;
+    const wing=reinforcing||row>=2;
+    const along=(wing?DOCK+2.5:(HUB+DOCK)/2)+Math.random()-.5+(reinforcing?Math.floor(row/2)*3:0);
+    const across=side*(wing?4:1.8);
+    return [{x:along,z:across},{x:-across,z:along},{x:-along,z:-across},{x:across,z:-along}][(first+index)%4];
+  });
+}
+
+function guardRim(body,direction){
   const speed=direction.length();
   if(!speed)return;
   const {x,z}=body.pos;

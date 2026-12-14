@@ -4,7 +4,7 @@ import { CAMPAIGN_ENEMIES } from './enemyProfiles.js';
 import { BOSS_PROFILES } from './bossProfiles.js';
 const cfg={...ENEMIES,...CAMPAIGN_ENEMIES};
 const escape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const roster=list=>list.map(([kind,n])=>`${escape(cfg[kind].name)} ×${n}`).join('、');
+const roster=(list,floor)=>list.map(([kind,count])=>`${escape(cfg[kind].floorNames[floor])} ×${count}`).join('、');
 const mechanisms={
  alchemist:'蓝色圆圈随目标移动，最后0.3秒锁定。水弹造成1点伤害，留下3.5秒冰面；每名最多2块，击杀后清除。横移躲落点，近身打断。',
  hooker:'钩索预警0.8秒，最后0.3秒锁向。只拉直线上首位英雄，造成1伤；实体障碍可以挡住。横闪，不要一直沿直线后退。',
@@ -26,9 +26,9 @@ document.querySelector('#guide').innerHTML=`
 <li>完整战役每关入场自动存档。失败选「重试本关」，刷新后选「继续」，恢复角色、成长、血量、能量与统计。演练不覆盖存档。从头开始会替换存档，通关自动清除。</li></ul></section>
 <div class="floor-tabs" role="navigation" aria-label="层级目录">${FLOORS.map(f=>`<a href="#floor-${f.id}">第${f.id}层 · ${escape(f.name)}</a>`).join('')}</div>
 ${FLOORS.map(f=>`<section id="floor-${f.id}" class="floor" style="--ink:${f.color}"><div class="floor-head"><b class="floor-number">${f.id}</b><div><h2>${escape(f.arena)} · ${escape(f.name)}</h2><p>${escape(f.theme)}　${totals(f.waves).count} 名 · ${totals(f.waves).hp} HP</p></div></div>${f.terrain?`<p><strong>场地诀窍　</strong>${escape(f.terrain)}</p>`:''}<p>${escape(f.briefing)}</p>${f.id>1?`<p class="practice">直接演练初始进修：${PRACTICE_BUILDS[f.id].map(id=>REWARDS[id].name).join('、')}。失败结算可重新演练当前层。</p>`:''}
-<div class="waves">${f.waves.map((w,i)=>{const s=waveSummary(w),boss=w.boss?(w.bossId?BOSS_PROFILES[w.bossId]:{name:'老院长',cfg:ENEMIES.boss}):null;return `<article class="wave"><div class="wave-head"><span>${f.id}-${i+1}</span><h3>${escape(w.title)}</h3><small>${s.count}名 · ${s.hp}固定总HP</small></div><p>${escape(w.sub)}</p><dl><dt>开场</dt><dd>${roster(w.list)}${boss?`${w.list.length?'、':''}<strong>${escape(boss.name)} ${boss.cfg.hp}HP</strong>`:''}</dd>${(w.reinforcements??[]).map(r=>`<dt>${r.at}秒增援</dt><dd>${roster(r.list)}</dd>`).join('')}${w.eliteHp?`<dt>头目</dt><dd>每名 ${w.eliteHp}HP</dd>`:''}${w.hpUp?`<dt>加厚</dt><dd>普通阵容每名 +${w.hpUp}HP，包含固定增援，不加厚首领临时召唤。</dd>`:''}</dl>
+<div class="waves">${f.waves.map((w,i)=>{const s=waveSummary(w),boss=w.boss?(w.bossId?BOSS_PROFILES[w.bossId]:{name:'老院长',cfg:ENEMIES.boss}):null;return `<article class="wave"><div class="wave-head"><span>${f.id}-${i+1}</span><h3>${escape(w.title)}</h3><small>${s.count}名 · ${s.hp}固定总HP</small></div><p>${escape(w.sub)}</p><dl><dt>开场</dt><dd>${roster(w.list,f.id)}${boss?`${w.list.length?'、':''}<strong>${escape(boss.name)} ${boss.cfg.hp}HP</strong>`:''}</dd>${(w.reinforcements??[]).map(r=>`<dt>${r.at}秒增援</dt><dd>${roster(r.list,f.id)}</dd>`).join('')}${w.eliteHp?`<dt>头目</dt><dd>每名 ${w.eliteHp}HP</dd>`:''}${w.hpUp?`<dt>加厚</dt><dd>普通阵容每名 +${w.hpUp}HP，包含固定增援，不加厚首领临时召唤。</dd>`:''}</dl>
 ${boss?`<p class="boss-note">${w.bossId==='alchemist'?'水电、冰面与实验砝码，半血双剂交替，第二剂会重新锁点，最多5名非护卫召唤物。':w.bossId==='archmage'?'前半铁砧与激光，半血换成四重星陨与水电，最多6名非护卫召唤物。':'保留原院长法术、狂怒连招与召唤。'}</p>`:''}
 ${(i+1)%3===0?'<span class="reward-tag">成长卡 · 全队三选一</span>':''}</article>`;}).join('')}</div></section>`).join('')}
-<section class="new-enemies"><h2>三名新同学，三种应对</h2>${Object.entries(CAMPAIGN_ENEMIES).map(([kind,c])=>`<article><div><h3>${escape(c.name)}</h3><b>${c.hp}HP · 移速${c.speed} · 近战1伤</b></div><p>${mechanisms[kind]}</p></article>`).join('')}</section>
+<section class="new-enemies"><h2>三种新兵种的应对方法</h2>${Object.entries(CAMPAIGN_ENEMIES).map(([kind,c])=>`<article><div><h3>${escape(c.name)}</h3>${Object.values(c.floorNames).map(escape).join('、')}<br><b>${c.hp}HP · 移速${c.speed} · 近战1伤</b></div><p>${mechanisms[kind]}</p></article>`).join('')}</section>
 <section><h2>进修单：上限是本局，不是永久成长</h2><div class="rewards">${Object.values(REWARDS).map(r=>`<article><span>${r.icon}</span><h3>${r.name}</h3><p>${r.desc}</p><small>最多${r.max}级</small></article>`).join('')}</div></section>
 <footer>固定总HP含开场阵容与定时增援，不含首领临时召唤。内容由游戏配置直接生成，正式考核与三波敌人试玩仍独立保留。</footer>`;

@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, ISLAND } from '../config.js';
 import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
-import { mulberry32, range, pick, clay, jitterGeometry } from '../util.js';
+import { mulberry32, range, pick, clay, jitterGeometry, bakeAO } from '../util.js';
 import { BARRELS, CRATES, MUSHROOMS } from './props.js';
-import { WIND, windy, grassClump, flowerStem, flowerHead, meadowColor, meadowGrowth } from './foliage.js';
-import { LAWN_EDGE, LAWN_Y } from './sundial.js';
+import { WIND, windy, grassClump, flowerStem, flowerHead, groundFelt, meadowColor, meadowGrowth } from './foliage.js';
+import { createDaisies } from './daisies.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -21,7 +21,7 @@ const PEBBLE = [PALETTE.stoneDark, PALETTE.stoneB, PALETTE.cliffTop, '#c9bba2', 
 const SLAB_Y = -0.08; // 砖缝和缺砖坑里露出的石台顶面
 
 // top：createIslandTop 的返回值 { tileAt, tileTop, tiles, holes }
-export function createGroundDetail(scene, top) {
+export function createGroundDetail(scene, top, { grass = false } = {}) {
   const r = mulberry32(8080);
   const rnd = (a, b) => range(a, b, r);
   const sites = []; // 建筑已移出游戏（见 archive/）：墙根草丛、建筑旁的落叶都没有了
@@ -68,7 +68,7 @@ export function createGroundDetail(scene, top) {
   }
   // 砖缝青苔：暗一点、灰一点，比缝窄，顶面低于砖面，只从缝里露出一线（浮在缝上远看会成一张亮绿网格）
   // 每道缝铺一串大小不一的碎青苔团，偶尔断开；一整根胶囊条近看像根棍子
-  const seamMat = clay('#6f9850', { roughness: 1, flatShading: true });
+  const mossShade = (horizontal, height) => .62 + .38 * sstep(height, 0, .85);
   const clumpGeo = jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.18, { r });
   const clumps = [];
   for (const s of seams) {
@@ -89,12 +89,13 @@ export function createGroundDetail(scene, top) {
       clumps.push([x + dx * u - dz * v, 0.018, z + dz * u + dx * v, rnd(0.024, 0.038)]);
     }
   }
-  const moss = inst(clumpGeo, seamMat, clumps.length);
+  const moss = inst(bakeAO(clumpGeo, mossShade), groundFelt(), clumps.length);
+  moss.name = 'Seam moss';
   clumps.forEach(([x, y, z, sz], i) => {
     dummy.position.set(x, y - 0.042 + rnd(-0.005, 0.005), z);
     dummy.rotation.set(0, r() * 6.28, 0);
     dummy.scale.set(sz * rnd(1, 1.4), sz * rnd(0.55, 0.8), sz);
-    put(moss, i, col.setScalar(rnd(0.78, 1)));
+    put(moss, i, col.set('#6f9850').multiplyScalar(rnd(0.78, 1)));
   });
 
   // —— 裂纹砖：一道折线主裂 + 一条分叉，贴在砖块自己的变换上（跟着砖的高低和微倾） ——
@@ -170,7 +171,7 @@ export function createGroundDetail(scene, top) {
   for (const [x, z, dx, dz, len, w] of top.seams ?? []) {
     // 石缝草只点缀破损最重的缝（原来 0.15 + 0.55w、每缝 1–3 簇，整场 356 簇，太密也太费三角面）
     if (!onIsland(x, z) || !clearOfProps(x, z) || r() > 0.03 + 0.24 * w) continue;
-    const n = 1 + Math.floor(r() * 2);
+    const n = grass ? 1 + Math.floor(r() * 2) : 0;
     for (let k = 0; k < n; k++) { const u = rnd(-0.5, 0.5) * len; tufts.push([x + dx * u, SLAB_Y, z + dz * u, rnd(0.45, 0.8)]); }
     if (r() < 0.12) bloom(x, SLAB_Y, z, 1 + Math.floor(r() * 2), 0.08);
   }
@@ -178,7 +179,7 @@ export function createGroundDetail(scene, top) {
   for (const [gx, gz] of top.holes) {
     if (!onIsland(gx, gz) || !clearOfProps(gx, gz) || wallDist(gx, gz) < 0.2) continue;
     pads.push([gx, SLAB_Y, gz, rnd(0.34, 0.42)]);
-    const n = 1 + Math.floor(r() * 2); // 原来 3–5 簇；外廊缺砖变多后再减到 1–2 簇
+    const n = grass ? 1 + Math.floor(r() * 2) : 0;
     for (let k = 0; k < n; k++) tufts.push([gx + rnd(-0.3, 0.3), SLAB_Y, gz + rnd(-0.3, 0.3), rnd(0.7, 1.15)]);
     if (r() < 0.4) bloom(gx, SLAB_Y, gz, 2 + Math.floor(r() * 3), 0.28);
   }
@@ -187,43 +188,47 @@ export function createGroundDetail(scene, top) {
     const x = gx + 0.5, z = gz + 0.5;
     if (!free(x, z) || wet(x, z) < 0.55 || r() > 0.1) continue;
     if (![[0, 0], [1, 0], [0, 1], [1, 1]].every(([a, b]) => top.tileAt(gx + a, gz + b))) continue;
-    tufts.push([x, -0.05, z, rnd(0.55, 0.9)]);
+    if (grass) tufts.push([x, -0.05, z, rnd(0.55, 0.9)]);
     if (r() < 0.3) bloom(x, null, z, 1 + Math.floor(r() * 2), 0.15);
   }
   tally('wet');
 
+  const perimeterBlooms = [];
+  const petalColors = ['#fffefd', '#ffefbf', '#fffefd', '#ffdbe6'];
   for (let side = 0; side < 8; side++) {
-    const edge = octagonEdge(side, 0, (APOTHEM - 1.05) / Math.cos(Math.PI / 8));
-    for (let index = 0; index < 65; index++) {
-      const along = (index + r()) / 65, offset = rnd(-0.22, 0.22);
-      const worldX = edge.ax + (edge.bx - edge.ax) * along + edge.nx * offset;
-      const worldZ = edge.az + (edge.bz - edge.az) * along + edge.nz * offset;
+    const edge = octagonEdge(side, 0, (APOTHEM - 1.035) / Math.cos(Math.PI / 8));
+    const length = Math.hypot(edge.bx - edge.ax, edge.bz - edge.az);
+    const pointAt = (distance, offset) => [
+      edge.ax + (edge.bx - edge.ax) * distance / length + edge.nx * offset,
+      edge.az + (edge.bz - edge.az) * distance / length + edge.nz * offset,
+    ];
+    for (let distance = rnd(.22, 1.15); distance < length - .2; distance += rnd(1.45, 2.9)) {
+      const tint = pick(petalColors, r), count = 1 + Math.floor(3 * r());
+      for (let index = 0; index < count; index++) {
+        const along = distance + index * .26 + rnd(-.03, .03);
+        if (along > length - .12) break;
+        const [worldX, worldZ] = pointAt(along, rnd(-.12, .12));
+        if (!top.onTurf(worldX, worldZ) || !clearOfProps(worldX, worldZ)) continue;
+        const scale = index ? rnd(.64, .88) : rnd(.9, 1.06);
+        perimeterBlooms.push([worldX, groundY(worldX, worldZ), worldZ, tint, scale]);
+      }
+    }
+    for (let distance = rnd(.08, .32); distance < length; distance += rnd(.14, .42)) {
+      const [worldX, worldZ] = pointAt(distance, rnd(-.19, .19));
       if (!top.onTurf(worldX, worldZ) || !clearOfProps(worldX, worldZ)) continue;
-      const height = 0.65 + 0.62 * meadowGrowth(worldX, worldZ);
-      tufts.push([worldX, groundY(worldX, worldZ), worldZ, height * rnd(0.85, 1.14)]);
-      if (r() < 0.06) bloom(worldX, null, worldZ, 2, 0.13);
+      const growth = meadowGrowth(worldX, worldZ);
+      const size = (.38 + .28 * growth) * rnd(.7, 1.18);
+      tufts.push([worldX, groundY(worldX, worldZ), worldZ, size]);
     }
   }
   tally('turf');
 
-  for (let patch = 0; patch < 480; patch++) {
-    const centerX = rnd(-LAWN_EDGE, LAWN_EDGE), centerZ = rnd(-LAWN_EDGE, LAWN_EDGE);
-    const growth = meadowGrowth(centerX, centerZ);
-    const count = 1 + Math.floor(5 * growth);
-    for (let index = 0; index < count; index++) {
-      const worldX = centerX + rnd(-0.5, 0.5), worldZ = centerZ + rnd(-0.5, 0.5);
-      if (octagonExtent(worldX, worldZ) > LAWN_EDGE - 0.18 || !free(worldX, worldZ)) continue;
-      const radius = Math.hypot(worldX, worldZ);
-      if (radius < 5.2 || groundY(worldX, worldZ) !== LAWN_Y) continue;
-      const clearance = sstep(Math.abs(radius - 9), 0.4, 1.7);
-      const height = 0.29 + 0.93 * growth * clearance;
-      tufts.push([worldX, LAWN_Y, worldZ, height * rnd(0.74, 1.15)]);
-    }
-  }
+  const daisies = createDaisies(free, perimeterBlooms);
+  meshes.push(daisies.group);
   tally('meadow');
 
   // 垫子边上补几簇矮草，打散圆片轮廓
-  for (const [x, y, z, s] of pads) {
+  if (grass) for (const [x, y, z, s] of pads) {
     const n = r() < 0.6 ? 1 : 0; // 原来 2–4 簇
     for (let k = 0; k < n; k++) {
       const a = r() * 6.28, d = s * rnd(0.75, 1);
@@ -231,21 +236,25 @@ export function createGroundDetail(scene, top) {
     }
   }
   tally('pad');
-  const padMat = clay('#ffffff', { roughness: 1, flatShading: true, envMapIntensity: 0.4 });
-  const padMesh = inst(jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.14, { r, yScale: 0.2 }), padMat, pads.length);
+  const padGeo = jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.14, { r, yScale: 0.2 });
+  const padMesh = inst(bakeAO(padGeo, mossShade), groundFelt(), pads.length);
+  padMesh.name = 'Missing brick moss';
   pads.forEach(([x, y, z, s], i) => {
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, r() * 6.28, 0);
     dummy.scale.set(s, 0.022, s * rnd(0.75, 1));
     put(padMesh, i, meadowColor(col, x, z).multiplyScalar(rnd(0.72, 0.9)));
   });
-  const tuftMesh = inst(grassClump(), windy(clay('#ffffff', { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), tufts.length);
-  tufts.forEach(([x, y, z, s], i) => {
-    dummy.position.set(x, y, z);
-    dummy.rotation.set(rnd(-0.15, 0.15), r() * 6.28, rnd(-0.15, 0.15));
-    dummy.scale.setScalar(s);
-    put(tuftMesh, i, meadowColor(col, x, z).offsetHSL(0, 0.05, rnd(-0.06, 0.04)));
-  });
+  if (tufts.length) {
+    const tuftMesh = inst(grassClump(), windy(clay('#ffffff', { roughness: 0.9, side: THREE.DoubleSide, vertexColors: true })), tufts.length);
+    tuftMesh.name = 'Perimeter grass';
+    tufts.forEach(([x, y, z, s], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rnd(-0.15, 0.15), r() * 6.28, rnd(-0.15, 0.15));
+      dummy.scale.set(s * .74, s, s * .74);
+      put(tuftMesh, i, meadowColor(col, x, z).offsetHSL(rnd(-.06, -.015), .04, rnd(.01, .08)));
+    });
+  }
   const stems = inst(flowerStem(), windy(clay(PALETTE.leaf, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide, vertexColors: true })), flowers.length);
   const heads = inst(flowerHead(), windy(clay('#ffffff', { roughness: 0.75, vertexColors: true })), flowers.length);
   flowers.forEach(([x, y, z, c, s], i) => {
@@ -258,6 +267,7 @@ export function createGroundDetail(scene, top) {
 
   scene.add(...meshes);
   const counts = { ...(top.counts ?? {}), seams: seams.length, seamClumps: clumps.length, cracks: cracked.length, pebbles: pebbles.length, leaves: leaves.length,
-    tufts: tufts.length, tuftSrc, seamCount: top.seams?.length ?? 0, pads: pads.length, flowers: flowers.length, holes: top.holes.length, meshes: meshes.length };
+    tufts: tufts.length, tuftSrc, seamCount: top.seams?.length ?? 0, pads: pads.length, flowers: flowers.length + daisies.count,
+    daisies: daisies.count, perimeterDaisies: perimeterBlooms.length, holes: top.holes.length, meshes: meshes.length };
   return { update: (t) => { WIND.value = t; }, counts, holes: top.holes };
 }

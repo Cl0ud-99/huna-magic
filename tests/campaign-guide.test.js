@@ -17,4 +17,9 @@ test('战役手册实际渲染十八关、两位新首领和全队进修',()=>{
  assert.ok(target.innerHTML.includes('秘法总监 110HP'));assert.ok(target.innerHTML.includes('121固定总HP'));
  for(const term of ['双桥工坊','冷却管','深沟','星轨观测台','重试本关','星印','蒸汽','215 名敌人','964 HP','至少恢复到3心']) assert.ok(target.innerHTML.includes(term),term);
  assert.ok(target.innerHTML.includes('8秒增援'));assert.ok(!target.innerHTML.includes('undefined'));
+ const units={...ENEMIES,...CAMPAIGN_ENEMIES};
+ const rows=[...target.innerHTML.matchAll(/<dt>(?:开场|\d+秒增援)<\/dt><dd>(.*?)<\/dd>/g)];
+ const expected=FLOORS.flatMap(floor=>floor.waves.flatMap(wave=>[wave,...(wave.reinforcements??[])].map(group=>
+  group.list.map(([kind,count])=>`${units[kind].floorNames[floor.id]} ×${count}`).join('、'))));
+ assert.deepEqual(rows.map(([,row])=>row.replace(/、?<strong>.*<\/strong>/,'')),expected);
 });

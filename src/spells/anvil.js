@@ -36,6 +36,7 @@ export function dropAnvil(pos, o = {}) {
   ctx.sfx('warn', pos);
   return {
     caster: o.caster ?? null, done: false,
+    get anchor() { return ring.parent ? ring.position : null; },
     update(dt) {
       t += dt;
       if (phase === 'warn') {

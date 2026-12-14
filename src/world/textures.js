@@ -12,7 +12,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const sstep = (a, b, x) => smooth(clamp01((x - a) / (b - a)));
 
 // 可平铺值噪声：gx × gy 个格点，(u, v) 每过 1 首尾相接
-function lattice(gx, gy, r) {
+export function lattice(gx, gy, r) {
   const a = new Float32Array(gx * gy);
   for (let i = 0; i < a.length; i++) a[i] = r();
   return (u, v) => {
@@ -34,6 +34,46 @@ function fbm(r, gx, gy, octaves) {
     for (const l of layers) { s += l(u, v) * amp; n += amp; amp *= 0.5; }
     return s / n;
   };
+}
+
+export const FELT_SPAN = 8;
+let feltCanvas;
+
+export function feltTile() {
+  if (feltCanvas) return feltCanvas;
+  const size = 512, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const brush = canvas.getContext('2d');
+  const random = mulberry32(6751);
+  const direction = lattice(12, 12, random);
+  brush.fillStyle = '#808080';
+  brush.fillRect(0, 0, size, size);
+  brush.lineCap = 'round';
+  for (const [batches, width, opacity, length] of [[32, 2.3, .09, 7], [48, 1, .22, 9], [6, .9, .43, 14]]) {
+    brush.lineWidth = width;
+    brush.globalAlpha = opacity;
+    const margin = length + width;
+    for (let batch = 0; batch < batches; batch++) {
+      brush.strokeStyle = batch % 2 ? '#ffffff' : '#000000';
+      brush.beginPath();
+      for (let fiber = 0; fiber < 512; fiber++) {
+        const startX = margin + random() * size, startY = margin + random() * size;
+        const grain = direction(startX / size, startY / size);
+        const angle = Math.PI * (2 * grain + .55 * random());
+        const span = length * (.45 + .55 * random()), curl = random() - .5;
+        const dx = span * Math.cos(angle), dy = span * Math.sin(angle);
+        for (let rootX = startX; rootX >= -margin; rootX -= size) {
+          for (let rootY = startY; rootY >= -margin; rootY -= size) {
+            brush.moveTo(rootX, rootY);
+            brush.quadraticCurveTo(rootX + dx * .5 - dy * curl, rootY + dy * .5 + dx * curl, rootX + dx, rootY + dy);
+          }
+        }
+      }
+      brush.stroke();
+    }
+  }
+  feltCanvas = canvas;
+  return canvas;
 }
 
 export const textureStats = { ms: 0, count: 0 }; // 生成耗时，调试用
@@ -87,6 +127,27 @@ function bake(size, strength, fn) {
 }
 
 const MAKERS = {
+  lapis() {
+    const random = mulberry32(2831);
+    const bed = fbm(random, 4, 5, 5), wash = fbm(random, 8, 14, 3);
+    const grit = lattice(112, 112, random), chips = lattice(48, 36, random);
+    const crystals = lattice(64, 72, random), ore = fbm(random, 3, 3, 4);
+    return bake(512, 1.65, (east, north, rgb) => {
+      const cloud = bed(east, north) - .5;
+      const brush = wash(east + .09 * cloud, north - .24 * cloud) - .5;
+      const fleck = grit(east, north) - .5;
+      const pit = sstep(.76, .94, chips(east, north) + .08 * fleck);
+      const deposit = ore(east + brush * .14, north + cloud * .16);
+      const line = 1 - sstep(.003, .02, Math.abs(deposit - .56));
+      const vein = line * sstep(-.08, .22, cloud + .5 * brush);
+      const glint = sstep(.81, .95, crystals(east, north) + fleck * .11) * sstep(.39, .68, deposit);
+      const tone = .79 + .59 * cloud + .29 * brush + .12 * fleck - .18 * pit;
+      rgb[0] = tone - .14 * brush + .23 * vein + .6 * glint;
+      rgb[1] = tone + .09 * brush + .17 * vein + .36 * glint;
+      rgb[2] = tone - .27 * cloud + .05 + .09 * vein - .16 * glint;
+      return .52 * cloud + .19 * brush + .035 * fleck - .17 * pit + .034 * vein + .08 * glint;
+    });
+  },
   // 铺地石：大块起伏 + 细麻点 + 零星小坑和发丝裂纹；整体偏亮，地面不会变灰
   stone() {
     const r = mulberry32(101);
@@ -145,7 +206,7 @@ const MAKERS = {
 };
 
 // 每张贴图的目标平均亮度（线性系数）：地面石材要亮，木头可以暗一点、多留些对比度
-const TARGET = { stone: 0.94, rock: 0.9, planks: 0.86, grain: 0.88 };
+const TARGET = { lapis: 0.79, stone: 0.94, rock: 0.9, planks: 0.86, grain: 0.88 };
 let bakeTarget = 0.88;
 const cache = {};
 // 展开到 clay() 的参数里：clay(color, { roughness, ...surface('planks', 0.8) })

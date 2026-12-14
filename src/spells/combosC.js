@@ -90,7 +90,7 @@ export function magnet(caster, dir, mode) {
   if (self) ctx.say(b, '我…我是磁铁？', '#d9a8ff');
   const pullTo = V(), tmp = V();
   return {
-    caster, done: false,
+    caster, done: false, anchor: self ? null : center,
     update(dt) {
       t += dt;
       if (self) center.set(b.pos.x, b.pos.y + 1.2, b.pos.z);

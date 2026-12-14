@@ -197,7 +197,7 @@ setGameState('MENU');
 player = new Player({ scene, physics, particles, slots: input.slots });
 player.onShake = shake;
 menuCast = createMenuCast({
-  scene, particles, ui, getRole: () => ui.role,
+  scene, particles, ui, world, getRole: () => ui.role,
   getLayout: () => ui.menuLayout(), placePlates: (list) => ui.placePlates(list),
   onSpeak: (c) => { try { audio.play('gibberish', c.pos, { voice: c.voice, n: 3 + Math.floor(Math.random() * 3) }); } catch {} },
 });
@@ -243,6 +243,10 @@ initSpells({ scene, physics, particles, world, shake, say: ui.say, sfx: audio.pl
 initUltimates();
 // 掉血反馈：受击角色头顶飘伤害数字（误伤 / 自伤 / 敌伤分色），玩家受伤时屏幕边缘泛红
 spellCtx.events.on('damage', (e) => { if (inGame()) ui.onDamage(e, e.victim === player); });
+spellCtx.events.on('cast', ({ caster, name, backfire, shots, channel }) => {
+  if (inGame()) ui.onCast(caster, backfire ? '反噬' : shots ? '' : name, channel);
+});
+spellCtx.events.on('ult', ({ hero }) => { if (inGame()) ui.onCast(hero, '大招'); });
 stats = createGameStats(() => inGame() && !ui.modalOpen);
 input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
@@ -402,6 +406,7 @@ function beginMatch(mode, options, point = null) {
   battle = makeBattle();
   window.__huna && (window.__huna.battle = battle);
   battleHeroes = [player, ...teammates];
+  battleHeroes.forEach((hero, index) => { hero.seat = index + 1; });
   if (campaign) for (const hero of battleHeroes) {
     applyBuild(hero, campaign.build);
     if (point) {
@@ -495,7 +500,9 @@ function updateMenuCamera(dt) {
     // 先对准四人中心，越近越偏向选中的角色；镜头停在他正前方（环绕方向上），看向胸口高度
     menuCast.focus(ui.role, menuFocus, Math.min(1, z * 1.5));
     const fs = springFocus(menuFocus, dt);
-    const close = 3.4 * Math.min(menuScale, 1.6);
+    const hatScale = ROLES[ui.role].visual.hatScale ?? 1;
+    const halfHeight = Math.max(1.75 + (hatScale - 1) * 1.2, 640 / innerHeight);
+    const close = Math.max(3.4 * Math.min(menuScale, 1.6), halfHeight / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     menuEye.set(fs.x + Math.sin(a) * close, PLAYER.height * 1.1 + 0.5, fs.z + Math.cos(a) * close);
     p.lerp(menuEye, z);
     menuAim.lerp(aimTmp.copy(fs).setY(PLAYER.height * 0.6), z);
@@ -559,7 +566,7 @@ function tick(dt) {
     player.visualRoot.visible = false;
     player.visual.aim.group.visible = false;
     // 站位方向跟环绕角度走（不用镜头实际朝向），凑近某一位时其他人才不会跟着转；缩放中冻结自动排位
-    menuCast.update(h, simTime, camera, { az: menuT * 0.12, frozen: menuZoom > 0.01 });
+    menuCast.update(h, simTime, camera, { az: menuT * 0.12, zoom: menuZoom });
     particles.update(h);
     updateCamera(h);
     ui.update(h, camera);

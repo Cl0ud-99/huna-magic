@@ -5,7 +5,22 @@ const HEART = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 const SHIELD = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M10 1 19 4v6c0 5.6-3.8 9.6-9 11C4.8 19.6 1 15.6 1 10V4Z'/%3E%3C/svg%3E")`;
 
+export const SEAT_COLORS = ['#c19bff', '#58d9ff', '#ff907a', '#ffe063'];
+
 export const HUD_CSS = `
+${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat: ${color}; }`).join('\n')}
+.hm-seat { display: grid; place-items: center; position: absolute; width: 19px; height: 19px;
+  background: var(--seat); border-radius: 50%; border: 1.8px solid var(--hm-ink); color: var(--hm-ink);
+  font: 900 13px/1 Arial, sans-serif; box-shadow: inset 0 2px 0 #ffffff65, 0 1px 0 var(--hm-ink); }
+.hm-hpbar .hm-seat { left: calc(50% - 44px); bottom: -5px; }
+.hm-hpbar.me .hm-seat { left: calc(50% - 53px); bottom: -4px; }
+.hm-hpbar.down .hm-seat { left: calc(50% - 50px); }
+.hm-hpbar.shielded .hm-seat { bottom: 6px; }
+.hm-hpbar.casting .hm-seat { transform: scale(1.15); box-shadow: 0 0 0 2px #fff7dc, 0 0 8px 3px var(--seat); }
+.hm-hpbar.casting b { color: var(--seat); }
+.hm-spell-mark { left: 0; top: 0; width: 17px; height: 17px; font-size: 12px; box-shadow: 0 0 0 1px #fff9e4cc; }
+.hm-spell-mark::after { content: ''; position: absolute; top: 100%; border: 4px solid transparent; border-top: 5px solid var(--hm-ink); }
+.hm-spell-mark.area { opacity: .85; }
 .hm-ui { --pp1: #fdf6e3; --pp2: #ecdcb2; --pp3: #d6bb80; --pk: #2a2238; --pk2: #6b5f70; --pac: #b5502a; --pgold: #e3a73a;
   --hm-hand: 'HM Hand', 'HM Book', KaiTi, STKaiti, serif; --hm-body: 'HM Book', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --p-paper: radial-gradient(ellipse at 50% 30%, var(--pp1) 0 50%, var(--pp2) 100%);
@@ -24,9 +39,9 @@ export const HUD_CSS = `
 .hm-ui .hm-hearts [data-hero].ult::after { content: none; }
 .hm-ui .hm-medal { position: relative; flex: 0 0 38px; width: 38px; height: 38px; padding: 3px; box-sizing: border-box; border-radius: 50%;
   background: conic-gradient(var(--pgold) calc(var(--e, 0) * 1%), rgba(42,34,56,.16) 0); box-shadow: 0 0 0 2px var(--pk); }
-.hm-ui .hm-medal b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font: 400 19px/1 var(--hm-hand); color: #fdf6e3;
-  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 58%, color-mix(in srgb, var(--c) 62%, #000));
-  box-shadow: 0 0 0 1.5px var(--pk); -webkit-text-stroke: 3px var(--pk); paint-order: stroke fill; }
+.hm-ui .hm-medal b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font: 900 20px/1 Arial, sans-serif; color: var(--pk);
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--seat) 55%, #fff), var(--seat) 58%, color-mix(in srgb, var(--seat) 76%, #000));
+  box-shadow: 0 0 0 1.5px var(--pk); }
 .hm-ui .hm-hero-tag { display: grid; gap: 4px; min-width: 0; }
 .hm-ui .hm-hero-tag b { font: 400 16px/1 var(--hm-hand); letter-spacing: 1px; color: var(--pk); white-space: nowrap; }
 .hm-ui .hm-pips { display: flex; gap: 2px; font-style: normal; }
@@ -133,7 +148,7 @@ export const HUD_CSS = `
   .hm-ui .hm-hearts { gap: 5px; }
   .hm-ui .hm-hearts [data-hero] { gap: 5px; padding: 2px 8px 2px 2px; }
   .hm-ui .hm-medal { flex-basis: 30px; width: 30px; height: 30px; padding: 2.5px; }
-  .hm-ui .hm-medal b { font-size: 15px; -webkit-text-stroke-width: 2.5px; }
+  .hm-ui .hm-medal b { font-size: 15px; }
   .hm-ui .hm-hearts .down .hm-medal::after { font-size: 18px; }
   .hm-ui .hm-hero-tag { gap: 3px; }
   .hm-ui .hm-hero-tag b { font-size: 13px; }

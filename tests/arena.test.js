@@ -15,7 +15,7 @@ import { Arcs } from '../src/spells/arcs.js';
 import { CAMPAIGN_WAVES } from '../src/campaign/content.js';
 import { heroStarts, enemyStarts } from '../src/world/floor2/spawns.js';
 import { decks, END, DEPTH, workshopGround } from '../src/world/workshop.js';
-import { discGround, discLanding, outline, jumpStarBeam } from '../src/world/starDisc.js';
+import { discGround, discLanding, outline, jumpStarBeam, TIP } from '../src/world/starDisc.js';
 import { mulberry32 } from '../src/util.js';
 
 import { ELEMENTS as E } from '../src/config.js';
@@ -348,16 +348,65 @@ test('四翼星台模型、落点、缓冲区与深空边界一致',()=>{
     const [nextX,nextZ]=outline[(index+1)%outline.length];
     area+=(x*nextZ-z*nextX)/2;
     assert.equal(discGround(x,z),0);
-    assert.equal(discGround(x*1.01,z*1.01),-Infinity);
+    const midX=(x+nextX)/2,midZ=(z+nextZ)/2;
+    const outwardX=Math.sign(nextZ-z)*.01,outwardZ=Math.sign(x-nextX)*.01;
+    assert.equal(discGround(midX+outwardX,midZ+outwardZ),-Infinity);
+    assert.equal(discGround(midX-outwardX,midZ-outwardZ),0);
   });
-  assert.equal(area,2244);assert.equal(discGround(16,16),-Infinity);
+  assert.equal(area,1560*.8);assert.equal(discGround(16,16),-Infinity);
+  for(const point of [[11,5],[14,3.5],[16,5],[22,8]])assert.equal(discGround(...point),0);
+  for(const point of [[14,3.51],[15.9,5],[10,10],[18,8]])assert.equal(discGround(...point),-Infinity);
+  for(const role of Object.values(ROLES))assert.deepEqual(discLanding(role.spawn),role.spawn);
+  for(const {x,z} of ARENAS[3].cover)assert.deepEqual(discLanding({x,z},1.4),{x,z});
   for(const pad of ARENAS[3].pads){
-    for(let scale=0;scale<=1.35;scale+=.05)assert.equal(discGround(pad.x*scale,pad.z*scale),0);
+    for(let step=0;step<=TIP;step+=.25)assert.equal(discGround(Math.sign(pad.x)*step,Math.sign(pad.z)*step),0);
+    assert.deepEqual(discLanding(pad,pad.radius),{x:pad.x,z:pad.z});
   }
   for(let x=-34;x<=34;x++)for(let z=-34;z<=34;z++){
     const point=discLanding({x,z},2.7);
     for(let angle=0;angle<6.28;angle+=.4)assert.equal(discGround(point.x+2.3*Math.cos(angle),point.z+2.3*Math.sin(angle)),0);
   }
+});
+
+test('星桥上的传送门与翼台的增援预警都在安全出生点',t=>{
+  const {arena,physics,scene}=setup(t);ctx.world={arena};
+  const waves=CAMPAIGN_WAVES.filter(wave=>wave.floor===3);
+  const battle=new Battle({world:ctx.world,scene,physics,particles:ctx.particles,waves});
+  t.after(()=>battle.clear());
+  for(const [index,wave] of waves.entries()){
+    battle.startWave(index+1);
+    for(const enemy of battle.enemies){
+      const {x,z}=enemy.body.pos;
+      assert.deepEqual(discLanding({x,z},1.25),{x,z});
+    }
+    const group=battle.pendingReinforcements[0];
+    if(group){
+      battle.waveTime=group.at-1;battle.update(.01,0,[]);
+      const sites=group.markers.map(({position:{x,z}})=>({x,z}));
+      battle.waveTime=group.at;battle.update(.01,0,[]);
+      assert.deepEqual(battle.enemies.slice(-sites.length).map(({body:{pos:{x,z}}})=>({x,z})),sites);
+    }
+    battle.clear();
+  }
+});
+
+test('队友从翼台过两座星桥救人，追兵能绕过缺口跨翼',t=>{
+  const {arena,physics,scene,actor}=setup(t);ctx.world={arena};
+  const battle=new Battle({world:ctx.world,scene,physics,particles:ctx.particles,waves:[{floor:3,stage:1,list:[]}]});
+  battle.startWave(1);t.after(()=>battle.clear());
+  const mate=new Teammate({physics,scene,role:ROLES.ahdai,particles:ctx.particles});
+  t.after(()=>mate.detach());mate.placeAt(25,0,6);mate.cool=100;
+  const ally=actor(-4,25);ally.state='downed';mate.player=ally;
+  let reached=false;ally.reviveTick=()=>{reached=true;};
+  for(let frame=0;frame<960&&!reached;frame++){
+    mate.control(1/60);physics.step(1/60);assert.ok(mate.body.supported);
+  }
+  assert.ok(reached,`救援停在 ${mate.body.pos.toArray()}`);
+  const goal=actor(-23,-3),enemy=battle.spawnEnemy('goblin',5,-24);
+  for(let frame=0;frame<1200&&enemy.body.pos.distanceTo(goal.body.pos)>2.5;frame++){
+    physics.step(1/60);battle.update(1/60,frame/60,[goal]);assert.ok(enemy.body.supported);
+  }
+  assert.ok(enemy.body.pos.distanceTo(goal.body.pos)<=2.5,`追兵停在 ${enemy.body.pos.toArray()}`);
 });
 
 test('星轨预警两秒，每轮仅伤一次，跳跃和外翼可避开，激活星印立即停转',t=>{

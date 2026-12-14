@@ -89,7 +89,7 @@ export function castSpell(caster, elements, mode, aimDir) {
   const a = fn(caster, dir.clone(), mode);
   ctx.castKey = null;
   if (a) active.push(a);
-  ctx.events.emit('cast', { caster, key, mode, name: book?.name, shots: ctx.castShots });
+  ctx.events.emit('cast', { caster, key, mode, name: book?.name, shots: ctx.castShots, channel: a?.channel ? a : null });
   return true;
 }
 
@@ -102,6 +102,21 @@ export function overload(caster, forced) {
 export function runEffect(a) {
   if (a) active.push(a);
   return a;
+}
+
+export function forEachSpellAnchor(visit) {
+  for (const shot of projectiles) {
+    const owner = shot.o.caster?.userData?.actor;
+    if (owner?.seat) visit(owner.seat, shot.pos, shot.radius);
+  }
+  for (const effect of active) {
+    const point = effect.anchor;
+    if (effect.caster?.seat && point) visit(effect.caster.seat, point, 0);
+  }
+  for (const zone of ctx.physics.zones) {
+    const owner = zone.by?.userData?.actor;
+    if (owner?.seat && !zone.dead && zone.type !== 'fire') visit(owner.seat, zone, 0);
+  }
 }
 
 export function updateSpells(dt) {

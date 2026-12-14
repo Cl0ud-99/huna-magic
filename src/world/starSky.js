@@ -41,11 +41,11 @@ export function heavens(root,fixed,dark,metal,light){
     const angle=tooth*turn/4;
     const support=add(fixed,null,null,0,0,0);support.rotation.y=angle;
     for(const side of [-1,1]){
-      add(support,new THREE.BoxGeometry(1.15,2.36,.85),blue,side*6,-1.85,TIP);
-      add(support,new THREE.OctahedronGeometry(.53),glow,side*6,-1.81,TIP+.52).scale.y=1.35;
+      add(support,new THREE.BoxGeometry(.84,2.36,.85),blue,side*4.96,-1.85,TIP);
+      add(support,new THREE.OctahedronGeometry(.43),glow,side*4.96,-1.81,TIP+.52).scale.y=1.35;
     }
     for(const center of [-3,0,3]){
-      const gear=add(support,null,null,center,-2.17,TIP+.2);
+      const gear=add(support,null,null,center*.88,-2.17,TIP+.2);gear.scale.setScalar(.86);
       add(gear,new THREE.TorusGeometry(1.43,.16,6,32),metal,0,0,0);
       for(let spoke=0;spoke<16;spoke++){
         const arm=add(gear,null,null,0,0,0);arm.rotation.z=turn*spoke/16;

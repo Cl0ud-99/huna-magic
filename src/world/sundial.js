@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { APOTHEM, octagonExtent, octagonEdge } from '../physics.js';
 import { clay, mulberry32 } from '../util.js';
 import { meadowColor } from './foliage.js';
+import { FELT_SPAN, feltTile } from './textures.js';
 
 const TOP_Y = 0; // 石面顶 = 物理地面
 const GAP = 0.06; // 石缝宽
@@ -139,7 +140,7 @@ function clipConvex(subj, clip) {
   return out;
 }
 // 凸多边形每条边往里收 h（留石缝）
-function inset(pts, h) {
+export function inset(pts, h) {
   const sg = Math.sign(area(pts)), n = pts.length, lines = [];
   for (let i = 0; i < n; i++) {
     const [px, pz] = pts[i], [qx, qz] = pts[(i + 1) % n];
@@ -155,7 +156,7 @@ function inset(pts, h) {
   });
 }
 // 扇环石块：径向两边按等宽石缝收进去（g = 缝宽，0 = 不留缝）
-function sectorPts(r0, r1, a0, a1, cx = 0, cz = 0, step = 0.3, g = GAP) {
+export function sectorPts(r0, r1, a0, a1, cx = 0, cz = 0, step = 0.3, g = GAP) {
   const h = g / 2, ri = r0 + h, ro = r1 - h, pts = [];
   if (ro - ri < 0.05) return pts;
   const ao0 = a0 + Math.asin(Math.min(1, h / ro)), ao1 = a1 - Math.asin(Math.min(1, h / ro));
@@ -426,74 +427,108 @@ export function lawnSigil(angle) {
   return shapes;
 }
 
-function paintLawn(context) {
+export function lawnClearance(worldX, worldZ) {
+  let distance = Math.min(LAWN_EDGE - octagonExtent(worldX, worldZ), Math.hypot(worldX, worldZ) - LAWN_IN);
+  for (const [centerX, centerZ] of ELEM_AT) {
+    distance = Math.min(distance, Math.hypot(worldX - centerX, worldZ - centerZ) - BASE_RADIUS);
+  }
+  return distance;
+}
+
+export function lawnDetailWeight(worldX, worldZ) {
+  return sstep(Math.abs(Math.hypot(worldX, worldZ) - 9.05), .48, 1.55);
+}
+
+function paintSprigs(context) {
   const random = mulberry32(4517);
+  const leaves = new Path2D();
+  leaves.moveTo(0, .06);
+  leaves.quadraticCurveTo(-.13, .06, -.21, -.11);
+  leaves.quadraticCurveTo(-.07, -.12, 0, .06);
+  leaves.quadraticCurveTo(-.02, -.2, .18, -.23);
+  leaves.quadraticCurveTo(.19, -.04, 0, .06);
+  const blossom = new Path2D();
+  for (let petal = 0; petal < 5; petal++) {
+    const angle = petal * TAU / 5;
+    const [centerX, centerZ] = pol(.075, angle);
+    blossom.moveTo(...pol(.16, angle));
+    blossom.ellipse(centerX, centerZ, .085, .061, angle, 0, TAU);
+  }
+  for (let patch = 0; patch < 320; patch++) {
+    const centerX = (2 * random() - 1) * LAWN_EDGE, centerZ = (2 * random() - 1) * LAWN_EDGE;
+    if (lawnClearance(centerX, centerZ) < .35 || lawnDetailWeight(centerX, centerZ) < .45) continue;
+    const flower = random() < .18;
+    const scale = .7 + .48 * random();
+    context.save();
+    context.translate(centerX, centerZ);
+    context.rotate(random() * TAU);
+    context.scale(scale, scale);
+    if (flower) {
+      context.fillStyle = '#fff8ce';
+      context.fill(blossom);
+      context.fillStyle = '#f6b942';
+      context.beginPath();
+      context.arc(0, 0, .052, 0, TAU);
+      context.fill();
+    } else {
+      context.fillStyle = random() < .5 ? '#397e5161' : '#e9f99769';
+      context.fill(leaves);
+    }
+    if (flower || random() < .36) {
+      context.translate(.29, .18);
+      context.rotate(.65);
+      context.scale(.65, .65);
+      if (flower) context.fillStyle = '#397e517a';
+      context.fill(leaves);
+    }
+    context.restore();
+  }
+}
+
+function paintLawn({ c: context, b: bump }) {
   const boundary = path(octVerts(LAWN_EDGE), circle(LAWN_IN));
   for (const [centerX, centerZ] of ELEM_AT) {
     boundary.moveTo(centerX + BASE_RADIUS, centerZ);
     boundary.arc(centerX, centerZ, BASE_RADIUS, 0, TAU);
   }
+  bump.fillStyle = gray(H.base);
+  bump.fill(boundary, 'evenodd');
   context.save();
   context.clip(boundary, 'evenodd');
   const field = document.createElement('canvas');
-  field.width = field.height = 128;
+  field.width = field.height = 256;
   const palette = field.getContext('2d');
+  const pixels = palette.createImageData(field.width, field.height);
   const tint = new THREE.Color();
   for (let row = 0; row < field.height; row++) {
     for (let column = 0; column < field.width; column++) {
       const worldX = ((column + 0.5) / field.width * 2 - 1) * LAWN_EDGE;
       const worldZ = ((row + 0.5) / field.height * 2 - 1) * LAWN_EDGE;
-      const edge = Math.min(LAWN_EDGE - octagonExtent(worldX, worldZ), Math.hypot(worldX, worldZ) - LAWN_IN);
-      meadowColor(tint, worldX, worldZ).multiplyScalar(0.66 + 0.34 * sstep(edge, 0, 0.75));
-      palette.fillStyle = tint.getStyle();
-      palette.fillRect(column, row, 1, 1);
+      const edge = lawnClearance(worldX, worldZ);
+      meadowColor(tint, worldX, worldZ).multiplyScalar(.62 + .38 * sstep(edge, 0, .53)).convertLinearToSRGB();
+      const offset = (row * field.width + column) * 4;
+      pixels.data[offset] = tint.r * 255;
+      pixels.data[offset + 1] = tint.g * 255;
+      pixels.data[offset + 2] = tint.b * 255;
+      pixels.data[offset + 3] = 255;
     }
   }
+  palette.putImageData(pixels, 0, 0);
   context.drawImage(field, -LAWN_EDGE, -LAWN_EDGE, 2 * LAWN_EDGE, 2 * LAWN_EDGE);
-  for (let index = 0; index < 360; index++) {
-    const centerX = (2 * random() - 1) * LAWN_EDGE, centerZ = (2 * random() - 1) * LAWN_EDGE;
-    const radius = 0.35 + random() * 1.5;
-    const patch = context.createRadialGradient(centerX, centerZ, 0, centerX, centerZ, radius);
-    const tint = index % 2 ? '55,118,63' : '222,235,128';
-    patch.addColorStop(0, `rgba(${tint},0.24)`);
-    patch.addColorStop(1, `rgba(${tint},0)`);
-    context.fillStyle = patch;
-    context.fillRect(centerX - radius, centerZ - radius, 2 * radius, 2 * radius);
+  paintSprigs(context);
+  const felt = feltTile(), texel = FELT_SPAN / felt.width;
+  const extent = Math.ceil(LAWN_EDGE / texel);
+  for (const layer of [context, bump]) {
+    layer.save();
+    if (layer === bump) layer.clip(boundary, 'evenodd');
+    layer.globalCompositeOperation = 'overlay';
+    layer.globalAlpha = layer === bump ? .75 : .46;
+    layer.fillStyle = layer.createPattern(felt, 'repeat');
+    layer.scale(texel, texel);
+    layer.fillRect(-extent, -extent, extent * 2, extent * 2);
+    layer.restore();
   }
-  for (const [centerX, centerZ] of ELEM_AT) {
-    const shade = context.createRadialGradient(centerX, centerZ, BASE_RADIUS, centerX, centerZ, BASE_RADIUS + 0.46);
-    shade.addColorStop(0, 'rgba(42,71,38,0.48)');
-    shade.addColorStop(1, 'rgba(42,71,38,0)');
-    context.fillStyle = shade;
-    context.fillRect(centerX - 2.2, centerZ - 2.2, 4.4, 4.4);
-  }
-  for (let index = 0; index < 2400; index++) {
-    const edge = index < 550;
-    const [unitX, unitZ] = pol(1, random() * TAU);
-    const extent = edge ? LAWN_EDGE - random() ** 2 * 0.85 : Math.sqrt(random()) * LAWN_EDGE;
-    const radius = extent / octagonExtent(unitX, unitZ);
-    const centerX = unitX * radius, centerZ = unitZ * radius;
-    const angle = random() * TAU;
-    const flower = index % 23 === 0;
-    const clover = index % 6 === 0;
-    context.fillStyle = flower ? (index % 2 ? '#fff5cc' : '#ffe299') : edge ? '#658d42a8' : clover ? '#4385487a' : '#ecf6a44d';
-    context.beginPath();
-    const petals = flower ? 5 : 3;
-    for (let petal = 0; petal < petals; petal++) {
-      const turn = angle + petal * TAU / petals;
-      const [offsetX, offsetZ] = pol(0.065, turn);
-      context.moveTo(centerX, centerZ);
-      context.ellipse(centerX + offsetX, centerZ + offsetZ, 0.065, flower || clover ? 0.046 : 0.018, turn, 0, TAU);
-    }
-    context.fill();
-    if (flower) {
-      context.fillStyle = '#d89c41';
-      context.beginPath();
-      context.arc(centerX, centerZ, 0.041, 0, TAU);
-      context.fill();
-    }
-  }
-  context.fillStyle = 'rgba(244,243,171,0.23)';
+  context.fillStyle = 'rgba(244,243,171,0.32)';
   for (const element of ELEMENTS) {
     for (const points of lawnSigil(element.a)) context.fill(path(points));
   }
@@ -613,7 +648,7 @@ export function createSundialGround(scene) {
   c.globalAlpha = 0.5;
   P.stroke(cracks, '#8d7b65', 0.022, H.crack);
   c.globalAlpha = 1;
-  paintLawn(c);
+  P.frame(0, 0);
   c.setTransform(1, 0, 0, 1, 0, 0);
   for (const [style, n] of [['rgba(70,55,40,0.10)', 60000], ['rgba(255,250,240,0.10)', 50000], ['rgba(90,75,55,0.06)', 40000]]) {
     c.fillStyle = style;
@@ -625,6 +660,9 @@ export function createSundialGround(scene) {
     b.fillStyle = style;
     for (let j = 0; j < n; j++) b.fillRect(r() * P.bv.width, r() * P.bv.height, 1 + r(), 1 + r());
   }
+
+  P.restore();
+  paintLawn(P);
 
   const map = new THREE.CanvasTexture(P.cv);
   map.colorSpace = THREE.SRGBColorSpace;

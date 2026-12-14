@@ -2,9 +2,9 @@
 import { COMBAT_HUD, createCombatHUD } from './combatHud.js';
 import { renderAwards } from './awards.js';
 import { text, attr, flag, screenVisible } from './hudDom.js';
-import { ROLES, ROLE_ORDER } from '../roles.js';
+import { ROLES, ROLE_ORDER, MENU_ORDER } from '../roles.js';
 import { ROLE_CSS } from './roleStyle.js';
-import { COMBAT, ULT } from '../config.js';
+import { COMBAT, ENEMIES, ULT } from '../config.js';
 import { label } from '../keybinds.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
@@ -52,7 +52,8 @@ export function createScreens(root, callbacks) {
   layer.innerHTML = `
     <section class="hm-menu" aria-label="主菜单" aria-hidden="false">
       <div class="hm-menu-options" aria-label="设置"></div>
-      <div class="hm-role-plates" role="radiogroup" aria-label="挑一位出战（方向键切换），另外三位会自动跟你并肩作战">${ROLE_ORDER.map(roleButton).join('')}</div>
+      <div class="hm-role-plates" role="radiogroup" aria-label="挑一位出战（方向键切换），另外三位会自动跟你并肩作战">${MENU_ORDER.map(roleButton).join('')}</div>
+      <div class="hm-pick-tip" aria-hidden="true" hidden>点选出战角色<span> · 另三位自动跟随</span></div>
       <span class="hm-role-blurb hm-sr" aria-live="polite"></span>
       <aside class="hm-role-card" aria-hidden="true"></aside>
       <div class="hm-menu-card">
@@ -67,14 +68,26 @@ export function createScreens(root, callbacks) {
           <h1>胡闹魔法</h1>
         </div>
         <p>三层十八关　✦　每三关一张成长卡</p>
-        <div class="hm-menu-buttons"><button type="button" class="hm-resume" data-act="resume" hidden>继续战役</button><button type="button" data-act="campaign" data-rune="✶">完整战役</button><button type="button" data-act="start" data-rune="✶">六波考核</button><button type="button" data-act="book" data-rune="❖">法术图鉴</button><button type="button" data-act="trial" data-rune="⚑" title="三波短战斗：哥布林扑打、投掷手与战鼓祭司">敌人试玩</button></div>
-        <div class="hm-campaign-menu"><button type="button" data-floor="2">第二层演练 · 双桥工坊</button><button type="button" data-floor="3">第三层演练 · 星轨观测台</button><a href="./campaign.html" target="_blank" rel="noopener">战役手册</a></div>
+        <div class="hm-menu-buttons">
+          <button type="button" class="hm-resume" data-act="resume" hidden>继续战役</button>
+          <button type="button" data-act="campaign">完整战役</button>
+          <button type="button" data-act="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15 12 3l3 4-2 1 4 7M2 18q10-6 20 0-1 4-10 4T2 18Z M9 12h6"/></svg>六波考核</button>
+          <button type="button" data-act="book"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 9l2 .5M6 13l2 .5M16 9.5l2-.5M16 13.5l2-.5"/></svg>法术图鉴</button>
+          <button type="button" data-act="trial" title="三波短战斗，对战${['goblin','thrower','priest'].map(kind => ENEMIES[kind].floorNames[1]).join('、')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0M10 8v1m5 0v1"/></svg>敌人试玩</button>
+        </div>
+        <div class="hm-campaign-menu" role="group" aria-label="分层演练与战役手册">
+          <span>演练</span>
+          <button type="button" data-floor="2" aria-label="第二层演练 · 双桥工坊"><b>2</b>双桥工坊</button>
+          <button type="button" data-floor="3" aria-label="第三层演练 · 星轨观测台"><b>3</b>星轨观测台</button>
+          <a href="./campaign.html" target="_blank" rel="noopener">战役手册</a>
+        </div>
       </div>
       <div class="hm-menu-hint" role="note" aria-label="操作说明">
-        <span><kbd class="w" data-bind="move">WASD</kbd>移动</span><span><kbd class="w" data-bind="dash">Shift</kbd>冲刺</span><span><kbd class="w">中键</kbd>转视角</span>
+        <span><kbd class="w" data-bind="move">WASD</kbd>移动 <kbd class="w" data-bind="dash">Shift</kbd>冲刺</span>
         <span><kbd class="el" style="--c:#ff5a2a" data-bind="fire">Q</kbd><kbd class="el" style="--c:#29c7ff" data-bind="water">F</kbd><kbd class="el" style="--c:#ffe135" data-bind="lightning">E</kbd><kbd class="el" style="--c:#b5895a" data-bind="rock">R</kbd>装填元素</span>
-        <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放</span><span><kbd class="w" data-bind="ult">G</kbd>大招</span><span><kbd class="w">Tab</kbd>图鉴</span>
-        <span class="hm-zoom-tip"><kbd class="w">滚轮</kbd><i class="in">放大看角色</i><i class="out">拉远回菜单 · 指向角色看属性</i></span>
+        <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放 <kbd class="w" data-bind="ult">G</kbd>大招</span>
+        <span class="hm-extra-key"><kbd class="w">中键</kbd>转视角</span><span class="hm-extra-key"><kbd class="w">Tab</kbd>图鉴</span>
+        <span class="hm-zoom-tip"><i class="in"><kbd class="w">滚轮</kbd> 放大看角色</i><i class="out">指向角色看属性　<kbd class="w">Esc</kbd> 返回</i></span>
       </div>
     </section>
     <section class="hm-combat-hud" aria-label="战斗状态" aria-hidden="true" hidden inert>${COMBAT_HUD}</section>
@@ -90,12 +103,17 @@ export function createScreens(root, callbacks) {
 
   const resume = layer.querySelector('[data-act="resume"]');
   const campaign = layer.querySelector('[data-act="campaign"]');
+  const pickTip = layer.querySelector('.hm-pick-tip');
   function refreshResume() {
     const point = callbacks.getCheckpoint?.();
     resume.hidden = !point;
+    layoutCache = null;
+    flag(menu, 'has-save', !!point);
+    flag(resume, 'hm-primary', !!point);
+    flag(campaign, 'hm-primary', !point);
     if (point) {
       const { floor, stage } = point.run.current;
-      text(resume, `继续 ${floor}-${stage} · ${ROLES[point.playerRole].shortName}${point.localOnly ? '（仅本页）' : ''}`);
+      text(resume, `继续战役 ${floor}-${stage} · ${ROLES[point.playerRole].shortName}${point.localOnly ? '（仅本页）' : ''}`);
     }
     text(campaign, point ? '从头开始' : '完整战役');
   }
@@ -144,7 +162,7 @@ export function createScreens(root, callbacks) {
   let layoutAt = -Infinity, layoutCache = null;
   function menuLayout() {
     const now = performance.now();
-    if (layoutCache && now - layoutAt < 200) return layoutCache;
+    if (layoutCache && layoutCache.width === innerWidth && layoutCache.height === innerHeight && now - layoutAt < 200) return layoutCache;
     layoutAt = now;
     const card = menu.querySelector('.hm-menu-card');
     const shown = [...card.children].filter((e) => e.offsetHeight > 0);
@@ -152,6 +170,7 @@ export function createScreens(root, callbacks) {
     const hint = menu.querySelector('.hm-menu-hint').getBoundingClientRect();
     const plate = plateOf[role] ?? pickButtons[0];
     layoutCache = {
+      width: innerWidth, height: innerHeight,
       top: Math.min(card.getBoundingClientRect().bottom, last.getBoundingClientRect().bottom + 4),
       bottom: hint.height > 0 ? hint.top : innerHeight,
       plateW: plate.offsetWidth || 90, plateH: plate.offsetHeight || 44,
@@ -160,12 +179,17 @@ export function createScreens(root, callbacks) {
   }
 
   function placePlates(list) {
+    let feet = 0;
     for (const p of list) {
       const b = plateOf[p.id];
       if (!b) continue;
       flag(b, 'placed', p.ok);
+      if (p.ok) feet = Math.max(feet, p.y);
       b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 0)`;
     }
+    const top = Math.round(feet + (layoutCache?.plateH ?? 0) + 19);
+    pickTip.hidden = !feet || !layoutCache || top + 27 > layoutCache.bottom;
+    if (!pickTip.hidden) pickTip.style.top = `${top}px`;
   }
 
   // 菜单缩放：卡片随镜头凑近渐隐，过半后隐藏（不挡人物、也退出键盘焦点）；名牌一直可点
@@ -189,11 +213,14 @@ export function createScreens(root, callbacks) {
       card.style.setProperty('--c', ROLES[id].color);
     }
     flag(card, 'show', true);
-    const w = card.offsetWidth, h = card.offsetHeight, pad = 10, gap = 22;
-    let left = x + gap;
-    if (left + w > innerWidth - pad) left = x - gap - w;
-    left = Math.max(pad, Math.min(left, innerWidth - w - pad));
-    const top = Math.max(pad, Math.min(y - h * 0.35, innerHeight - h - pad));
+    const w = card.offsetWidth, h = card.offsetHeight, pad = 14;
+    const gap = Math.min(innerHeight * .26, Math.max(22, innerWidth / 2 - w - pad));
+    const stacked = innerWidth < 540 && innerHeight > 480;
+    const right = innerWidth - w - pad;
+    const beside = x + 22 <= right ? Math.min(x + gap, right) : Math.max(pad, x - gap - w);
+    const left = stacked ? (innerWidth - w) / 2 : beside;
+    const bottom = innerHeight - h - (innerHeight > 610 ? 68 : 56);
+    const top = Math.max(pad, stacked ? bottom : Math.min(y - h * .45, bottom));
     card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) rotate(-.6deg)`;
   }
 

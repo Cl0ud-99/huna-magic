@@ -210,15 +210,22 @@ export const ULT = { max: 8, perDamage: 1, perRevive: 3, lockout: 3, heal: 2, ai
 
 // —— 第 3 轮：怪物 / Boss / 波次 ——
 export const ENEMIES = {
-  goblin: { name: '哥布林', hp: 2, radius: 0.36, height: 0.95, mass: 0.6, speed: 3.6, dmg: 1, reach: 1.05, attackCd: 1.3, windup: 0.35 },
-  shield: { name: '铁盾兵', hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
-  boar: { name: '冲锋野猪', hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
-  slime: { name: '油桶史莱姆', hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
-  thrower: { name: '哥布林投掷手', hp: 3, radius: 0.36, height: 1.05, mass: 0.7, speed: 3, dmg: 1, reach: 2.4, attackCd: 2, windup: 0.6 },
-  priest: { name: '战鼓祭司', hp: 3, radius: 0.38, height: 1.15, mass: 0.8, speed: 2.6, dmg: 1, reach: 1.15, attackCd: 2.5, windup: 0.6 },
+  goblin: { name: '哥布林', floorNames: { 1: '红帽捣蛋菇', 2: '锅盖小工', 3: '星眸小鬼' },
+    hp: 2, radius: 0.36, height: 0.95, mass: 0.6, speed: 3.6, dmg: 1, reach: 1.05, attackCd: 1.3, windup: 0.35 },
+  shield: { name: '铁盾兵', floorNames: { 1: '雏菊卫兵', 2: '齿轮门卫', 3: '星盘守望者' },
+    hp: 4, radius: 0.46, height: 1.3, mass: 1.6, speed: 2.4, dmg: 1, reach: 1.25, attackCd: 1.6, windup: 0.45 },
+  boar: { name: '冲锋野猪', floorNames: { 1: '苹果撞撞猪', 2: '双缸铁蹄', 3: '彗尾獠兽' },
+    hp: 3, radius: 0.55, height: 0.95, mass: 2.2, speed: 3.0, dmg: 1, reach: 1.2, attackCd: 1.5, windup: 0.3, paw: 0.8, chargeSpeed: 13, chargeTime: 1.5, chargeRange: 9 },
+  slime: { name: '油桶史莱姆', floorNames: { 1: '青柠爆爆冻', 2: '超压汽泡', 3: '超新星软糖' },
+    hp: 2, radius: 0.45, height: 0.9, mass: 1.0, speed: 2.6, dmg: 1, reach: 1.1, attackCd: 1.4, windup: 0.3 },
+  thrower: { name: '哥布林投掷手', floorNames: { 1: '橡果摔罐手', 2: '红罐快递员', 3: '掷星童子' },
+    hp: 3, radius: 0.36, height: 1.05, mass: 0.7, speed: 3, dmg: 1, reach: 2.4, attackCd: 2, windup: 0.6 },
+  priest: { name: '战鼓祭司', floorNames: { 1: '花鼓小巫', 2: '汽笛鼓手', 3: '逐月鼓师' },
+    hp: 3, radius: 0.38, height: 1.15, mass: 0.8, speed: 2.6, dmg: 1, reach: 1.15, attackCd: 2.5, windup: 0.6 },
   // 精英「哥布林头目」：抬手 windup 秒（脚下红圈预警）后原地猛砸，slamRadius 内的英雄全挨 dmg 并被震开；目标在 leap.min～max 米外就跳过去砸（落点先出红圈）；
   // 血量降到 rallyAt 各喊一次 rallyCount 只哥布林；frenzyAt 以下狂暴：连砸两下、走得更快；击退只吃 knock 倍，抬手 / 跳砸时霸体
-  elite: { name: '哥布林头目', hp: 20, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 1.8, windup: 0.55, slamRadius: 2.4,
+  elite: { name: '哥布林头目', floorNames: { 1: '菌伞大王', 2: '铜锅大工头', 3: '摘星领主' },
+    hp: 20, radius: 0.55, height: 1.5, mass: 2.4, speed: 3.1, dmg: 2, reach: 1.7, attackCd: 1.8, windup: 0.55, slamRadius: 2.4,
     rallyCount: 3, rallyAt: [0.5, 0.25], knock: 0.5, tenacity: 0.5, frenzyAt: 0.5, frenzy: { speed: 1.2, attackCd: 0.85 },
     leap: { min: 4.5, max: 11, cd: 5, first: 2.5, warn: 0.6, air: 0.7, radius: 2.6, dmg: 2 } },
   // 老院长：边走边打，和最近的英雄保持 keep 米左右并绕着走；有人贴脸就跺脚（stompRadius，预警 stompWindup 秒）；
@@ -233,20 +240,22 @@ export const ENEMIES = {
     blink: { cd: 5, first: 3, mob: 2, mobRadius: 3.2, hits: 4, hitWindow: 2, minGap: 5, castAfter: 0.35 } },
 };
 
+const terraceName = kind => ENEMIES[kind].floorNames[1];
+
 // 独立短试玩，与正式考核共用敌人行为；先学扑打，再学投罐与战鼓。
 export const ENEMY_TRIAL_WAVES = [
-  { title: '试玩 1/3：躲开扑打', sub: '4 只哥布林 · 看举棒，横向躲开再反击', list: [['goblin', 4]] },
-  { title: '试玩 2/3：投掷手来了', sub: '3 只哥布林 + 1 名投掷手 · 落点锁定后转向，或贴近后排', list: [['goblin', 3], ['thrower', 1]] },
-  { title: '试玩 3/3：打断战鼓', sub: '4 只哥布林 + 2 名投掷手 + 1 名战鼓祭司 · 看紫色鼓纹，打断敲鼓或切后排', list: [['goblin', 4], ['thrower', 2], ['priest', 1]] },
+  { title: '试玩 1/3：躲开扑打', sub: `4 只${terraceName('goblin')} · 看举棒，横向躲开再反击`, list: [['goblin', 4]] },
+  { title: '试玩 2/3：投罐来袭', sub: `3 只${terraceName('goblin')} + 1 名${terraceName('thrower')} · 锁点后转向，或贴近后排`, list: [['goblin', 3], ['thrower', 1]] },
+  { title: '试玩 3/3：打断战鼓', sub: `4 只${terraceName('goblin')} + 2 名${terraceName('thrower')} + 1 名${terraceName('priest')} · 看紫色鼓纹，打断敲鼓`, list: [['goblin', 4], ['thrower', 2], ['priest', 1]] },
 ];
 
 // 第一层：6 波，固定数量不增，用投掷手与祭司替换部分哥布林。
 // 第 2 波引入投罐，第 3 波引入战鼓与精英；第 5 波全员 +1 HP；第 6 波老院长与四盾兵。
 export const WAVES = [
-  { title: '第 1 波', sub: '热身：看举棒躲扑打，侧身躲野猪', list: [['goblin', 8], ['boar', 1]] },
-  { title: '第 2 波', sub: '投掷手来了：落点锁定后转向，贴近后排', list: [['goblin', 8], ['thrower', 2], ['boar', 2], ['shield', 2]] },
-  { title: '第 3 波', sub: '精英与战鼓：打断祭司，再围攻头目', list: [['elite', 1], ['goblin', 6], ['thrower', 1], ['priest', 1], ['slime', 4]] },
-  { title: '第 4 波', sub: '战鼓盾阵：破盾、打断，再处理投掷手', list: [['goblin', 5], ['thrower', 2], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 1]] },
-  { title: '第 5 波', sub: '全员加厚：含投掷手与祭司，每只怪多 1 点血', list: [['goblin', 6], ['thrower', 3], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 3]], hpUp: 1 },
+  { title: '第 1 波', sub: `看${terraceName('goblin')}举棒躲扑打，侧身躲${terraceName('boar')}`, list: [['goblin', 8], ['boar', 1]] },
+  { title: '第 2 波', sub: `${terraceName('thrower')}来了！落点锁定后转向，贴近后排`, list: [['goblin', 8], ['thrower', 2], ['boar', 2], ['shield', 2]] },
+  { title: '第 3 波', sub: `打断${terraceName('priest')}敲鼓，再围攻${terraceName('elite')}`, list: [['elite', 1], ['goblin', 6], ['thrower', 1], ['priest', 1], ['slime', 4]] },
+  { title: '第 4 波', sub: `用雷打掉${terraceName('shield')}的盾，再引爆${terraceName('slime')}`, list: [['goblin', 5], ['thrower', 2], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 1]] },
+  { title: '第 5 波', sub: '全员加厚，每只怪多 1 点血，别漏掉后排', list: [['goblin', 6], ['thrower', 3], ['priest', 1], ['shield', 6], ['slime', 6], ['boar', 3]], hpUp: 1 },
   { title: '第 6 波', sub: '老院长亲自考核！', list: [['shield', 4]], boss: true },
 ];

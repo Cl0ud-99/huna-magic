@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { WAVES, ISLAND } from './config.js';
 import { APOTHEM } from './physics.js';
 import { enemyStarts } from './world/floor2/spawns.js';
+import { starStarts } from './world/starDisc.js';
 import { ENEMY_CLASSES } from './entities/enemies.js';
 import { TrainingGoblin, GoblinThrower, WarDrumPriest } from './entities/trainingEnemies.js';
 import { AttackDirector } from './entities/enemyTactics.js';
@@ -58,6 +59,7 @@ export class Battle {
 
   positions(count,reinforcing=false) {
     if (this.world.arena?.floor === 2) return enemyStarts(count,this.physics,reinforcing);
+    if (this.world.arena?.floor === 3) return starStarts(count,reinforcing);
     const radius = APOTHEM - 2.6 * ISLAND.scale;
     return Array.from({length:count},(_,index)=>{
       const angle = index/count * Math.PI * 2 + Math.random() * .35;

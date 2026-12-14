@@ -4,10 +4,10 @@ const FONT = `'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const MENU_CSS = `
 .hm-menu { background: radial-gradient(ellipse 80% 75% at 50% 42%, rgba(40,20,90,0) 45%, rgba(25,12,60,.5) 100%); }
-.hm-menu-card { width: min(660px, 100%); padding: 20px; border: 0; border-radius: 0; background: none; box-shadow: none;
+.hm-menu-card { width: min(880px, 100%); padding: 14px; border: 0; border-radius: 0; background: none; box-shadow: none;
   scrollbar-gutter: auto; text-align: center; }
 .hm-menu-title { position: relative; display: inline-block; padding: 8px 30px 4px; animation: hmFloat 3.2s ease-in-out infinite alternate; }
-.hm-menu h1 { margin: 0; padding-left: 8px; font: 1000 clamp(44px, 9vw, 86px)/1.12 ${FONT}; letter-spacing: 8px; text-shadow: none;
+.hm-menu h1 { margin: 0; padding-left: 8px; font: 1000 clamp(52px, min(13.5vw, 11vh), 108px)/1.12 ${FONT}; letter-spacing: 8px; text-shadow: none;
   color: transparent; background: linear-gradient(180deg, #fff7cc 0%, #ffd75e 42%, #e3961c 68%, #ffe48f 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 2px #3b1d5e;
   filter: drop-shadow(0 5px 0 #191530) drop-shadow(0 0 22px rgba(180,107,255,.85)); }
@@ -17,21 +17,22 @@ export const MENU_CSS = `
 @keyframes hmTwinkle { from { opacity: .15; transform: scale(.55) rotate(0deg); } to { opacity: 1; transform: scale(1.15) rotate(25deg); } }
 .hm-menu p { display: inline-block; margin: 10px 0 22px; padding: 6px 20px; border-radius: 999px; background: rgba(43,29,77,.88);
   color: #f6e9ff; font: 800 15px/1.4 ${FONT}; letter-spacing: 2px; box-shadow: 0 0 0 2px var(--hm-ink), 0 0 18px rgba(180,107,255,.5); }
-.hm-menu-buttons { gap: 14px; margin-bottom: 18px; }
-.hm-menu-buttons button { position: relative; border: 0; border-radius: 14px; min-height: 50px; padding: 13px 28px 13px 46px; cursor: pointer;
-  font: 900 17px/1.2 ${FONT}; letter-spacing: 2px; color: #ffe9a8; text-shadow: 0 0 8px rgba(255,214,110,.75);
-  background: linear-gradient(160deg, #6a5590, #2b1d4d);
-  box-shadow: 0 0 0 2.5px var(--hm-ink), inset 0 0 0 2px rgba(242,193,78,.55), 0 5px 0 2.5px var(--hm-ink), 0 0 22px rgba(180,107,255,.55);
-  transition: transform .12s, box-shadow .2s; }
-.hm-menu-buttons button::before { content: attr(data-rune); position: absolute; left: 17px; top: 50%; transform: translateY(-50%);
-  font-size: 18px; color: #c79bff; text-shadow: 0 0 10px #b46bff; transition: color .2s, text-shadow .2s; }
-.hm-menu-buttons button + button { color: #fff6e3; text-shadow: none; background: linear-gradient(160deg, #8d8499, #554d63);
-  box-shadow: 0 0 0 2.5px var(--hm-ink), inset 0 0 0 2px rgba(255,255,255,.25), 0 5px 0 2.5px var(--hm-ink); }
-.hm-menu-buttons button + button::before { color: #e8e0f2; text-shadow: none; }
-.hm-menu-buttons button:hover { transform: translateY(-2px);
-  box-shadow: 0 0 0 2.5px var(--hm-ink), inset 0 0 0 2px #ffd75e, 0 7px 0 2.5px var(--hm-ink), 0 0 34px rgba(200,140,255,.9); }
-.hm-menu-buttons button:hover::before { color: #ffd75e; text-shadow: 0 0 12px #ffd75e; }
-.hm-menu-buttons button:active { transform: translateY(3px); box-shadow: 0 0 0 2.5px var(--hm-ink), inset 0 0 0 2px #ffd75e, 0 2px 0 2.5px var(--hm-ink); }
+.hm-menu-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 138px)); gap: 16px 14px; align-items: center; margin-bottom: 16px; }
+.hm-menu.has-save .hm-menu-buttons { grid-template-columns: repeat(4, minmax(0, 134px)); }
+.hm-menu-buttons button { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 41px; padding: 8px 6px; cursor: pointer; white-space: nowrap; font-size: 16px; letter-spacing: 1px; }
+.hm-menu-buttons button[hidden] { display: none; }
+.hm-menu-buttons svg { width: 19px; height: 19px; flex: none; fill: none; stroke: #456487; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hm-menu-buttons .hm-primary {
+  grid-column: 1 / -1; justify-self: center; min-width: min(258px, 100%); max-width: 100%; min-height: 56px; padding-inline: 26px;
+  font-size: 24px; letter-spacing: 3px; }
+.hm-menu-buttons .hm-resume { font-size: 19px; letter-spacing: 1px; padding-inline: 48px; }
+.hm-menu-buttons .hm-primary::before,
+.hm-menu-buttons .hm-primary::after { content: ''; position: absolute; width: 17px; height: 23px;
+  clip-path: polygon(50% 0, 65% 37%, 100% 50%, 65% 63%, 50% 100%, 35% 63%, 0 50%, 35% 37%); background: #984420; }
+.hm-menu-buttons .hm-primary::before { left: 16px; }
+.hm-menu-buttons .hm-primary::after { right: 16px; }
+.hm-menu-buttons button:hover { transform: translateY(-2px); }
 .hm-menu-island { margin-top: 4px; color: #ffe9a8; font: 900 13px/1.3 ${FONT}; letter-spacing: 4px;
   -webkit-text-stroke: 3px var(--hm-ink); paint-order: stroke fill; }
 .hm-menu-options { position: absolute; z-index: 2; top: 14px; right: 14px; margin: 0; }
@@ -41,7 +42,17 @@ export const MENU_CSS = `
 .hm-menu-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 12px; padding: 7px 16px; border-radius: 16px;
   background: rgba(25,16,48,.72); color: #f3e8ff; font: 700 12px/1.3 ${FONT}; }
-.hm-menu-hint span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hm-menu-hint span { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; white-space: nowrap; }
+.hm-menu-hint kbd { max-width: 100%; }
+.hm-menu-hint kbd[data-bind="move"] { flex-shrink: 1; white-space: normal; overflow-wrap: anywhere; min-height: 20px; height: auto; }
+.hm-menu.zoomed .hm-menu-hint span:not(.hm-zoom-tip) { display: none; }
+.hm-menu .hm-campaign-menu { display: inline-flex; flex-wrap: nowrap; align-items: center; max-width: 100%; margin: 0; padding: 3px 7px; gap: 3px; }
+.hm-menu .hm-campaign-menu :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 10px; white-space: nowrap; min-height: 30px; }
+.hm-campaign-menu span { padding: 0 6px; }
+.hm-campaign-menu b { display: grid; place-items: center; width: 18px; height: 18px; }
+.hm-menu .hm-campaign-menu a { margin-left: 3px; }
+.hm-pick-tip { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+.hm-menu.zoomed .hm-pick-tip { display: none; }
 /* z-index 11：在战斗 HUD（12，含「第 N 波」横幅、血条）之下，在场景和键位条之上；中心不再泛白 */
 .hm-warp { position: absolute; z-index: 11; inset: 0; display: grid; place-items: center; pointer-events: none; overflow: hidden;
   visibility: hidden; opacity: 0; background: radial-gradient(circle, rgba(150,80,230,.16), rgba(110,50,200,.2) 45%, transparent 72%); }
@@ -55,24 +66,63 @@ export const MENU_CSS = `
 @keyframes hmWarpRing { from { transform: scale(.2) rotate(0deg); } to { transform: scale(2.4) rotate(160deg); } }
 @keyframes hmWarpRing2 { from { transform: scale(.3) rotate(0deg); } to { transform: scale(2.8) rotate(-210deg); } }
 @media (max-width: 620px) {
-  .hm-menu-card { padding: 16px 12px; }
+  .hm-menu-card { padding: 8px 4px; }
   .hm-menu h1 { letter-spacing: 4px; padding-left: 4px; }
   .hm-menu-title { padding-inline: 16px; }
   .hm-menu p { font-size: 13px; letter-spacing: 1px; padding-inline: 14px; }
-  .hm-menu-buttons { gap: 10px; }
-  .hm-menu-buttons button { padding: 12px 18px 12px 38px; font-size: 15px; letter-spacing: 1px; }
-  .hm-menu-buttons button::before { left: 13px; }
-  .hm-menu-hint { gap: 4px 9px; font-size: 11px; padding: 6px 10px; }
+  .hm-menu-buttons { gap: 14px 10px; }
+  .hm-menu-buttons button { padding: 6px 3px; min-height: 38px; font-size: 14px; letter-spacing: .5px; gap: 4px; }
+  .hm-menu.has-save .hm-menu-buttons { grid-template-columns: repeat(2,minmax(0,160px)); gap: 12px 10px; }
+  .hm-menu-buttons .hm-primary { min-height: 46px; min-width: min(220px, 100%); }
+  .hm-menu-buttons .hm-resume { padding-inline: 36px; letter-spacing: 0; font-size: 16px; }
+  .hm-menu-buttons .hm-primary::before { left: 11px; }
+  .hm-menu-buttons .hm-primary::after { right: 11px; }
+  .hm-menu-buttons svg { width: 16px; height: 16px; }
+  .hm-menu .hm-campaign-menu { padding-inline: 4px; gap: 1px; }
+  .hm-menu .hm-campaign-menu :is(button,a) { font-size: 12px; padding: 5px; gap: 3px; }
+  .hm-campaign-menu span { padding-inline: 4px; }
+  .hm-menu-hint { gap: 7px 10px; font-size: 11px; padding: 8px 10px; }
+  .hm-menu-hint .hm-extra-key, .hm-menu:not(.zoomed) .hm-zoom-tip { display: none; }
 }
-@media (max-height: 460px) {
-  .hm-menu-card { padding-block: 10px; }
+@media (max-width: 365px) {
+  .hm-campaign-menu span, .hm-menu-buttons svg { display: none; }
+  .hm-menu-buttons .hm-resume { font-size: 14px; }
+}
+@media (max-height: 610px) {
+  .hm-menu-card { padding-block: 6px; }
   .hm-menu-title { padding-block: 2px; }
-  .hm-menu h1 { font-size: 40px; }
-  .hm-menu p { margin: 6px 0 12px; font-size: 13px; }
-  .hm-menu-buttons { margin-bottom: 8px; }
-  .hm-menu-buttons button { min-height: 42px; padding-block: 9px; }
-  .hm-menu-island { font-size: 11px; }
+  .hm-menu h1 { font-size: clamp(39px,10vh,58px); }
+  .hm-menu-buttons { margin-bottom: 12px; gap: 11px 10px; }
+  .hm-menu-buttons button { min-height: 34px; padding-block: 5px; }
   .hm-menu-hint { bottom: 8px; font-size: 11px; padding: 5px 10px; }
   .hm-menu-options { top: 8px; right: 8px; }
+}
+@media (min-width: 480px) and (max-height: 560px) {
+  .hm-menu .hm-menu-card .hm-menu-buttons { display: flex; align-items: center; gap: 12px; }
+  .hm-menu .hm-menu-buttons button { min-width: 0; font-size: 14px; padding: 6px 12px; }
+  .hm-menu .hm-menu-buttons .hm-primary { min-height: 40px; font-size: 16px; padding-inline: 33px; letter-spacing: .5px; }
+  .hm-menu-buttons .hm-primary::before { left: 9px; }
+  .hm-menu-buttons .hm-primary::after { right: 9px; }
+}
+@media (max-height: 460px) {
+  .hm-menu .hm-pick-tip { display: none; }
+  .hm-menu-title { margin-bottom: 12px; }
+  .hm-menu .hm-campaign-menu :is(button,a) { min-height: 27px; padding-block: 3px; }
+}
+@media (max-height: 560px) and (max-width: 780px) {
+  .hm-menu-buttons svg, .hm-menu-hint .hm-extra-key { display: none; }
+  .hm-menu .hm-menu-buttons button { padding-inline: 5px; }
+}
+@media (min-width: 480px) and (max-width: 650px) and (max-height: 560px) {
+  .hm-menu .hm-menu-buttons button { font-size: 13px; letter-spacing: 0; }
+  .hm-menu .hm-menu-buttons .hm-resume { font-size: 14px; padding-inline: 10px; }
+  .hm-menu-buttons .hm-resume::before, .hm-menu-buttons .hm-resume::after { display: none; }
+}
+@media (max-height: 425px) and (max-width: 530px) {
+  .hm-menu:not(.zoomed) .hm-menu-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-menu-title, .hm-dust { animation: none; }
+  .hm-menu-buttons button { transition: none; }
 }
 `;

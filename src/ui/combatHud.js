@@ -4,11 +4,10 @@ import { ROLES, ROLE_ORDER } from '../roles.js';
 import { ULT } from '../config.js';
 
 // 四人队伍栏：圆章（外圈是大招能量环）+ 名字 + 一排心形血格。玩家操控的那位排第一并高亮（.me），其余按角色表顺序
-const mark = (r) => (r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0]);
 const heartRow = (id) => {
   const r = ROLES[id];
-  return `<div data-hero="${id}" role="meter" aria-label="${r.shortName}生命值" aria-valuemin="0" style="--c:${r.color}">`
-    + `<i class="hm-medal" aria-hidden="true"><b>${mark(r)}</b></i>`
+  return `<div data-hero="${id}" role="meter" aria-label="${r.shortName}生命值" aria-valuemin="0">`
+    + '<i class="hm-medal" aria-hidden="true"><b></b></i>'
     + `<div class="hm-hero-tag" aria-hidden="true"><b>${r.shortName}</b><em class="hm-pips"></em></div></div>`;
 };
 
@@ -102,10 +101,12 @@ export function createCombatHUD(hud, root) {
     const meId = d.player?.statsId ?? 'master';
     if (meId !== me) {
       me = meId;
-      for (const id of [meId, ...ROLE_ORDER.filter((x) => x !== meId)]) {
+      for (const { statsId: id, seat } of heroes) {
         hearts.appendChild(rows[id]);
         flag(rows[id], 'me', id === meId);
-        attr(rows[id], 'aria-label', `${ROLES[id].shortName}${id === meId ? '（你）' : ''}生命值`);
+        attr(rows[id], 'data-seat', seat);
+        text(rows[id].querySelector('.hm-medal b'), seat);
+        attr(rows[id], 'aria-label', `${seat}号 ${ROLES[id].shortName}${id === meId ? '（你）' : ''}生命值`);
       }
     }
     for (const id of ROLE_ORDER) health(rows[id], heroes.find((h) => h.statsId === id));

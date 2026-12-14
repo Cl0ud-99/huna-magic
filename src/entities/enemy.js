@@ -7,6 +7,7 @@ import { spellCtx as ctx, hit } from '../spells.js';
 import { sheepDrive } from './sheep.js';
 import { normalEnemySpeed } from './drumBoosts.js';
 import { modifyRuneDamage } from './runeProtection.js';
+import { disposeModel } from './trainingModels.js';
 
 const tmp = new THREE.Vector3();
 const WHITE = new THREE.Color('#ffffff');
@@ -29,7 +30,8 @@ export function edgeSafe(pos, dir, margin = 0.9) {
 export class Enemy {
   constructor(kind, env, x, z, model, cfgOverride) {
     const cfg = cfgOverride ?? ENEMIES[kind];
-    Object.assign(this, { kind, cfg, env, m: model, team: 'enemy', name: cfg.name });
+    const name = cfg.floorNames?.[model.floor] ?? cfg.name;
+    Object.assign(this, { kind, cfg, env, m: model, team: 'enemy', name });
     this.hp = this.maxHp = cfg.hp;
     this.body = createBody({ type: 'enemy', x, y: 0.3, z, radius: cfg.radius, height: cfg.height, mass: cfg.mass, restitution: 0.1, userData: { actor: this } });
     env.physics.add(this.body);
@@ -187,13 +189,15 @@ export class Enemy {
       else { mm.emissive.copy(this.baseColors[i]); mm.emissiveIntensity = this.baseIntensity[i]; }
     });
     this.animate?.(dt, sp);
+    m.animateCrest?.(this, sp);
   }
 
   remove() {
+    if (this.dead) return;
     this.dead = true;
     this.pendingDeath = null;
     this.body.drive.set(0, 0, 0);
     this.env.physics.remove(this.body);
-    this.visualRoot.removeFromParent();
+    disposeModel(this.env.scene, this.visualRoot);
   }
 }
