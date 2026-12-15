@@ -4,6 +4,7 @@ import { assign, chooseVoice } from './seats.js';
 import { ClassTrip, partyRoles } from './trip.js';
 import { DIFFICULTY, MAPS } from '../campaign/route.js';
 import { bounceHud, travel } from './passage.js';
+import { schoolAudio } from './audio.js';
 
 document.body.insertAdjacentHTML('beforeend',schoolMarkup);
 const clips = import.meta.glob('./voices/*.mp3',{eager:true,import:'default',query:'?url'});
@@ -22,7 +23,7 @@ const labels = ['玩家','人机 1','人机 2','人机 3'];
 const key = 'huna.classroom.v1';
 let muted = false, boost = false, solo = false, slot = 0;
 let team = Array(4).fill(null);
-let stage, looking, chime, noticeTimer, createAtlas, atlas, game, gameReady;
+let stage, looking, noticeTimer, createAtlas, atlas, game, gameReady;
 
 function hint(message) {
   clearTimeout(noticeTimer);
@@ -117,8 +118,8 @@ function ring() {
     return;
   }
   voice.pause();
-  if (!muted && window.AudioContext) {
-    chime ??= new AudioContext();
+  const chime = !muted && schoolAudio();
+  if (chime) {
     const now = chime.currentTime;
     for (const tone of [880,1320,1778]) {
       const note = chime.createOscillator(), gain = chime.createGain();

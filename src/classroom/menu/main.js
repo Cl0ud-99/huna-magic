@@ -4,6 +4,8 @@ import { morning } from './morning.js';
 import { journal } from './journal.js';
 import { midnight } from './midnight.js';
 import { emblem, icon } from './ornaments.js';
+import { createMenuMusic } from '../audio.js';
+import theme from './assembly.mp3';
 
 const versions = {
   A: {name:'晨光云海', symbol:'sun', draw:morning, object:'纸飞机', lines:['后排传来的纸条，上面只写了一个「到」。','这架飞机已经迟到三圈了。','快藏好，老师在往这边看。']},
@@ -51,6 +53,7 @@ export function createMenu(school,initial,setMuted,enter) {
   school.append(menu);
   const find = selector=>menu.querySelector(selector);
   const sound = find('#foyer-sound');
+  const music = createMenuMusic(theme);
   const note = find('#note');
   const solo = find('#solo-options');
   let active = keys.includes(initial) ? initial : 'A';
@@ -73,6 +76,7 @@ export function createMenu(school,initial,setMuted,enter) {
 
   function updateSound(value) {
     setMuted(value);
+    music.setMuted(value);
     sound.setAttribute('aria-pressed',value);
     sound.setAttribute('aria-label',value?'开启声音':'静音');
   }
@@ -80,12 +84,15 @@ export function createMenu(school,initial,setMuted,enter) {
   function start(single,boost=false) {
     if (solo.open) solo.close();
     note.hidden = true;
+    music.close();
     enter(single,boost);
   }
 
   for (const button of menu.querySelectorAll('[data-version]')) button.onclick = ()=>select(button.dataset.version);
   for (const button of menu.querySelectorAll('.close')) button.onclick = ()=>button.closest('dialog').close();
   sound.onclick = ()=>updateSound(sound.getAttribute('aria-pressed')!=='true');
+  menu.addEventListener('pointerdown',music.play);
+  menu.addEventListener('click',music.play);
   find('#one').onclick = ()=>{ solo.showModal(); find('#regular').focus(); };
   find('#regular').onclick = ()=>start(true);
   find('#extra').onclick = ()=>start(true,true);
@@ -100,6 +107,7 @@ export function createMenu(school,initial,setMuted,enter) {
   };
   window.addEventListener('keydown',event=>{
     if (menu.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+    void music.play();
     const opened = find('dialog[open]');
     const key = event.key;
     if (key==='ArrowUp' || key==='ArrowDown') {
