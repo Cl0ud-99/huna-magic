@@ -48,7 +48,6 @@ export function createMenu(school,initial,setMuted,enter) {
       <p><b>摇铃</b>六张地图任选首站，从简单开始。每过一站，从剩下的地图里选下一站，难度升一级。</p>
       <p><b>实习</b>每站六关，每三关选一次成长。全队带着成长卡连闯六站，共三十六关。</p>
       <p class="controls">方向键移动　鼠标瞄准　左键施法<br>Tab 查法术　Esc 暂停</p>
-      ${document.documentElement.hasAttribute('data-menus') && location.protocol!=='file:' ? '<a href="./classic.html">经典入口 · 读档、演练与改键</a>' : ''}
     </dialog>`;
   school.append(menu);
   const find = selector=>menu.querySelector(selector);

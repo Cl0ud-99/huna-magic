@@ -7,7 +7,7 @@ Three.js 魔法动作游戏。首页默认进入「晨光云海」，点击左�
 - 六张地图任选首站。难度随站次从简单、普通、进阶、困难、专家升至大师。
 - 可拖动浮岛查看不同角度。点「出发」后，镜头从当前角度穿云进入战场，落地才开始计时和战斗。开启系统「减少动态效果」可跳过飞行。
 - 每站六关，第 3、6 关结束后选成长卡。站末带着原队伍和成长选择下一张未通过的地图，六站共 36 关、12 次成长。
-- 暂停退出或结算后可回教室。学院记住上一次出发的阵容，退出会结束本局。原有战役存档从网页版「入学指南」里的「经典入口」读取，学院战役不覆盖它。
+- 暂停退出或结算后可回教室。学院记住上一次出发的阵容，退出会结束本局。经典菜单入口已移至 `archive/classic.html` 作为备用。
 
 线上试玩：https://cl0ud-99.github.io/huna-magic/
 
@@ -28,7 +28,7 @@ npm run build
 npm run preview
 ```
 
-构建输出主菜单 `dist/index.html`、教室直达 `dist/classroom.html`、经典入口 `dist/classic.html` 和战役手册 `dist/campaign.html`，并将原图鉴复制到 `dist/enemy-guide.html`。当前 Pages 工作流只在原仓库 `Cl0ud-99/huna-magic` 发布。推送到 `YSJ-cli/huna-magic` 不会自动部署线上站点。
+构建输出主菜单 `dist/index.html`、教室直达 `dist/classroom.html` 和战役手册 `dist/campaign.html`，并将原图鉴复制到 `dist/enemy-guide.html`。当前 Pages 工作流只在原仓库 `Cl0ud-99/huna-magic` 发布。推送到 `YSJ-cli/huna-magic` 不会自动部署线上站点。
 
 ## 旧版三层十八关战役记录
 

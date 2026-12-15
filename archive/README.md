@@ -21,3 +21,7 @@ git restore --source=9646e6d -- archive
 - `9646e6d:src/world/contactShadows.js` 中的 `groundAO` 及其 `ISLAND` 导入。
 
 仅按需取回这些片段，避免整文件覆盖当前实现；再按原有说明接回世界、菜单、HUD 和地面避让。历史 Node 测试的相对 import 是按移回 `tests/` 设计的，不能直接在 `archive/tests/` 执行。
+
+## 经典菜单入口备用（`archive/classic.html`）
+
+原经典入口页面 `classic.html` 已移出游戏主菜单与构建输出，保留在 `archive/classic.html` 作为备用。需要恢复时将其移回项目根目录，并在 `vite.config.js` 的 `build.rolldownOptions.input` 中加回 `classic` 入口。

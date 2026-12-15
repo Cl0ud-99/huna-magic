@@ -10,7 +10,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         game: fileURLToPath(new URL('./index.html', import.meta.url)),
-        classic: fileURLToPath(new URL('./classic.html', import.meta.url)),
         campaign: fileURLToPath(new URL('./campaign.html', import.meta.url)),
         classroom: fileURLToPath(new URL('./classroom.html', import.meta.url)),
       },
