@@ -7,9 +7,17 @@ import { LANE, workshopGround, landing, steerWorkshop, clipToWorkshop, coolantRa
 import { heroStarts } from './floor2/spawns.js';
 import { discGround, discLanding, steerStar, starHazards, clipStar } from './starDisc.js';
 import { label } from '../keybinds.js';
+import { routeArena } from './routes/mechanics.js';
+import { EXTRA_MAPS } from '../campaign/extraMaps.js';
 
 const points = (radius, coords) => coords.map(([x,z]) => ({x,z,radius}));
+const routeColors = {
+  4:['#ffdfbb','#fff5d9','#fbad90','#924767','#f59a78','#644264'],
+  5:['#fff4c2','#c2fffe','#c6f4ff','#3a9dcc','#9cdeef','#6ea0cb'],
+  6:['#ffe1ad','#efdfff','#ae86b8','#282050','#60477d','#93648c'],
+};
 export const ARENAS = {
+  ...Object.fromEntries(EXTRA_MAPS.map(({id,name})=>[id,{name,cover:[],pads:[],colors:routeColors[id]}])),
   2: {
     name:'双桥工坊', cover:points(1.12, [[-11,-4],[11,4],[15,-6],[-15,6]]),
     pads:points(2.65, [[0,-LANE],[0,LANE]]),
@@ -27,6 +35,7 @@ const canHold = ({grounded,stun,statuses:s}) => grounded && stun<=0 && !s.shock 
 
 export function createArena({scene,physics,particles,sky,fountain,base,setIsland}) {
   const islandGround=physics.groundAt;
+  let sweeping=false;
   function hitLedge(b) {
     // 低于台阶高度后撞回直壁，只回退水平位置，继续下落。
     b.pos.x=b.prevPos.x; b.pos.z=b.prevPos.z;
@@ -38,14 +47,16 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
   let floor=1, model, pads=[], circles=[], status=null, time=0, stage=1;
   let next, cursor, valves, holder, held, starts, hazards, runner, noticeUntil;
   function stop(cleared=false) {
-    status=null;holder=null;runner=null;noticeUntil=0;held=0;valves=[];hazards=null;clearCoolant();model?.draw(time);
+    sweeping=false;status=null;holder=null;runner=null;noticeUntil=0;held=0;valves=[];hazards=null;clearCoolant();model?.draw?.(time);
+    model?.stop?.();
     model?.supply?.stop();
     if(floor===3){sky.sun.color.set(ARENAS[3].colors[0]);u.uMid.value.set(ARENAS[3].colors[4]);}
     if(floor===3 && cleared && stage===6)model.celebrate();
   }
   function select(index) {
     if(floor===index) return;
-    if(model) scene.remove(model.root);
+    if(model?.field) model.dispose(scene);
+    else if(model) scene.remove(model.root);
     circles.forEach(c=>physics.removeCircle(c));circles=[];
     floor=index;
     if(sky.clouds)sky.clouds.visible=index!==3;
@@ -55,18 +66,20 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
       body.inWater=false;body.onIce=false;body.wetShockUntil=0;body.padCooldown=0;
       body.slow=body.surfaceFriction=1;
     }
-    physics.setGround(index===2?workshopGround:index===3?discGround:islandGround);
+    const route=index>=4?routeArena(index,physics):null;
+    physics.setGround(route?.field.ground??(index===2?workshopGround:index===3?discGround:islandGround));
     physics.ledgeCollision=index===1?null:hitLedge;
-    physics.clipGround=index===2?clipToWorkshop:index===3?clipStar:null;
+    physics.clipGround=route?.field.clip??(index===2?clipToWorkshop:index===3?clipStar:null);
     const spec=ARENAS[index];
     base.visible=fountain.statue.visible=!spec;
     colors.forEach((c,i)=>c.set(spec?.colors[i]??original[i]));
     pads=spec?.pads??[];
-    if(index===2) physics.landing=landing;
+    if(route) physics.landing=route.field.landing;
+    else if(index===2) physics.landing=landing;
     else if(index===3) physics.landing=discLanding;
     else delete physics.landing;
-    if(spec && !cache.has(index)) cache.set(index,index===2?workshopModel(spec):observatory(spec));
-    model=cache.get(index);
+    if(spec && !route && !cache.has(index)) cache.set(index,index===2?workshopModel(spec):observatory(spec));
+    model=route??cache.get(index);
     if(!model) return;
     scene.add(model.root);
     circles=spec.cover.map(c=>physics.addCircle({...c,y0:-1,height:index===2?2.22:3.65,restitution:.25}));
@@ -75,6 +88,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
     stop();select(index);stage=n;time=0;cursor=0;
     starts=floor===2?heroStarts():null;
     if(!model) return;
+    if(model.field){status=model.start(stage);return;}
     model.draw(time,[],0,stage);
     next=floor===2?4.6:2;
     status=floor===2?'双桥蒸汽 · 引敌入圈':'星印 · 亮起后站稳 1 秒';
@@ -132,6 +146,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
   }
   // 只读已显示的预警，不提前泄露下一个阀门或星印的位置。
   function steer(ally,urgent,goal) {
+    if(model?.field)return model.walk(ally.body,ally.moveDir,goal);
     if(floor===2) {
       if(!urgent && valves.some(i=>within(ally,pads[i],pads[i].radius+.35))) {
         ally.moveDir.set(Math.sign(ally.body.pos.x)||1,0,0);return;
@@ -183,14 +198,19 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
   function tickCoolant(dt) {
     for(const p of model.pipes)if(p.water && (p.water.life-=dt)<=0)dry(p);
   }
-  function spawn(hero) {return floor===2 ? starts[hero.role?.id]??starts.master : hero.spawn;}
+  function spawn(hero) {
+    if(model?.field)return model.field.heroes[(hero.seat??1)-1];
+    return floor===2 ? starts[hero.role?.id]??starts.master : hero.spawn;
+  }
   function walk(body,dir,goal) {
+    if(model?.field)return model.walk(body,dir,goal);
     if(floor===2)steerWorkshop(body,dir,goal,physics.circles);
     if(floor===3)steerStar(body,dir,goal,circles);
   }
   function step(dt,heroes,enemies,rage=false,overload=false) {
     if(!status) return;
     time+=dt;
+    if(model?.field){status=model.step(time,dt,heroes,enemies);return;}
     if(floor===2){
       tickCoolant(dt);steam(heroes,enemies,rage);
       const supply=model.supply.step(time,dt,heroes);
@@ -200,6 +220,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
       stars(dt,heroes,enemies,rage,overload);
       const eligible=actor=>live(actor)&&!actor.body.offIsland&&!actor.body.fallen&&discGround(actor.body.pos.x,actor.body.pos.z)===0;
       const effects=hazards.step(time,heroes.filter(eligible),enemies.filter(eligible),rage,overload);
+      sweeping=!!effects.beam;
       sky.sun.color.set(ARENAS[3].colors[0]).multiplyScalar(rage?.73:1);
       u.uMid.value.set(rage?'#352150':ARENAS[3].colors[4]);
       model.draw(time,time>=next?[cursor]:[],held,stage,effects);
@@ -210,5 +231,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
       if(warnings.length)status=warnings.join(' · ');
     }
   }
-  return {start,stop,step,steer,walk,spawn,reset(){stop();select(1);},get floor(){return floor;},get status(){return status;},get pads(){return pads;}};
+  return {start,stop,step,steer,walk,spawn,reset(){stop();select(1);},
+    get busy(){return !!(valves.length||sweeping||model?.busy);},
+    get positions(){return model?.field?.positions;},get floor(){return floor;},get status(){return status;},get pads(){return pads;}};
 }

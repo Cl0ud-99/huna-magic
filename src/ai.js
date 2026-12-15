@@ -99,7 +99,7 @@ export class Teammate extends Hero {
   constructor({ scene, physics, particles, ui, role }) {
     const slots = new ElementSlots();
     super({ scene, physics, particles, slots, name: role.name, voice: role.voice, team: 'player', kind: 'apprentice',
-      visual: { ...role.visual, aimRing: false }, visualKey: role.id, spawn: role.spawn });
+      visual: { ...role.visual, aimRing: false }, visualKey: role.look ?? role.id, spawn: role.spawn });
     this.applyRole(role, { aimRing: false });
     this.allies = []; // 其他三位英雄（含玩家），由 main 在开局时填好
     this.ui = ui;

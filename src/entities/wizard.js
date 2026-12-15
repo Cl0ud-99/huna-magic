@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER, SPELLS } from '../config.js';
 import { buildWizard, buildAimRing } from './wizardModel.js';
+import { buildWizard as buildStudent, animateWizardRig } from '../studio/entities/wizardModel.js';
 import { updateOrbs, updateStatusFx } from './wizardFx.js';
 import { damp } from '../util.js';
 
@@ -13,7 +14,9 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class WizardVisual {
   constructor(scene, particles, opts = {}) {
-    this.m = buildWizard(opts);
+    this.m = opts.look ? buildStudent({look:opts.look, accessories:true, ground:false}) : buildWizard(opts);
+    this.castTime = this.hurtTime = 0;
+    this.tilt = new THREE.Euler();
     this.aim = buildAimRing();
     this.showAim = opts.aimRing !== false;
     scene.add(this.m.root);
@@ -40,6 +43,22 @@ export class WizardVisual {
     this.slots = [];
   }
 
+  dispose() {
+    const resources = new Set();
+    for (const root of [this.m.root,this.aim.group]) {
+      root.removeFromParent();
+      root.traverse(node => {
+        if (node.geometry && !node.isSprite) resources.add(node.geometry);
+        for (const material of [node.material].flat()) {
+          if (!material) continue;
+          resources.add(material);
+          if (material.map && !node.isSprite) resources.add(material.map);
+        }
+      });
+    }
+    for (const resource of resources) resource.dispose();
+  }
+
   setSlots(elements) {
     this.slots = elements;
     const c = elements.length ? elements[elements.length - 1].color : SPELLS.neutralColor;
@@ -53,6 +72,9 @@ export class WizardVisual {
   }
 
   kick(type, amount = 1) {
+    if (type === 'recoil' || type === 'nova') this.castTime = .62;
+    if (type === 'hurt') this.hurtTime = .36;
+    if (type === 'respawn') this.castTime = this.hurtTime = 0;
     const rnd = () => Math.random() * 2 - 1;
     if (type === 'land') {
       this.sq -= Math.min(0.5, amount * 0.035);
@@ -137,7 +159,35 @@ export class WizardVisual {
       m.tilt.rotation.set(this.lean.x, 0, this.lean.y);
     }
 
-    // 帽尖弹簧阻尼：速度与加速度转到身体局部坐标，尖端向运动反方向甩
+    if (m.rig?.gesture) {
+      this.castTime = Math.max(0,this.castTime-dt);
+      this.hurtTime = Math.max(0,this.hurtTime-dt);
+      const hurt = s.statuses.shock > 0 || this.hurtTime > 0;
+      const action = s.downed ? 'down' : hurt ? 'hit' : this.castTime ? 'cast' : mv > .12 ? 'run' : 'idle';
+      const progress = action === 'cast' ? 1-this.castTime/.62 : undefined;
+      this.tilt.copy(m.tilt.rotation);
+      m.face.react(s.downed ? 'sad' : this.pancake > .35 ? 'deadpan' : hurt || this.overload > 0 ? 'shock' : this.castTime ? 'angry' : null);
+      animateWizardRig(m,dt,{action,progress});
+      if (!s.downed) m.tilt.rotation.copy(this.tilt);
+      m.squash.scale.x *= sxz;
+      m.squash.scale.y *= sy;
+      m.squash.scale.z *= sxz;
+      m.crystalHalo.visible = this.slots.length > 0;
+    } else this.updateBoss(dt,t,s,dx,dz,mv);
+    m.crystal.rotation.y += dt * 2;
+    m.crystalLight.intensity = 1.5 + Math.sin(t * 4) * 0.3;
+    updateOrbs(this, dt, t, s);
+    updateStatusFx(this, dt, t, s);
+    const ag = this.aim.group;
+    ag.visible = this.showAim && !s.falling && !s.downed;
+    ag.position.set(s.aimPoint.x, s.aimY + 0.035, s.aimPoint.z);
+    ag.scale.setScalar(1 + Math.sin(t * 5) * 0.05);
+    this.aim.ring.rotation.y += dt * 1.2;
+    m.pointer.visible = !s.falling && this.pancake < 0.5;
+  }
+
+  updateBoss(dt,t,s,dx,dz,mv) {
+    const m = this.m;
     const ca = Math.cos(this.yawAngle);
     const sa = Math.sin(this.yawAngle);
     const lvx = ca * s.vel.x - sa * s.vel.z;
@@ -177,17 +227,5 @@ export class WizardVisual {
     m.handL.position.set(-0.56 - fl * 0.14, 0.42 + Math.sin(t * 3) * 0.03 + fl * (0.3 + Math.sin(t * 24) * 0.18), 0.1 + sw * 0.12);
     m.handR.position.set(0.56 + fl * 0.14, 0.46 + Math.sin(t * 3 + 1) * 0.03 + fl * (0.3 + Math.cos(t * 22) * 0.18), 0.16 - sw * 0.08 - this.recoil * 0.22);
     m.staff.rotation.x = 0.15 - this.recoil * 0.5;
-    m.crystal.rotation.y += dt * 2;
-    m.crystalLight.intensity = 1.5 + Math.sin(t * 4) * 0.3;
-
-    updateOrbs(this, dt, t, s);
-    updateStatusFx(this, dt, t, s);
-
-    const ag = this.aim.group;
-    ag.visible = this.showAim && !s.falling && !s.downed;
-    ag.position.set(s.aimPoint.x, s.aimY + 0.035, s.aimPoint.z);
-    ag.scale.setScalar(1 + Math.sin(t * 5) * 0.05);
-    this.aim.ring.rotation.y += dt * 1.2;
-    m.pointer.visible = !s.falling && this.pancake < 0.5;
   }
 }

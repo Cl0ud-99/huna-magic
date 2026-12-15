@@ -2,7 +2,8 @@
 import { COMBAT_HUD, createCombatHUD } from './combatHud.js';
 import { renderAwards } from './awards.js';
 import { text, attr, flag, screenVisible } from './hudDom.js';
-import { ROLES, ROLE_ORDER, MENU_ORDER } from '../roles.js';
+import { ROLES, ROLE_ORDER, MENU_ORDER, setLineup, studioRole } from '../roles.js';
+import { editLineup } from './lineup.js';
 import { ROLE_CSS } from './roleStyle.js';
 import { COMBAT, ENEMIES, ULT } from '../config.js';
 import { label } from '../keybinds.js';
@@ -67,16 +68,16 @@ export function createScreens(root, callbacks) {
           <i class="hm-dust" aria-hidden="true" style="--x:48%;--y:92%;--d:.6s;--s:11px">✦</i>
           <h1>胡闹魔法</h1>
         </div>
-        <p>三层十八关　✦　每三关一张成长卡</p>
+        <p>六站三十六关　✦　每三关一张成长卡</p>
         <div class="hm-menu-buttons">
           <button type="button" class="hm-resume" data-act="resume" hidden>继续战役</button>
-          <button type="button" data-act="campaign">完整战役</button>
+          <button type="button" data-act="campaign">选图出发</button>
           <button type="button" data-act="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15 12 3l3 4-2 1 4 7M2 18q10-6 20 0-1 4-10 4T2 18Z M9 12h6"/></svg>六波考核</button>
           <button type="button" data-act="book"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 9l2 .5M6 13l2 .5M16 9.5l2-.5M16 13.5l2-.5"/></svg>法术图鉴</button>
           <button type="button" data-act="trial" title="三波短战斗，对战${['goblin','thrower','priest'].map(kind => ENEMIES[kind].floorNames[1]).join('、')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0M10 8v1m5 0v1"/></svg>敌人试玩</button>
         </div>
         <div class="hm-campaign-menu" role="group" aria-label="分层演练与战役手册">
-          <span>演练</span>
+          <button type="button" data-act="lineup" title="挑选人物、法杖和专属大招">小队换人</button>
           <button type="button" data-floor="2" aria-label="第二层演练 · 双桥工坊"><b>2</b>双桥工坊</button>
           <button type="button" data-floor="3" aria-label="第三层演练 · 星轨观测台"><b>3</b>星轨观测台</button>
           <a href="./campaign.html" target="_blank" rel="noopener">战役手册</a>
@@ -112,10 +113,11 @@ export function createScreens(root, callbacks) {
     flag(resume, 'hm-primary', !!point);
     flag(campaign, 'hm-primary', !point);
     if (point) {
-      const { floor, stage } = point.run.current;
-      text(resume, `继续战役 ${floor}-${stage} · ${ROLES[point.playerRole].shortName}${point.localOnly ? '（仅本页）' : ''}`);
+      const { floor, stage, station } = point.run.current;
+      const saved = point.looks ? studioRole(point.playerRole,point.looks[ROLE_ORDER.indexOf(point.playerRole)]) : ROLES[point.playerRole];
+      text(resume, `继续战役 ${station??floor}-${stage} · ${saved.shortName}${point.localOnly ? '（仅本页）' : ''}`);
     }
-    text(campaign, point ? '从头开始' : '完整战役');
+    text(campaign, point ? '重新选图' : '选图出发');
   }
   resume.addEventListener('click', () => {
     if (!resume.hidden && callbacks.onResume?.() === false) refreshResume();
@@ -156,6 +158,19 @@ export function createScreens(root, callbacks) {
     });
   });
   pickRole(savedRole());
+  function restoreLineup(looks, save = false) {
+    if (!setLineup(looks, save)) return;
+    for (const button of pickButtons) {
+      const member = ROLES[button.dataset.role];
+      button.querySelector('b').textContent = member.shortName;
+      button.title = `${member.name}：${member.blurb}`;
+      button.style.setProperty('--c',member.color);
+    }
+    roleCard(null);
+    pickRole(role);
+    refreshResume();
+  }
+  layer.querySelector('[data-act="lineup"]').addEventListener('click', () => editLineup(role, looks => restoreLineup(looks,true)));
   const plateOf = Object.fromEntries(pickButtons.map((b) => [b.dataset.role, b]));
 
   // menuCast 用来摆人：卡片内容底边、键位条顶边、名牌尺寸（200ms 缓存一次，避免每帧读布局）
@@ -274,5 +289,5 @@ export function createScreens(root, callbacks) {
   }
 
   state('MENU');
-  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud, pickRole, menuLayout, placePlates, menuZoom, roleCard, get role() { return role; } };
+  return { state, banner: combat.banner, update: combat.update, updateHUD, showAwards, mute, menu, hud, pickRole, restoreLineup, menuLayout, placePlates, menuZoom, roleCard, get role() { return role; } };
 }

@@ -25,7 +25,7 @@ export function createMenuCast({ scene, particles, ui, world, onSpeak, getBuildi
     const { visual, color, voice, menuLines: lines } = ROLES[id];
     const slot = MENU_ORDER.indexOf(id) - (MENU_ORDER.length - 1) / 2;
     const v = new WizardVisual(scene, particles, { ...visual, aimRing: false });
-    v.m.hat.rotation.x = -.42;
+    v.look = visual.look;
     v.setSlots([{ color }]);
     v.slots = []; // 只给水晶上色，不在身边挂元素球
     v.m.root.visible = false; // 第一次摆好位置之前不显示
@@ -127,6 +127,14 @@ export function createMenuCast({ scene, particles, ui, world, onSpeak, getBuildi
     if (zoom <= .01) fit(camera, dt, scale);
     talk.height = PLAYER.height * scale;
     for (const c of members) {
+      if (c.v.look !== ROLES[c.id].look) {
+        if (c.id === picked) {
+          seal.removeFromParent();
+          picked = null;
+        }
+        c.v.dispose();
+        Object.assign(c,make(c.id));
+      }
       c.v.m.root.scale.setScalar(scale);
       c.prev.copy(c.pos);
       place(c);

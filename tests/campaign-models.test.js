@@ -7,7 +7,10 @@ import { Headmaster } from '../src/entities/boss.js';
 import { WizardVisual } from '../src/entities/wizard.js';
 import { updateSheep } from '../src/entities/sheep.js';
 import { createMenuCast } from '../src/menuCast.js';
-import { ROLES } from '../src/roles.js';
+import { ROLES, RELEASED, studioRole, validLineup } from '../src/roles.js';
+import { ULT } from '../src/config.js';
+import { tryUlt, ultReady } from '../src/ultimates.js';
+import { updateSpells, clearSpells } from '../src/spells.js';
 import { campaignBossHarness } from './helpers/campaignBossHarness.js';
 
 function budget(root, maxMeshes, maxFaces) {
@@ -107,19 +110,47 @@ for (const [kind, part] of [['alchemist', 'valve'], ['archmage', 'astrolabe']]) 
   });
 }
 
-test('菜单与战斗各有相同的四种立体帽饰，不改变施法原点', t => {
+test('菜单和战斗的四个位置使用相同的工作室造型与法杖', t => {
   const { env } = campaignBossHarness(t);
   const { members } = createMenuCast(env);
-  const shapes = new Set(), origins = [];
+  const looks = [];
   for (const { id, v } of members) {
     const battle = new WizardVisual(env.scene, env.particles, { ...ROLES[id].visual, aimRing: true });
-    const hat = v.m.hat.getObjectByName(id), other = battle.m.hat.getObjectByName(id);
-    assert.ok(hat?.isMesh && other?.isMesh, id);
-    assert.deepEqual(hat.geometry.attributes.position.array, other.geometry.attributes.position.array);
-    shapes.add(hat.geometry.attributes.position.array.join(','));
-    budget(hat, 1, 750);
-    origins.push(battle.m.crystal.getWorldPosition(new Vector3()));
+    assert.equal(v.m.face.look,ROLES[id].look);
+    assert.equal(battle.m.face.look,v.m.face.look);
+    assert.deepEqual(v.m.crystal.getWorldPosition(new Vector3()),battle.m.crystal.getWorldPosition(new Vector3()));
+    looks.push(battle.m.face.look);
+    battle.dispose();
   }
-  assert.equal(shapes.size, 4);
-  assert.ok(origins.every(p => p.equals(origins[0])));
+  assert.ok(validLineup(looks));
+  assert.ok(!validLineup([...looks.slice(1),'unreleased']));
+  assert.ok(!validLineup([...looks.slice(1),looks[1]]));
+});
+
+test('工作室正式造型逐个创建、施法、结算大招并释放模型', t => {
+  const {env,hero} = campaignBossHarness(t);
+  const caster = hero(0,0), target = hero(0,2);
+  target.team = 'enemy';
+  Object.assign(caster,{canAct:()=>true,aimDir:new Vector3(0,0,1),aimPoint:target.body.pos.clone(),maxHp:20});
+  assert.equal(RELEASED.length,19);
+  for (const look of RELEASED) {
+    const role = studioRole('master',look);
+    const visual = new WizardVisual(env.scene,env.particles,role.visual);
+    assert.equal(visual.m.face.look,look);
+    Object.assign(caster,{role,visual,energy:ULT.max,snapCooldown:0});
+    target.hp = 20;
+    assert.ok(tryUlt(caster),look);
+    assert.equal(caster.energy,0);
+    visual.update(.03,1,{pos:caster.body.pos,vel:caster.body.vel,grounded:true,aimPoint:caster.aimPoint,aimY:0,statuses:caster.body.statuses});
+    assert.equal(visual.m.rig.state.action,'cast');
+    for (let step=0;step<48;step++) updateSpells(.1);
+    if (look==='spring' || look==='armor') {
+      caster.energy = ULT.max;
+      assert.equal(caster.snapCooldown,45);
+      assert.equal(ultReady(caster),false);
+    }
+    clearSpells();
+    visual.dispose();
+    assert.equal(visual.m.root.parent,null);
+  }
 });

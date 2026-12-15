@@ -35,6 +35,7 @@ function setup(t) {
     createGameStats, window:{}, renderer:{domElement:{focus(){}}}, audio:{play(){}}, camYaw:0,
     player:new Player({scene,physics,particles,slots:new ElementSlots()}),
     ui:null, startFx(){}, input:{enabled:false,setEnabled(on){this.enabled=on;}},
+    chooseMap(renderer,visited,select){game.selectMap=select;},
     createUI(callbacks){return {...callbacks,setState(){},role:'ayan',campaign:{showReward(opts,choose){game.choose=choose;}},
       banner(title){game.title=title;},clearFloaters(){},showAwards(){}};},
   });
@@ -53,7 +54,7 @@ function setup(t) {
 test('主流程按入场存档，失败重试重建 2-2 阵容与增援，统计回滚，跨模式不串档', t => {
   const {game:g, read, storage, clear} = setup(t);
   const original = structuredClone(ROLES.ayan.perks);
-  g.ui.onCampaign({});
+  g.startMatch('campaign');
   assert.ok(storage.getItem());
   for (let i=1; i<=7; i++) {
     const entry = storage.getItem();
@@ -109,13 +110,14 @@ test('主流程按入场存档，失败重试重建 2-2 阵容与增援，统计
   assert.equal(read().battle.wave,8); assert.equal(read().stats.ayan.revives,1);
   assert.equal(g.player.role.id,'ayan');
   g.finishMatch('DEFEAT'); g.ui.onRestart();
+  assert.equal(read().state,'MAP_CHOICE');g.selectMap(1);
   assert.equal(read().battle.wave,1); assert.equal(read().campaign.build.length,0);
   assert.equal(read().stats.ayan.revives,0); assert.equal(read().stats.elapsed,0);
 });
 
 test('完整战役六次成长，最终胜利才删除存档，失效的继续操作不重开', t => {
   const {game:g, read, storage, clear} = setup(t);
-  g.ui.onCampaign({});
+  g.startMatch('campaign');
   const choices=['vitality','fire','haste','rescue','mobility','haste'];
   for (let i=1; i<=18; i++) {
     assert.ok(storage.getItem());
@@ -128,4 +130,25 @@ test('完整战役六次成长，最终胜利才删除存档，失效的继续�
   assert.equal(storage.getItem(),null);
   g.resetSandbox(); g.ui.onResume();
   assert.equal(read().state,'MENU'); assert.equal(read().campaign,null);
+});
+
+test('选图后连打六关，原队伍直接带成长卡进下一站', task=>{
+  const {game,read,clear,storage}=setup(task);
+  game.ui.onCampaign({});
+  assert.equal(read().state,'MAP_CHOICE');
+  game.selectMap(1);
+  const {battle,battleHeroes}=read();
+  for(let wave=1;wave<=6;wave++){
+    clear();
+    if(wave===3)game.choose('vitality');
+    if(wave===6)game.choose('fire');
+    else game.advance();
+  }
+  assert.equal(read().state,'MAP_CHOICE');
+  game.selectMap(3);
+  assert.equal(read().state,'PLAYING');assert.equal(read().battle,battle);
+  assert.equal(read().battleHeroes,battleHeroes);
+  assert.equal(battle.wave,7);assert.equal(read().campaign.current.floor,3);
+  const snapshot=JSON.parse(storage.getItem()).run;
+  assert.deepEqual(snapshot.route,[1,3]);assert.deepEqual(snapshot.build,['vitality','fire']);
 });

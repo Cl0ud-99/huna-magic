@@ -1,6 +1,7 @@
 // 战斗中按 Esc（或点右上角「⏸ 暂停」）：弹出纸面小窗「继续考核 / 回主菜单」。
 // 打开期间 main 的 tick 直接返回（和图鉴一样真暂停）；按键在 window 捕获阶段拦下，游戏输入收不到。
 export function createPausePanel(root, { onChange, onExit } = {}) {
+  const exitLabel = document.getElementById('school') ? '回教室' : '回主菜单';
   const store = 'huna-magic.cast-hint';
   let followCursor = false;
   try { followCursor = localStorage.getItem(store) === 'cursor'; } catch {}
@@ -20,9 +21,9 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
     </div>
     <div class="hm-pause-btns">
       <button type="button" class="primary" data-pause="resume">继续考核 <kbd>Esc</kbd></button>
-      <button type="button" data-pause="exit">回主菜单</button>
+      <button type="button" data-pause="exit">${exitLabel}</button>
     </div>
-    <small>回主菜单会结束这一局</small>
+    <small>${exitLabel}会结束这一局</small>
   </div>`;
   root.appendChild(el);
   const btns = [...el.querySelectorAll('button')];
@@ -55,7 +56,7 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
     if (!el.hidden) return;
     opener = document.activeElement;
     // 从右上角按钮打开时，继续后把焦点还给画布，否则键盘输入会被按钮吃掉
-    if (!opener || opener.closest?.('button')) opener = document.querySelector('canvas');
+    if (!opener || opener.closest?.('button')) opener = document.querySelector('#app canvas');
     el.hidden = false;
     window.addEventListener('keydown', onKey, true);
     onChange?.(true);

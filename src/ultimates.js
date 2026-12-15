@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { ULT } from './config.js';
 import { spellCtx as ctx, hit, dropAnvil, runEffect } from './spells.js';
 import { explode, chest } from './spells/core.js';
+import { guestUltimate, isSnap } from './studio/skills.js';
 
 const V = () => new THREE.Vector3();
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -100,18 +101,23 @@ const ULTS = {
   },
 };
 
-export const ultReady = (h) => (h?.energy ?? 0) >= ULT.max;
+export const ultReady = (h) => (h?.energy ?? 0) >= ULT.max && !(h.snapCooldown > 0);
 
 // 放大招：能量不够 / 被控 / 没目标时返回 false 且不扣能量
 export function tryUlt(h) {
   if (!h?.canAct?.()) return false;
-  const u = ULTS[h.role?.id];
+  const u = guestUltimate(h.role?.look) ?? ULTS[h.role?.id];
   if (!u) return false;
   const player = h.body.type === 'player';
+  if (h.snapCooldown > 0) {
+    if (player) ctx.say(h.body, `响指冷却 ${Math.ceil(h.snapCooldown)} 秒`, '#cccccc');
+    return false;
+  }
   if (!ultReady(h)) { if (player) ctx.say(h.body, `大招还没攒满 ${Math.floor(h.energy ?? 0)} / ${ULT.max}`, '#cccccc'); return false; }
   if (u.ready && !u.ready(h)) { if (player) ctx.say(h.body, u.noTarget ?? '没有目标', '#cccccc'); return false; }
   h.energy = 0;
   h.ultLock = ULT.lockout;
+  if (isSnap(h.role.look)) h.snapCooldown = 45;
   h.computeAimDir?.();
   ctx.say(h.body, `${h.role.ult?.name ?? '大招'}！`, h.role.color ?? '#ffd66e', { big: true });
   h.visual?.kick?.('nova');
@@ -129,6 +135,20 @@ export function aiUltAim(h) {
   const boss = foes.find((e) => e.kind === 'boss');
   const patient = (h.ultHeld ?? 0) >= ULT.aiPatience; // 等太久了：降低要求
   const crowdNeed = patient ? 1 : 2;
+  const look = h.role?.look;
+  if (look) {
+    if (isSnap(look)) return boss || foes.length >= crowdNeed ? p : null;
+    if (look === 'xuewang' && heroes().some(ally => ally.state === 'alive' && ally.hp <= ally.maxHp-2)) return p;
+    if (look === 'zhuzhuxia') return heroes().some(ally => near(foes,ally.body.pos,3.5).length) ? p : null;
+    const radius = {maodie_maid:4.5, xuewang:5, lubi:6, gugugaga:7}[look];
+    if (radius) return near(foes,p,radius).length >= crowdNeed || (boss && flat(boss.body.pos,p) <= radius) ? p : null;
+    for (const foe of near(foes,p,look === 'maodie' ? 7 : 11)) {
+      const center = foe.body.pos;
+      if (look === 'nailong' && heroes().some(ally => ally !== h && flat(ally.body.pos,center) <= 4.2)) continue;
+      if (foe === boss || near(foes,center,3.5).length >= crowdNeed) return center;
+    }
+    return null;
+  }
   if (id === 'ahdai') {
     const team = heroes();
     const need = team.some((a) => a.state === 'downed') || team.filter((a) => a.state === 'alive' && a.hp <= 2).length >= 2 || h.hp <= 1

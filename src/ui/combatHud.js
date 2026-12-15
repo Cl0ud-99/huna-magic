@@ -74,6 +74,7 @@ export function createCombatHUD(hud, root) {
       flag(root, 'hm-has-rescue', false);
     }
     if (next === 'MENU') {
+      me = null;
       text(waveTitle, ''); text(waveSub, '');
       text(badgeTitle, ''); text(badgeSub, ''); text(reviveText, '');
       attr(progress, 'aria-valuenow', 0); width(progressFill, 0);
@@ -101,16 +102,18 @@ export function createCombatHUD(hud, root) {
     const meId = d.player?.statsId ?? 'master';
     if (meId !== me) {
       me = meId;
-      for (const { statsId: id, seat } of heroes) {
+      for (const { statsId: id, seat, shortName } of heroes) {
         hearts.appendChild(rows[id]);
         flag(rows[id], 'me', id === meId);
         attr(rows[id], 'data-seat', seat);
         text(rows[id].querySelector('.hm-medal b'), seat);
-        attr(rows[id], 'aria-label', `${seat}号 ${ROLES[id].shortName}${id === meId ? '（你）' : ''}生命值`);
+        const name = shortName ?? ROLES[id].shortName;
+        text(rows[id].querySelector('.hm-hero-tag b'),name);
+        attr(rows[id], 'aria-label', `${seat}号 ${name}${id === meId ? '（你）' : ''}生命值`);
       }
     }
     for (const id of ROLE_ORDER) health(rows[id], heroes.find((h) => h.statsId === id));
-    text(badgeTitle, d.campaign ? `${d.campaign.floor}-${d.campaign.localWave} ${d.waveDef?.arena ?? ''}${d.campaign.practice?' · 演练':''}` : `第 ${d.wave ?? 1} 波`);
+    text(badgeTitle, d.campaign ? `${d.waveDef?.station??d.campaign.floor}-${d.campaign.localWave} ${d.waveDef?.arena ?? ''}${d.campaign.practice?' · 演练':d.waveDef?.difficulty?' · '+d.waveDef.difficulty:''}` : `第 ${d.wave ?? 1} 波`);
     const detail=badge.querySelector('.hm-campaign-status');
     visible(detail,!!d.arenaStatus);
     if(d.arenaStatus){

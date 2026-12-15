@@ -88,6 +88,7 @@ export function createSpellbook(root, options = {}) {
     open = next;
     el.classList.toggle('open', open);
     if (open) {
+      el.querySelector('.hm-book-grid').innerHTML = ROLE_ORDER.map(heroRow).join('');
       opener = document.activeElement;
       // 最后一个同级层，再由样式的 z-index 保证图鉴覆盖菜单与结算页。
       root.appendChild(el);
@@ -104,7 +105,7 @@ export function createSpellbook(root, options = {}) {
     } else {
       for (const [child, wasInert] of siblings) child.inert = wasInert;
       siblings.clear();
-      const target = opener !== document.body && available(opener) ? opener : document.querySelector('canvas');
+      const target = opener !== document.body && available(opener) ? opener : document.querySelector('#app canvas');
       target?.focus({ preventScroll: true });
       opener = null;
       el.hidden = el.inert = true;

@@ -20,7 +20,7 @@ export class Goblin extends Enemy {
 }
 
 export class ShieldSoldier extends Enemy {
-  constructor(env, x, z) { super('shield', env, x, z, shieldModel(enemyFloor(env))); this.shieldOn = true; this.lostShield = null; }
+  constructor(env, x, z, model=shieldModel(enemyFloor(env))) { super('shield', env, x, z, model); this.shieldOn = true; this.lostShield = null; }
 
   // core.hit 必须在状态和冲量之前调用；返回 true 表示整次命中被盾吸收。
   blocksHit(h) {
@@ -108,6 +108,9 @@ export class Boar extends Enemy {
       return;
     }
     if (this.mode === 'charge') {
+      if(this.monster&&[2,3].includes(this.monster.floor)&&!Number.isFinite(this.env.physics.groundAt(b.pos.x+this.cdir.x*1.35,b.pos.z+this.cdir.z*1.35))){
+        b.drive.set(0,0,0);b.vel.multiplyScalar(.12);this.mode='dizzy';this.modeT=0;return;
+      }
       // 直线冲锋不避崖；冰面的收敛速率仍由统一物理处理。
       b.drive.set(this.cdir.x * c.chargeSpeed, 0, this.cdir.z * c.chargeSpeed);
       if (Math.random() < dt * 20) this.env.particles.emit('dust', b.pos);

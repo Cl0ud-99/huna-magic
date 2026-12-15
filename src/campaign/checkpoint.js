@@ -1,5 +1,5 @@
 import { COMBAT, ULT } from '../config.js';
-import { ROLES, ROLE_ORDER } from '../roles.js';
+import { ROLES, ROLE_ORDER, validLineup } from '../roles.js';
 import { CampaignRun } from './run.js';
 
 const KEY = 'huna-magic.campaign';
@@ -35,6 +35,7 @@ function decode(raw) {
   let data;
   try { data = JSON.parse(raw); } catch { return null; }
   if (data?.version !== VERSION || !ROLE_ORDER.includes(data.playerRole)) return null;
+  if (data.looks !== undefined && !validLineup(data.looks)) return null;
   const run = CampaignRun.fromSnapshot(data.run);
   const stats = copyStats(data.stats);
   if (!run || !stats) return null;
@@ -45,8 +46,13 @@ function decode(raw) {
     if (!Number.isFinite(hp) || hp <= 0 || hp > (ROLES[id].hp ?? COMBAT.heroHp) + bonus ||
         !Number.isFinite(energy) || energy < 0 || energy > ULT.max) return null;
     heroes[id] = { hp, energy };
+    const cooldown = data.heroes[id].snapCooldown;
+    if (cooldown !== undefined) {
+      if (!Number.isFinite(cooldown) || cooldown < 0 || cooldown > 45) return null;
+      heroes[id].snapCooldown = cooldown;
+    }
   }
-  return { run, playerRole: data.playerRole, heroes, stats };
+  return { run, playerRole: data.playerRole, heroes, stats, looks:data.looks };
 }
 
 // 本页重试固定使用本局入场副本。菜单重新读取本地档，写入失败时优先保留本页进度。
@@ -59,9 +65,11 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage) {
     const heroes = Object.fromEntries(team.map(hero => [hero.role.id, {
       // 波间仍可误伤，倒地者重建为可行动的最低血量。
       hp: Math.max(1, hero.hp), energy: hero.energy,
+      snapCooldown: hero.snapCooldown || undefined,
     }]));
+    const looks = ROLE_ORDER.map(id => team.find(hero => hero.role.id === id)?.role.look ?? ROLES[id].look);
     entry = JSON.stringify({ version: VERSION, run: run.snapshot(), playerRole: team[0].role.id,
-      heroes, stats: copyStats(stats), stamp: globalThis.crypto?.randomUUID?.() ?? Date.now() });
+      heroes, looks, stats: copyStats(stats), stamp: globalThis.crypto?.randomUUID?.() ?? Date.now() });
     try {
       const storage = getStorage();
       if (saved && storage.getItem(KEY) !== saved) return false;

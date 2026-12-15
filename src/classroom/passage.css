@@ -1,0 +1,33 @@
+#passage{--night:#655090;--sky:#917bcd;--curtain:#b6bbf3;position:fixed;inset:0;z-index:10000;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;color:#423763;cursor:wait}
+#passage[data-view=classroom]{--night:#a35365;--sky:#dd8278;--curtain:#ffbdac}
+#passage[data-view=atlas]{--night:#4b61a2;--sky:#779bda;--curtain:#9dcefa}
+#passage .leaf{position:absolute;inset:0;background:radial-gradient(ellipse at center,#fffbef,var(--curtain) 80%);box-shadow:inset 0 0 0 2px #fff2bd,inset 0 0 0 6px var(--sky),inset 0 0 0 7px #fff3cc}
+#passage .leaf:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#fff 0 1px,transparent 1.6px) 0 0/81px 83px,radial-gradient(ellipse,#fff9dc 0 1px,transparent 1.3px) 22px 34px/129px 126px;opacity:.75}
+#passage[data-axis=X] .leaf:first-child{right:calc(50% - 1px);background-size:200% 100%}
+#passage[data-axis=X] .leaf:nth-child(2){left:calc(50% - 1px);background-size:200% 100%;background-position:right}
+#passage[data-axis=Y] .leaf:first-child{bottom:calc(50% - 1px);background-size:100% 200%}
+#passage[data-axis=Y] .leaf:nth-child(2){top:calc(50% - 1px);background-size:100% 200%;background-position:bottom}
+#passage .seal{position:relative;width:clamp(86px,30vmin,230px);text-align:center}
+#passage svg{display:block;width:100%;color:#ffdf8d;filter:drop-shadow(0 3px 3px #52427b40)}
+#passage .orbit{transform-box:fill-box;transform-origin:center}
+#passage strong,#passage span{position:absolute;display:block;left:50%;translate:-50%;width:94vw;letter-spacing:.1em}
+#passage strong{top:105%;font:700 clamp(20px,5vmin,46px) Hand,'KaiTi',serif;text-shadow:0 2px 1px #fff}
+#passage span{top:calc(105% + clamp(32px,8vmin,68px));font:clamp(13px,2.5vmin,22px) Book,'Microsoft YaHei',sans-serif}
+#app .hm-warp.go{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #passage .orbit{animation:schoolOrbit 6s linear infinite}
+  #school dialog[open],#app .hm-campaign-card,#app .hm-awards.show .hm-award-card{animation:schoolPaper .24s cubic-bezier(.2,.8,.28,1.15) backwards}
+  #school dialog[open]::backdrop,#app .hm-campaign,#app .hm-awards.show{animation:schoolFade .18s ease-out backwards}
+  #school #classroom header,#map-top{animation:schoolDrop .36s ease-out backwards}
+  #school #classroom footer,#trip,#foyer .options{animation:schoolRise .38s ease-out backwards}
+  #school .map-tag,#app .hm-reward-list button,#app .hm-awards.show article{animation:schoolRise .26s ease-out .06s backwards}
+  #school .isle:nth-child(3n+2) .map-tag,#app .hm-reward-list button:nth-child(2),#app .hm-awards.show article:nth-child(2){animation-delay:.11s}
+  #school .isle:nth-child(3n) .map-tag,#app .hm-reward-list button:nth-child(3),#app .hm-awards.show article:nth-child(n+3){animation-delay:.16s}
+  #foyer .wordmark svg{animation:schoolPaper .32s ease-out backwards}
+  #foyer .scenery>svg{animation:schoolFade .2s ease-out backwards}
+}
+@keyframes schoolOrbit{to{transform:rotate(360deg)}}
+@keyframes schoolFade{from{opacity:0}}
+@keyframes schoolDrop{from{opacity:0;translate:0 -14px}}
+@keyframes schoolRise{from{opacity:0;translate:0 16px}}
+@keyframes schoolPaper{from{opacity:0;scale:.93;translate:0 10px}}

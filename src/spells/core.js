@@ -85,6 +85,7 @@ export const chest = (b, out = tmp2) => out.set(b.pos.x, b.pos.y + b.height * 0.
 // h = { by, dmg, fire, water, shock, heavy, blast, laser, impulse, stun, spell }
 export function hit(body, h) {
   if (!body || body.userData.actor?.dead) return;
+  if (body.userData.actor?.monsterGuard?.intercept(h)) return;
   if (body.userData.actor?.blocksHit?.(h)) return;
   const attacker = h.by?.userData?.actor;
   // 角色特长：阿焰的火系伤害 +1（自伤不加）

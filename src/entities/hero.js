@@ -66,12 +66,12 @@ export class Hero {
     Object.assign(this, { name: role.name, shortName: role.shortName, voice: role.voice, statsId: role.statsId, perks: role.perks ?? {} });
     this.hp = this.maxHp = role.hp ?? COMBAT.heroHp; // 每个角色生命上限不同（roles.js 的 hp）
     if (role.spawn) this.spawn = role.spawn;
-    if (this.visualKey !== role.id) this.setVisual(role.id, { ...role.visual, aimRing });
+    const key = role.look ?? role.id;
+    if (this.visualKey !== key) this.setVisual(key, { ...role.visual, aimRing });
   }
 
   setVisual(key, opts = {}) {
-    this.visual.m.root.removeFromParent();
-    this.visual.aim.group.removeFromParent();
+    this.visual.dispose();
     this.visualKey = key;
     this.visual = new WizardVisual(this.scene, this.particles, opts);
     this.visualRoot = this.visual.m.root;
@@ -144,6 +144,7 @@ export class Hero {
       if (dmg <= 0) return;
     }
     const dealt = Math.min(this.hp, dmg);
+    if (this.role?.look) this.visual.kick('hurt');
     this.hp = Math.max(0, this.hp - dmg);
     this.invuln = protection;
     ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg: dealt, spell: h.spell });
@@ -240,6 +241,7 @@ export class Hero {
     this.dashT = 0;
     this.energy = 0;
     this.ultLock = 0;
+    this.snapCooldown = 0;
     this.moveDir.set(0, 0, 0);
     this.body.drive.set(0, 0, 0);
     this.body.userData.lastBy = null;
@@ -263,6 +265,7 @@ export class Hero {
     this.friendlyInvuln = Math.max(0, this.friendlyInvuln - dt);
     this.dashT = Math.max(0, this.dashT - dt);
     this.ultLock = Math.max(0, (this.ultLock ?? 0) - dt);
+    if (this.snapCooldown > 0) this.snapCooldown = Math.max(0,this.snapCooldown-dt);
     if (s.burn > 0 && this.state === 'alive') {
       this.burnT = (this.burnT ?? 0) + dt;
       if (this.burnT >= 1) { this.burnT = 0; this.onHit({ by: b.userData.burnBy ?? null, dmg: 1, spell: 'burn' }); ctx.sfx('burn', b.pos); }

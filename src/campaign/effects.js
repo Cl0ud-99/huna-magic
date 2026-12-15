@@ -1,10 +1,11 @@
 import { REWARDS } from './content.js';
 import { COMBAT } from '../config.js';
+import { routeCap } from './route.js';
 
 // 每次从角色底值重算，不能把共享role.perks当局内存储。
-export function applyBuild(hero,build=[]){
+export function applyBuild(hero,build=[],route=false){
   const oldMax=hero.maxHp,role=hero.role??{},count={};
-  for(const id of build)if(REWARDS[id])count[id]=Math.min(REWARDS[id].max,(count[id]??0)+1);
+  for(const id of build)if(REWARDS[id])count[id]=Math.min(route?routeCap(id):REWARDS[id].max,(count[id]??0)+1);
   hero.perks={...(role.perks??{})};
   hero.maxHp=(role.hp??COMBAT.heroHp)+(count.vitality??0);
   hero.hp=Math.min(hero.maxHp,Math.max(0,hero.hp)+Math.max(0,hero.maxHp-oldMax));

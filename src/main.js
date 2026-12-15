@@ -21,10 +21,12 @@ import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
 import { createFpsPanel } from './ui/fpsPanel.js';
 import { CampaignRun } from './campaign/run.js';
+import { chooseMap } from './ui/mapChoice.js';
 import { createCheckpoints } from './campaign/checkpoint.js';
 import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 
 const app = document.getElementById('app');
+const fromSchool = !!document.getElementById('school');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 // 像素比上限 1.5：高分屏上 2 倍要画 4 倍像素，而这个场景主要卡在像素填充；1.5 肉眼差别很小，像素量少 44%
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -52,7 +54,7 @@ function refreshCamOffset(floor = 1) {
   const yaw = workshop ? camYaw + THREE.MathUtils.degToRad(90 - CAMERA.yawDeg) : camYaw;
   const angle = workshop ? THREE.MathUtils.degToRad(52) : pitch;
   camOffset.set(Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle))
-    .multiplyScalar(viewDist * (workshop ? 1.32 : floor===3 ? 1.25 : 1));
+    .multiplyScalar(viewDist * (workshop ? 1.32 : floor>=3 ? 1.25 : 1));
 }
 refreshCamOffset();
 const particles = new ParticleSystem(scene);
@@ -80,6 +82,7 @@ let waveBreakT = 0;
 let matchStarted = false;
 let matchMode = 'exam';
 let campaign = null;
+let trip = null;
 const checkpoints = createCheckpoints();
 let menuT = 0;
 let menuZoom = 0, menuZoomT = 0, menuZoomSent = -1; // 主菜单滚轮缩放：0 = 环绕全景，1 = 凑近选中的角色
@@ -129,7 +132,7 @@ function removeHero(hero) {
   hero.reset();
   hero.detach();
   physics.remove(hero.body);
-  scene.remove(hero.visualRoot);
+  hero.visual.dispose();
   scene.remove(hero.pillar.group);
   scene.remove(hero.downFx.stars, hero.downFx.beam, hero.downFx.ring);
 }
@@ -146,7 +149,9 @@ function nearestDowned(by, heroes) {
 }
 
 function resetSandbox() {
-  setGameState('MENU');
+  const leavingTrip = trip;
+  trip = null;
+  setGameState(leavingTrip ? 'MAP_CHOICE' : 'MENU');
   clearTransientEffects();
   clearSpells();
   battle?.clear();
@@ -162,15 +167,30 @@ function resetSandbox() {
   stats?.reset();
   matchStarted = false;
   waveBreakT = 0;
+  leavingTrip?.onExit();
 }
 
 function resumeCampaign(retry) {
   if (retry ? state !== 'DEFEAT' || !campaign || campaign.practice : state !== 'MENU') return false;
   const point = retry ? checkpoints.retry() : checkpoints.resume();
   if (!point) return false;
+  if (point.looks) ui.restoreLineup?.(point.looks);
   beginMatch('campaign', {}, point);
   startFx();
   return true;
+}
+
+function openCampaign(options) {
+  if (options?.practice) {
+    startMatch('campaign',options.floor>=4 ? {firstMap:options.floor,practice:true} : options);
+    startFx();
+    return;
+  }
+  setGameState('MAP_CHOICE');
+  chooseMap(renderer,[],firstMap=>{
+    startMatch('campaign',{firstMap});
+    startFx();
+  },()=>setGameState('MENU'));
 }
 
 ui = createUI({
@@ -182,21 +202,24 @@ ui = createUI({
   onSquash: () => { if (input.enabled) player?.squashTest(); },
   onStart: () => { startMatch('exam'); startFx(); },
   onTrial: () => { startMatch('trial'); startFx(); },
-  onCampaign: (options) => { startMatch('campaign', options); startFx(); },
+  onCampaign: openCampaign,
   onRestart: (options) => {
+    if (trip) return resetSandbox();
     const mode = matchMode;
     const entry = options ?? (campaign ? {floor:campaign.startFloor,practice:campaign.practice} : undefined);
-    resetSandbox(); startMatch(mode, entry); startFx();
+    resetSandbox();
+    if (mode==='campaign') return openCampaign(entry);
+    startMatch(mode, entry); startFx();
   },
   onMute: () => ui.mute(audio.toggleMute()),
   onModalChange: syncInput,
   onExit: resetSandbox, // 暂停窗「回主菜单」
 });
 ui.mute(audio.muted);
-setGameState('MENU');
+setGameState(fromSchool ? 'MAP_CHOICE' : 'MENU');
 player = new Player({ scene, physics, particles, slots: input.slots });
 player.onShake = shake;
-menuCast = createMenuCast({
+if (!fromSchool) menuCast = createMenuCast({
   scene, particles, ui, world, getRole: () => ui.role,
   getLayout: () => ui.menuLayout(), placePlates: (list) => ui.placePlates(list),
   onSpeak: (c) => { try { audio.play('gibberish', c.pos, { voice: c.voice, n: 3 + Math.floor(Math.random() * 3) }); } catch {} },
@@ -315,8 +338,21 @@ function makeBattle() {
         setGameState('CAMP_REWARD');
         ui.campaign.showReward(event.options, (id) => {
           if (battle !== activeBattle || state !== 'CAMP_REWARD' || campaign.index + 1 !== wave || !campaign.choose(id)) return;
-          for (const hero of battleHeroes) applyBuild(hero, campaign.build);
+          for (const hero of battleHeroes) applyBuild(hero, campaign.build, campaign.route);
           if (campaign.finished) { finishMatch('VICTORY'); return; }
+          if (campaign.awaitingMap) {
+            setGameState('MAP_CHOICE');
+            const advance = nextMap=>{
+              if (battle!==activeBattle || state!=='MAP_CHOICE' || !campaign.advance(nextMap)) return;
+              enterWave(campaign.index+1);
+              ui.banner(campaign.current.title,campaign.current.sub);
+              renderer.domElement.focus({preventScroll:true});
+              startFx();
+            };
+            if (trip) trip.chooseStation(campaign.route,advance);
+            else chooseMap(renderer,campaign.route,advance);
+            return;
+          }
           waveBreakT = COMBAT.waveBreak;
           setGameState('WAVE_CLEAR');
           ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；三秒后继续，期间可以施法');
@@ -325,7 +361,7 @@ function makeBattle() {
       } else {
         waveBreakT = COMBAT.waveBreak;
         setGameState('WAVE_CLEAR');
-        ui.banner(`${campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常，三秒后迎战' : '回复1心，倒地队员已拉起，全员至少3心。三秒后继续');
+        ui.banner(`${campaign.current.station??campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常，三秒后迎战' : '回复1心，倒地队员已拉起，全员至少3心。三秒后继续');
       }
       audio.play('victory');
       return;
@@ -374,13 +410,14 @@ function enterWave(wave, restored = false) {
   stats.wave = wave;
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? wave;
-  if (campaign && !campaign.practice && !restored) checkpoints.save(campaign, battleHeroes, stats);
+  if (campaign && !campaign.practice && !restored && !trip) checkpoints.save(campaign, battleHeroes, stats);
   setGameState('PLAYING');
 }
 
 function beginMatch(mode, options, point = null) {
   matchMode = mode === 'campaign' ? 'campaign' : mode === 'trial' ? 'trial' : 'exam';
-  campaign = matchMode === 'campaign' ? (point?.run ?? new CampaignRun(options)) : null;
+  trip = options?.trip ?? null;
+  campaign = matchMode === 'campaign' ? (point?.run ?? trip?.run ?? new CampaignRun(options)) : null;
   setGameState('MENU');
   clearTransientEffects();
   waveBreakT = 0;
@@ -394,12 +431,13 @@ function beginMatch(mode, options, point = null) {
     player.body.wetShockUntil = 0;
     player.wasSquashed = false;
   }
-  const role = ROLES[point?.playerRole ?? ui.role] ?? ROLES.master;
+  const role = trip?.roles[0] ?? ROLES[point?.playerRole ?? ui.role] ?? ROLES.master;
   resetBuild(player);
   player.applyRole(role); // 先换角色（名字 / 外观 / 出生点 / 特长），再按新出生点复位
   player.reset();
   for (const ally of teammates) removeHero(ally);
-  teammates = ROLE_ORDER.filter((id) => id !== role.id).map((id) => new Teammate({ scene, physics, particles, ui, role: ROLES[id] }));
+  const partners = trip ? trip.roles.slice(1) : ROLE_ORDER.filter(id=>id!==role.id).map(id=>ROLES[id]);
+  teammates = partners.map(partner=>new Teammate({ scene, physics, particles, ui, role: partner }));
   Hero.rules = 'combat';
   camYaw = THREE.MathUtils.degToRad(CAMERA.yawDeg); // 每局从同一视角开始
   player.aimPoint.set(player.body.pos.x, 0, player.body.pos.z + 3);
@@ -408,11 +446,12 @@ function beginMatch(mode, options, point = null) {
   battleHeroes = [player, ...teammates];
   battleHeroes.forEach((hero, index) => { hero.seat = index + 1; });
   if (campaign) for (const hero of battleHeroes) {
-    applyBuild(hero, campaign.build);
+    applyBuild(hero, campaign.build, campaign.route);
     if (point) {
       const entry = point.heroes[hero.role.id];
       hero.hp = entry.hp;
       hero.energy = entry.energy;
+      hero.snapCooldown = entry.snapCooldown ?? 0;
     }
   }
   for (const ally of allies()) {
@@ -461,9 +500,10 @@ function finishMatch(result) {
   stats.wave = battle?.wave ?? stats.wave;
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? stats.wave;
+  stats.station = campaign?.current.station;
   stats.build = campaign ? [...campaign.build] : [];
-  if (result === 'VICTORY' && campaign?.finished && !campaign.practice) checkpoints.clear();
-  ui.showAwards(result, stats);
+  if (result === 'VICTORY' && campaign?.finished && !campaign.practice && !trip) checkpoints.clear();
+  ui.showAwards(result, trip ? {...stats,tripTotal:campaign.total,solo:trip.roles.length===1} : stats);
   audio.play(result === 'VICTORY' ? 'victory' : 'defeat');
 }
 
@@ -557,7 +597,7 @@ function updateCamera(dt) {
 function tick(dt) {
   const h = Math.min(Math.max(dt, 0), 0.1);
   // 图鉴和 Esc 暂停窗都是真正的模态暂停：先返回，连 simTime / hitStop / 波间计时也不推进。
-  if (ui.modalOpen) return;
+  if (ui.modalOpen || state==='MAP_CHOICE') return;
   simTime += h;
   if (state === 'MENU') {
     world.update(h, simTime);
@@ -673,22 +713,29 @@ function warmShaders() {
     scene.remove(samples);
   }
 }
-warmShaders();
+if (!fromSchool) warmShaders();
 
 // 网址带 ?fps 时显示帧率面板（ui/fpsPanel.js），否则为 null
 const fpsPanel = createFpsPanel(renderer, () => ({ state, wave: battle?.wave ?? 0, enemies: battle?.enemies.length ?? 0 }));
 
+let arrivalPainted = false;
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
+  if (state==='MAP_CHOICE') { arrivalPainted = false; return; }
+  const arriving = trip?.crossing?.();
+  if (arriving && arrivalPainted) return;
+  arrivalPainted = arriving;
   syncViewport();
-  tick(Math.min(timer.getDelta(), 0.1));
+  tick(arriving ? 1/60 : Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);
   fpsPanel?.frame(ts);
 }
 requestAnimationFrame(frame);
 
 window.addEventListener('resize', syncViewport);
+
+export { startMatch, resetSandbox, ui, audio };
 
 window.__huna = {
   scene, camera, renderer, physics, world, player, input, particles, ui, audio, battle,

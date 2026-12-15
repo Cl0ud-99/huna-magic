@@ -11,7 +11,7 @@ export { WizardVisual, Hero };
 export class Player extends Hero {
   constructor({ scene, physics, particles, slots }) {
     const role = ROLES.master;
-    super({ scene, physics, particles, slots, name: role.name, voice: role.voice, team: 'player', kind: 'player', visual: role.visual, visualKey: role.id });
+    super({ scene, physics, particles, slots, name: role.name, voice: role.voice, team: 'player', kind: 'player', visual: role.visual, visualKey: role.look });
     this.applyRole(role); // 开局时 main 会换成玩家选中的角色
   }
 

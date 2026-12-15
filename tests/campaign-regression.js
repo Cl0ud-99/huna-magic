@@ -18,16 +18,18 @@ export async function runCampaignRegression(){
  try{
   g.resetSandbox();const listeners=()=>g.physics.listeners.get('land').length,initial=listeners();
   click('[data-act="campaign"]');
-  check(g.mode==='campaign'&&g.campaign.total===18&&g.campaign.floor===1,'完整战役从1-1进入');
-  check(g.battle.enemies.length===9,'1-1生成真实阵容');
+  check(g.state==='MAP_CHOICE'&&document.querySelectorAll('.hm-atlas [data-map]:enabled').length===6,'六个起点均可选');
+  click('.hm-atlas [data-map="1"]');
+  check(g.mode==='campaign'&&g.campaign.total===36&&g.campaign.floor===1,'完整战役从1-1进入');
+  check(g.battle.enemies.length===5,'1-1生成真实阵容');
   entries.set(1,entry());
   let rewards=0;
-  for(let i=1;i<=18;i++){
+  for(let i=1;i<=36;i++){
    check(g.battle.wave===i,`第${i}关索引不跳跃`);
    check(g.world.arena.floor===g.campaign.floor,`第${i}关地图与进度同步`);
    const workshop=g.campaign.floor===2;
    const garden=g.campaign.floor===1;
-   check((g.world.groundAt(0,0)===-Infinity)===workshop && g.physics.pads.length===(garden?3:0),`第${i}关切换桥间深沟和蘑菇`);
+   check((g.world.groundAt(0,0)===-Infinity)===(workshop||g.campaign.floor===5) && g.physics.pads.length===(garden?3:0),`第${i}关切换桥间深沟和蘑菇`);
    const {team,enemies,waters}=entries.get(i);
    check(waters===(garden?1:0)&&g.world.stones.stones.length===(garden?4:0),`第${i}关独立水域和元素石`);
    check([...team.map(hero=>hero.pos),...enemies].every(pos=>Number.isFinite(g.world.groundAt(pos.x,pos.z))),`第${i}关全员安全入场`);
@@ -60,21 +62,26 @@ export async function runCampaignRegression(){
     await new Promise(resolve=>setTimeout(resolve,460));
     button.click();button.click();
     check(g.campaign.build.length===before.build+1,`第${i}关只领一次`);
-    if(i<18)check(g.state==='WAVE_CLEAR'&&g.input.enabled,`第${i}关领取后回可施法波间`);
-    else check(g.state==='VICTORY'&&!g.input.enabled&&g.stats.build.length===6,'领取第六张卡后统一结算');
+    if(i===36)check(g.state==='VICTORY'&&!g.input.enabled&&g.stats.build.length===12,'领取第十二张卡后统一结算');
+    else if(i%6===0)check(g.state==='MAP_CHOICE'&&!g.input.enabled,`第${i}关领取后选图`);
+    else check(g.state==='WAVE_CLEAR'&&g.input.enabled,`第${i}关领取后回可施法波间`);
    }
    if(i%6===5)check([g.player,...g.teammates].every(h=>h.hp===h.maxHp&&h.state==='alive'),`第${i}关首领前全队满血整备`);
-   if(i<18){
+   if(i<36&&i%6===0){
+    const lingering=g.physics.addZone({type:'shock',x:6.63,z:6.63,radius:1,life:9});
+    const party=g.teammates;
+    click(`.hm-atlas [data-map="${i/6+1}"]`);
+    check(g.state==='PLAYING'&&g.teammates===party&&!g.physics.zones.includes(lingering),`第${i}关队伍保留，电场清空`);
+    entries.set(i+1,entry());
+   }else if(i<36){
     check(g.state==='WAVE_CLEAR',`第${i}关不提前胜利`);
-    const lingering=i%6===0 && g.physics.addZone({type:'shock',x:6.63,z:6.63,radius:1,life:9});
     g.tick(3.2);
-    if(lingering)check(!g.physics.zones.includes(lingering),`第${i}关波间电场不带入下一层`);
    }
   }
-  check(rewards===6,'完整战役恰好六次成长');check(g.state==='VICTORY','3-6统一胜利');
-  check(document.querySelector('.hm-award-head').innerText.includes('十八关'),'完整战役结算明确');
+  check(rewards===12,'完整战役恰好十二次成长');check(g.state==='VICTORY','6-6统一胜利');
+  check(document.querySelector('.hm-award-head').innerText.includes('三十六关'),'完整战役结算明确');
   check(!localStorage.getItem('huna-magic.campaign'),'胜利清档');
-  click('[data-act="restart"]');check(g.campaign.floor===1&&g.campaign.wave===1&&g.campaign.build.length===0,'完整重开清除本局构筑');
+  click('[data-act="restart"]');click('.hm-atlas [data-map="1"]');check(g.campaign.floor===1&&g.campaign.wave===1&&g.campaign.build.length===0,'完整重开清除本局构筑');
   g.resetSandbox();check(g.player.maxHp===(g.player.role.hp??5)&&!g.player.campaignPerks,'退出恢复角色基础属性');
   for(const floor of [2,3]){
    click(`[data-floor="${floor}"]`);

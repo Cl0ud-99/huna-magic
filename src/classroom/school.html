@@ -1,0 +1,48 @@
+<main id="school">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="classroom" aria-label="从讲台点选学生">
+  <div id="room">
+    <div id="students"></div>
+    <div id="bubble" hidden></div>
+  </div>
+  <header>
+    <h1><svg viewBox="0 0 48 44"><path d="M4 30Q14 25 20 9L36 4 29 13 37 27Q45 27 45 33C44 41 4 43 3 34Z"/><path d="M11 26Q23 31 36 24M8 31Q24 36 39 29M8 4V16M2 10H14"/></svg>胡闹教室</h1>
+    <button id="home" hidden>主菜单</button>
+    <nav aria-label="模式">
+      <button id="solo" aria-pressed="false">单人</button>
+      <button id="squad" aria-pressed="true">四人</button>
+      <button id="boost" aria-pressed="false" hidden>普通</button>
+    </nav>
+    <button id="sound" aria-label="静音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
+  </header>
+  <button class="turn" id="left" aria-label="向左看">‹</button>
+  <button class="turn" id="right" aria-label="向右看">›</button>
+  <footer>
+    <button class="prop" id="book" aria-haspopup="dialog"><span>点名册</span></button>
+    <section>
+      <div id="hint" role="status"></div>
+      <div id="team" aria-label="选择队伍位置"></div>
+    </section>
+    <button class="prop" id="bell"><span>摇铃选图</span></button>
+  </footer>
+  <dialog id="register">
+    <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+    <h2>点名册</h2>
+    <input type="search" placeholder="找名字或特长" aria-label="找名字或特长">
+    <div id="list"></div>
+  </dialog>
+  </div>
+  <section id="atlas" aria-label="选择地图" hidden>
+    <div id="map-top">
+      <button id="back-class"><svg viewBox="0 0 24 24"><path d="M9 5 2 12 9 19M3 12H15Q21 12 21 19"/></svg>回教室</button>
+      <h2>选择地图</h2>
+      <div id="party"></div>
+    </div>
+    <div id="map-grid" role="group" aria-label="地图鸟瞰"></div>
+    <div id="trip">
+      <div id="destination" role="status"><b></b><span></span></div>
+      <button id="depart">出发<svg viewBox="0 0 24 24"><path d="M2 9 22 2 15 22 11 13ZM11 13 22 2"/></svg></button>
+    </div>
+  </section>
+  <div id="loading">正在翻开点名册…</div>
+</main>

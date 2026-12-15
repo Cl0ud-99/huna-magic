@@ -12,6 +12,9 @@ import { Headmaster } from './entities/boss.js';
 import { createCampaignEnemy } from './entities/campaignEnemies.js';
 import { createCampaignBoss } from './entities/campaignBoss.js';
 import { dropIn } from './entities/champion.js';
+import { RouteEnemy } from './entities/routeEnemies.js';
+import { monsters, summonedMonster } from './campaign/monsters.js';
+import { createMonster } from './entities/monsters.js';
 import { glowMaterial, haloSprite } from './util.js';
 import { spellCtx as ctx } from './spells.js';
 
@@ -58,6 +61,7 @@ export class Battle {
   get champion() { return this.boss ?? this.enemies.find((e) => e.elite && !e.dead && e.hp > 0) ?? null; }
 
   positions(count,reinforcing=false) {
+    if (this.world.arena?.positions) return this.world.arena.positions(count,this.physics);
     if (this.world.arena?.floor === 2) return enemyStarts(count,this.physics,reinforcing);
     if (this.world.arena?.floor === 3) return starStarts(count,reinforcing);
     const radius = APOTHEM - 2.6 * ISLAND.scale;
@@ -74,8 +78,27 @@ export class Battle {
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
   }
 
-  spawnEnemy(kind, x, z, bossId, bossConfig) {
+  spawnEnemy(kind, x, z, bossId, bossConfig, slot) {
     if (this.physics.landing) ({x,z}=this.physics.landing({x,z}));
+    const wave=this.waves[this.wave-1];
+    const floor=wave?.floor??this.world.arena?.floor;
+    if(wave?.monsterTeam!==undefined && kind!=='boss'){
+      let unit=slot===undefined?summonedMonster(wave,kind):monsters[floor-1][slot];
+      const living=this.enemies.filter(enemy=>!enemy.dead && enemy.hp>0);
+      if(living.length>=6)return null;
+      if(unit.slot>=8 && unit.slot<12 && living.some(enemy=>(enemy.monster?.slot>>1)===(unit.slot>>1))){
+        unit=monsters[floor-1][wave.monsterTeam];
+      }
+      const enemy=createMonster(unit,this,x,z,wave.station);
+      this.enemies.push(enemy);
+      return enemy;
+    }
+    if(floor>=4&&(kind==='boss'||kind==='elite'||floor===4&&kind==='priest')){
+      const enemy=new RouteEnemy(kind,this,x,z,floor);
+      if(kind==='boss')this.boss=enemy;
+      this.enemies.push(enemy);
+      return enemy;
+    }
     if (kind === 'boss') {
       this.boss = bossId ? createCampaignBoss(this, x, z, bossId) : new Headmaster(this, x, z, {cfg:bossConfig});
       this.enemies.push(this.boss);
@@ -108,27 +131,28 @@ export class Battle {
   }
 
   spawnRoster(list, def = {}) {
-    const all = (list ?? []).flatMap(([kind, count]) => Array.from({ length: count }, () => kind));
-    const kinds = all.filter((k) => k !== 'boss' && k !== 'elite');
-    const elites = all.filter(kind=>kind==='elite');
-    const workshop=this.world.arena?.floor===2;
+    const all = (list ?? []).flatMap(([kind,count,slot])=>Array.from({length:count},()=>({kind,slot})));
+    const kinds = all.filter(({kind})=>kind!=='boss'&&kind!=='elite');
+    const elites = all.filter(({kind})=>kind==='elite');
+    const workshop=this.world.arena?.floor===2||!!this.world.arena?.positions;
     const specialCount=workshop?elites.length+Number(!!def.boss):0;
     const points=def.markers?.map(marker=>marker.position) ?? this.positions(kinds.length+specialCount);
     if (def.boss) {
       const p = workshop ? points.shift() : this.center(3.9);
       dropIn(this.spawnEnemy('boss', p.x, p.z, def.bossId, def.bossConfig));
+      if(def.bossHp)this.boss.hp=this.boss.maxHp=def.bossHp;
     }
-    elites.forEach((kind, i) => {
+    elites.forEach(({kind,slot}, i) => {
       const p = workshop ? points.shift() : this.center(3.6);
       if (i && !workshop) { const a = Math.atan2(p.x, p.z) + i * 2.1; p.x = Math.sin(a) * 3.6; p.z = Math.cos(a) * 3.6; }
-      const e = dropIn(this.spawnEnemy(kind, p.x, p.z));
+      const e = dropIn(this.spawnEnemy(kind, p.x, p.z, undefined, undefined, slot));
       if (e && def.eliteHp) e.hp = e.maxHp = def.eliteHp;
       if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });
-    kinds.forEach((kind, i) => {
+    kinds.forEach(({kind,slot}, i) => {
       const p = points[i];
       if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
-      const e = this.spawnEnemy(kind, p.x, p.z);
+      const e = this.spawnEnemy(kind,p.x,p.z,undefined,undefined,slot);
       if (!e) return;
       if (def.boss) e.guard = true; // 院长的护卫：不占召唤上限
       if (def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
@@ -160,6 +184,11 @@ export class Battle {
     if (this.wave > 0 && !this.completed) {
       this.waveTime += dt;
       for (const group of this.pendingReinforcements) {
+        if(group.remaining!==undefined){
+          if(group!==this.pendingReinforcements[0]||this.enemies.filter(enemy=>!enemy.dead&&enemy.hp>0).length>group.remaining)break;
+          delete group.remaining;
+          group.at=this.waveTime+1.5;
+        }
         if (group.at - this.waveTime > 1.2) break;
         if (group.markers) continue;
         const count = group.list.reduce((n,[,qty])=>n+qty,0);
@@ -172,7 +201,7 @@ export class Battle {
           return mark;
         });
       }
-      while (this.pendingReinforcements.length && this.pendingReinforcements[0].at <= this.waveTime) {
+      while (this.pendingReinforcements.length && this.pendingReinforcements[0].remaining===undefined && this.pendingReinforcements[0].at <= this.waveTime) {
         const group = this.pendingReinforcements.shift();
         clearPreview(group);
         this.spawnRoster(group.list, {hpUp:this.waves[this.wave-1]?.hpUp,markers:group.markers});

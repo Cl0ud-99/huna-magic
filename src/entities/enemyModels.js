@@ -49,8 +49,8 @@ export function shieldModel(floor = 1) {
 
 export function boarModel(floor = 1) {
   const model = rig(floor);
-  const fur = ['#8c4025', '#35445c', '#7544af'][floor - 1];
-  const mane = ['#ff7825', '#d15527', '#c791ff'][floor - 1];
+  const fur = ['#8c4025', '#35445c', '#7544af'][floor - 1] ?? outfits[floor].coat;
+  const mane = ['#ff7825', '#d15527', '#c791ff'][floor - 1] ?? outfits[floor].trim;
   const body = [[ball(.484, .407, .61), fur, 0, .548, -.064],
     [hoop(.421, .041).scale(1.075, .93, 1), gold, 0, .554, .135]];
   const head = [[ball(.351, .319, .335), fur], [ball(.184, .129, .104), floor === 2 ? '#e78940' : '#f58f89', 0, -.069, .33]];

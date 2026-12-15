@@ -100,8 +100,8 @@ export class TrialEnemy extends Enemy {
 }
 
 export class TrainingGoblin extends TrialEnemy {
-  constructor(env,x,z) {
-    super('goblin',env,x,z,goblinModel(enemyFloor(env)));
+  constructor(env,x,z,model=goblinModel(enemyFloor(env))) {
+    super('goblin',env,x,z,model);
     this.warning=lungeWarning(env.scene);this.lungeReadyAt=this.now()+.8;
     this.pathFrom=new THREE.Vector3(); this.side=(this.body.id%3)-1;
     this.stopPhysicsStep=env.physics.on('beforeContacts',()=>{
@@ -136,7 +136,8 @@ export class TrainingGoblin extends TrialEnemy {
       if(this.lungePath(this.pathFrom,this.body.pos,true))return;
       this.pathFrom.copy(this.body.pos);this.modeT-=dt;
       const next=this.body.pos.clone().addScaledVector(this.attackDir,11*dt);
-      if(this.modeT<=0||octagonExtent(next.x,next.z)>APOTHEM-this.body.radius-.2||this.lungePath(this.body.pos,next,false)) {if(this.mode==='lunge')this.recover(.7);return;}
+      const unsafe=this.env.physics.landing?!Number.isFinite(this.env.physics.groundAt(next.x,next.z)):octagonExtent(next.x,next.z)>APOTHEM-this.body.radius-.2;
+      if(this.modeT<=0||unsafe||this.lungePath(this.body.pos,next,false)) {if(this.mode==='lunge')this.recover(.7);return;}
       this.body.drive.copy(this.attackDir).multiplyScalar(11);return;
     }
     const target=this.pickTarget(heroes);
@@ -168,14 +169,18 @@ export class TrainingGoblin extends TrialEnemy {
         if(octagonExtent(aim.x,aim.z)<APOTHEM-1)this.dir.subVectors(aim,this.body.pos).setY(0).normalize();
       }
     }
+    if(this.monster?.slot===1&&d>3.2&&d<7){
+      const side=this.body.id%2?1:-1;
+      this.dir.set(this.dir.x+side*this.dir.z*.54,0,this.dir.z-side*this.dir.x*.54).normalize();
+    }
     this.melee(target,d);
   }
   animate(dt,sp) { swingBaton(this, sp); }
 }
 
 export class WarDrumPriest extends TrialEnemy {
-  constructor(env,x,z) {
-    super('priest',env,x,z,goblinModel(enemyFloor(env), 'priest'));
+  constructor(env,x,z,model=goblinModel(enemyFloor(env), 'priest')) {
+    super('priest',env,x,z,model);
     this.warning=drumMark(env.scene,6);this.warning.visible=false;
     this.boosts=new Map();this.boostUntil=0;this.drumReadyAt=0;
     this.retreatUntil=0;this.retreatReadyAt=0;this.halfBeat=false;
@@ -190,7 +195,7 @@ export class WarDrumPriest extends TrialEnemy {
     return e!==this&&e.team==='enemy'&&['goblin','shield'].includes(e.kind)&&!e.dead&&!e.pendingDeath&&e.hp>0&&
       !e.body.fallen&&!e.body.offIsland&&e.body.pos.y>=-6;
   }
-  nearby(e) { return dist(e.body.pos,this.body.pos)<=6&&Math.abs(e.body.pos.y-this.body.pos.y)<=1.5; }
+  nearby(e) { return (this.monster?.floor!==2||this.body.pos.z*e.body.pos.z>=0)&&dist(e.body.pos,this.body.pos)<=6&&Math.abs(e.body.pos.y-this.body.pos.y)<=1.5; }
   dropBoost(e) {
     const mark=this.boosts.get(e);if(!mark)return;
     removeDrumBoost(e,this);disposeModel(this.env.scene,mark);this.boosts.delete(e);
@@ -267,8 +272,8 @@ export class WarDrumPriest extends TrialEnemy {
 }
 
 export class GoblinThrower extends TrialEnemy {
-  constructor(env,x,z) {
-    super('thrower',env,x,z,goblinModel(enemyFloor(env), 'thrower'));
+  constructor(env,x,z,model=goblinModel(enemyFloor(env), 'thrower')) {
+    super('thrower',env,x,z,model);
     this.warning=potWarning(env.scene);this.aimPoint=new THREE.Vector3();
     this.retreatUntil=0;this.retreatReadyAt=0;this.repositionUntil=0;
   }

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>胡闹魔法 · 六图小怪设计册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#2e312f;background:#f7f3e8 radial-gradient(#d6ceb569 .9px,transparent 1px) 0 0/13px 13px;font:15px/1.6 'Microsoft YaHei',sans-serif}main{max-width:1200px;margin:auto;padding:26px 4% 60px}header,.bar,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,h3,p{margin:0}h1,h2{font-family:STKaiti,KaiTi,serif;font-size:clamp(28px,3.5vw,44px);letter-spacing:.035em}header{border-bottom:2px solid;padding-bottom:12px;margin-bottom:18px}header small{font-weight:bold;letter-spacing:3px;color:var(--ink)}header p{max-width:420px;color:#5d6057}button{color:inherit;font:inherit;font-weight:700;cursor:pointer;border:1px solid #d2cebd;background:#fffdf6;border-radius:10px;padding:8px}button:hover{box-shadow:0 0 0 2px var(--ink)}button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}button:focus-visible{outline:3px solid #e88f20;outline-offset:3px}.six{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.maps button{display:flex;align-items:center;justify-content:center;gap:4px;padding:9px 2px}.maps svg{width:40px}.layout{display:grid;grid-template-columns:30% 1fr;gap:16px;margin:16px 0 26px}aside,.planner,article,details{border:1px solid #d2cebd;border-radius:17px;background:#fffdf6;box-shadow:0 3px #3e392111}aside{padding:20px 22px;background:linear-gradient(155deg,#fff9 0%,transparent 50%),var(--tint);color:var(--ink);display:flex;flex-direction:column;justify-content:center}aside svg{margin:2px auto 10px;width:74%;max-width:200px}aside h2{line-height:1.2;font-size:clamp(24px,2.6vw,36px)}aside p{margin-top:8px}aside b{font-size:18px}aside small{font-weight:bold;letter-spacing:.08em}hr{border:0;border-top:1px dashed currentColor;width:100%;opacity:.4;margin:15px auto}.planner{padding:19px 22px;min-width:0}.line b{font-size:17px}.line small,footer{color:#757060}.ranks{margin:10px auto}.ranks button{font-size:14px;padding:7px 3px}.ranks span{display:block;font-size:11px;opacity:.85}.note{color:var(--ink);font-size:14px;font-weight:700}.bar{margin:14px 0 8px}.bar button{padding:4px 12px;font-size:13px}.bar h2{font-size:26px}.wave{display:grid;grid-template-columns:82px 1fr;gap:8px;padding:7px 0;align-items:center;border-top:1px solid #ebe7da;font-size:14px}.wave b{color:var(--ink)}.wave i{font:italic bold 16px Georgia;margin-right:8px}.wave a,.wave strong{display:inline-block;padding:2px 7px;border-radius:5px;background:var(--tint);color:var(--ink);margin:2px;text-decoration:none;font-weight:600}.wave a:hover{text-decoration:underline}.wave strong{background:#fee2bb;color:#883825}.wave small{display:inline-block;color:#775e38;margin:0 3px}details{padding:13px 18px;font-size:14px}summary{font-weight:bold;cursor:pointer;color:var(--ink)}details p{margin:8px 0}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{padding:15px 17px;scroll-margin:15px}article:target{outline:3px solid var(--ink)}article h3{font-size:19px;color:var(--ink)}article .line{border-bottom:1px dashed #d1cebc;margin-bottom:8px;padding-bottom:7px}article p{font-size:14px;margin:3px 0}article p b{color:var(--ink);margin-right:8px}article small{font-weight:700;background:#eeeadd;padding:3px 8px;border-radius:8px}article.active small{color:var(--ink);background:var(--tint)}footer{margin-top:20px;text-align:center}footer a{color:var(--ink)}[hidden]{display:none!important}
+@media(max-width:970px){.maps svg{display:none}.layout{grid-template-columns:27% 1fr}aside,.planner{padding:15px}.maps button{font-size:14px}header p{max-width:350px}}
+@media(max-width:780px){main{padding:15px 3%}header{display:block}header p{max-width:none;font-size:14px}.layout,section{grid-template-columns:1fr}.maps{grid-template-columns:repeat(3,1fr)}aside{display:block}aside svg{float:right;width:25%;margin:0}aside hr{margin:8px 0}aside p{font-size:14px}.bar,.line{flex-wrap:wrap}.wave{grid-template-columns:64px 1fr;font-size:13px}.wave i{font-size:13px;margin-right:4px}.ranks{gap:3px}.ranks button{font-size:13px}.ranks span{font-size:10px}.bar h2{font-size:22px}article .line{gap:4px}article h3{font-size:17px}}
+</style>
+<body>
+<main id="book">
+<header><div><small>胡闹魔法　/　野外研究笔记　01</small><h1>六图小怪设计册</h1></div><p>每张地图都能当第一站，也能压轴。先选地图，再切换它在旅程中的出场顺序，看同一片场地怎样换一批对手。</p></header>
+<nav class="six maps" aria-label="地图"></nav>
+<div class="layout">
+<aside></aside>
+<div class="planner">
+<div class="line"><b>这张图，第几站去？</b><small>地图编号不影响难度</small></div>
+<div class="six ranks" aria-label="出场顺序"></div>
+<p class="note"></p>
+<div class="bar"><h3>六小关出场表</h3><div><button data-team="0">阵容 A</button> <button data-team="1">阵容 B</button></div></div>
+<div id="waves" aria-live="polite"></div>
+<div class="line"><small>点怪名看招式与破绽。首领单独登场，召唤另算。</small></div>
+</div></div>
+<details><summary>编队规则　·　如何换怪、控制压力和保留解法</summary>
+<p><b>同一套节奏。</b>每图 6 个小关。开场熟悉地形，第二关拆阵，第三关打一只精英，第四、五关练组合，第六关面对地图首领。每次进入陌生地图，先单独展示当地机关，再加入干扰。</p>
+<p><b>两套候选。</b>每图按近战、防护、投射、冲阵、支援、干扰、精英分成七对。A、B 对调每一对的优先顺序。实装时可逐对独立选择，重试与读档保留抽取结果。特殊机制缺少对应地形时先换同组备选，仍无安全落点就延迟出场。</p>
+<p><b>限制叠加。</b>第 1 站只教基础动作和躲精英，第 2 站增加冲阵，第 3 站开始拆支援，第 4 站开始解干扰。前四站首次出现的特殊动作先单独展示。第 5、6 站再考验目标优先级和增援处理。站次调节战斗数值，地图只提供敌人和地形。</p>
+<p><b>保留退路。</b>同屏最多 6 名敌人，支援、干扰各最多 1 名。只剩 2 名或更少才补援军，精英和首领的召唤也计入上限。位移、封路和场地大招错峰，场上留一条安全路线。首站精英只展示一次单段动作再停顿，末站才允许连续两段，每段都单独预警。</p>
+<p><b>试玩前检查。</b>同职责的两只怪可以换位，具体强度仍要分别测。重点记录首站失误后能否脱身、末站有没有无解连控，以及队伍是否能利用机关反打。</p>
+</details>
+<div class="bar"><h2 id="roster"></h2><button id="filter" aria-pressed="false">只看本次出场</button></div>
+<section></section>
+<footer>玩法提案 · 招式和编队尚待实机平衡　/　插图为地图标识　　<a href="#book">返回选图 ↑</a></footer>
+</main>
+<script>
+const maps = [
+['元素庭院','毛毡草坪 · 浮空炼金露台','老院长','#346347','#dfedc5','#f15c43','借水池拆阵','把直冲的怪引进水池，再借元素石充能。花草只能占一侧，至少留一条路通往池边。',`
+红帽捣蛋菇|红伞盖一歪，举棒扑向脚印|等它起跳再横移，落地会坐个屁股墩
+豌豆滚滚|两颗豆子轮流探头，朝最后看到你的位置滚两步|绕过元素石，让它滚进死角
+雏菊卫兵|合起花瓣当正面盾，走三步才转身|雷击拆盾，或趁它数步绕背
+苔背蜗牛|背壳长满青苔，缩头替身后一只怪挡弹|推走蜗牛，露出后排
+橡果摔罐手|摇两下罐子，向固定圆心投一颗橡果|等圈停下再走，引它砸同伴
+蒲公英邮差|鼓起白绒球，吹出两粒慢种子|从两粒之间穿过，近身打断吹气
+苹果撞撞猪|刨地亮出直线，顶着大苹果冲刺|引它撞元素石，苹果脱落时反击
+青柠爆爆冻|果肉发亮后原地胀破，汁液短暂打滑|提前推回怪群，自己离开绿圈
+花鼓小巫|鼓面开花，第三拍给附近同伴加速|打断鼓点或将同伴推出花环
+蜂蜜护士|蜜罐拉出金丝，给一名伤员回一格血|切断连线，让蜜滴落空
+卷须园丁|藤梢沿草地描线，把人往花盆拖一小步|踩进水池让藤脱手，或横穿藤线
+篱笆裁缝|抛出两只线轴，在草地缝一段减速带|击走任意线轴，整段毛线就会散开
+菌伞大王|大伞压扁后跳砸，落地震开周围目标|落点锁住后离圈，趁它拔伞集火
+瓢虫球手|鞘翅翻开，依次滚出两枚会沿池边转弯的草球|把第一球引进水里，第二球就会散架`],
+['双桥工坊','双炉 · 铜罐 · 蒸汽阀','炼金监考官','#83502b','#ffe2ad','#03a49f','把两岸的压力错开','先在一岸引出蓄力，另一岸留给队友过桥。蒸汽预警时，钩索必须让出安全桥。',`
+锅盖小工|锅盖敲两下，冲上来拍一次|横移让盖子卡在地里
+螺母跑腿|螺帽歪向一边，绕过最近铜罐再扑人|守住罐子另一头，等它自己过来
+齿轮门卫|齿盘咬合，正面架盾缓步向前|等齿盘张开换向时绕过去
+风箱胖丁|风箱吸满气，替身边伙伴弹走一发正面飞弹|用轻击放气再补主攻
+红罐快递员|高举带红封条的罐子，朝脚下投掷|带圈离开补给炉再回头
+铆钉麻雀|长嘴闪铜光，沿同一条线连啄两枚铆钉|躲到铜罐后面，两发都会被挡
+双缸铁蹄|两只活塞交替冒烟，直冲到平台边缘前刹车|横移引它撞铜罐，等它倒车
+超压汽泡|气压针滑向红区，放出一团推力蒸汽|朝敌群推走，背对平台内侧接冲击
+汽笛鼓手|拉下汽笛，催同岸小工加速|推离人群，隔岸听不到汽笛
+冷凝药师|举起蓝瓶，依次预告两处冷凝液落点|骗出第二圈后绕开水洼
+绞盘钩工|卷筒转红，沿虚线钩回一名目标|利用铜罐截断钩索
+阀门巡检员|拧动背阀，脚边铺开一小片冒泡油渍|打断扳手，油渍会缩回罐里
+铜锅大工头|敲响铜锅后跳向人多的一岸，落地喊来小工|分站两侧，把落点留在蒸汽阀上
+发条蟹老板|两只钳子依次把废铁推向同一桥口|从另一桥绕背，打掉背部钥匙使它停机`],
+['星轨观测台','蓝金星砖 · 四翼星桥','秘法总监','#414e90','#dce4ff','#8371df','抢星印，借星陨','让远程怪站在翼台，玩家能从桥头看见弹道。星轨扫桥时暂停牵引，星印周围留出落脚点。',`
+星眸小鬼|眼里的星星一闪，原地蓄力后向前扑|让它扑进星陨圈再走开
+月牙跑童|脚下浮出半月，沿弧线蹦到你侧面|向弧线内侧走，让它跳过头
+星盘守望者|星盘竖起，正面挡住来袭法术|借星桥转角绕背
+镜面贝壳|翻开镜壳，给邻近小怪挡一次远程命中|先用轻击敲掉镜面
+掷星童子|一颗星在头顶转满一圈后砸向地面|离开星形预警，把落点带离星印
+弦月琴师|琴弦绷紧，向两侧射出一对月牙|贴着中间的空档向前走
+彗尾獠兽|尾巴拖出一线亮尘，沿实地直冲|等它低头后侧让，尾尘不伤人
+超新星软糖|星核收缩，随后炸开一圈星屑|把它推到翼台边缘再引爆
+逐月鼓师|鼓槌绕出月环，环内敌人短暂加速|用击退把它和同伴分开
+霜露占星师|两枚冰星先后坠落，留下短暂霜面|第一枚引到边上，第二枚落下前绕回
+捞月客|月牙钩划出银线，把人往自己所在的翼台拖|横移躲线，趁收钩抢星印
+晶冠护法|晶冠点亮，与同伴之间生出方框护符|先打断护法，再击碎护符
+摘星领主|披风张成星形，跳到目标脚下砸地|站在翼台上引跳，落地前移向星印
+日食舞者|黑月遮脸，依次点亮两片扇形危险区|跟在第一道扫光后面走，趁它收扇反击`],
+['疯狂弹球乐园','六颗红菇 · 金边球台','弹球大王','#953949','#ffddcc','#ed6044','把怪群当球打','让敌人排成能连撞的角度。红菇附近留出击退路径，拨片亮起时磁环暂停，底部缺口前不刷援军。',`
+弹珠小工|玻璃肚皮亮一下，挥动小木槌往前蹦|正对亮菇把它打出去，凑一次碰撞
+糖豆保龄兵|糖壳里伸出小腿，挤在同伴身后短跑|击退领头的，后面跟着一起倒
+木盾兵|木拍落地挡住正面，挪动时会露出脚丫|引到拨片上，从侧面掀翻木拍
+瓶盖守门员|张开瓶盖接住一枚被击退的小怪|先碰掉瓶盖，再把两个一起撞出去
+彩罐投手|转着彩带把一只罐子扔向亮圈|在红菇旁骗出投掷再贴近
+玻璃跳棋|划出一条折线，弹丸只在金边反弹一次|看折线的第二段，贴近发射点躲开
+橡皮球怪|肚脐气嘴闪烁，直滚并在边缘反弹一次|引到亮菇边上，让它自己弹进怪群
+拉环汽水怪|拉环翘起，短暂冒泡后将周围单位弹开|推到两颗红菇之间再引爆
+磁力小丑|红鼻亮起，磁环收拢附近小怪准备集体冲撞|趁它聚成一团时朝红菇打一发击退
+票券兔|扯出一张金票，为一个同伴抵消下次弹射|碰掉兔耳上的票夹，把护票抢走
+弹簧钓手|拳套在地上留出虚线，回收时轻拉沿线目标|等拳套落地再横跨虚线，拉空会打自己
+奶油裱花师|挤出两道短奶油条，经过时滚速降低|推一只小怪过去，顺手把奶油刮走
+巨型弹簧怪|弹簧压到只剩一圈，腾空后朝圆圈重砸|把落点留在红菇上，让它弹翻露底
+保龄皇后|裙摆展开摆出三枚木瓶，自己滚向瓶阵|先击倒中间那瓶，让她从空当滚向红菇`],
+['云顶风车谷','弯月草坡 · 三条风道','吹风大鹅','#16615e','#cdeee5','#ec9643','顺风追尾，逆风躲招','风口负责追击，外弧留给走位。风旗闪动时，敌人停止新一轮俯冲和拉扯。顺风撞怪能打断蓄力。',`
+羽毛团|绒毛炸开，蹦着扑向前方|穿过响铃，借风把它撞飞
+袜子松鼠|尾巴像风向袋，沿草坡小跑绕向背后|站在风口等它凑近，一起顺风冲走
+伞盾兵|撑开条纹伞挡住正面攻击，换向前要先收伞|顺风穿到背后，等它收伞再出手
+磨坊背包客|放下大面粉袋，为同伴挡一轮远程攻击|从侧面推一把，面粉袋会被风吹走
+谷穗投罐手|把罐子举过草帽，沿风向抛到锁定圆圈|锁定后逆着风向走两步
+纸翼燕|两翼剪成纸箭，同时向下风处飞去|看羽尖方向，穿过两箭间隙
+陀螺山羊|角上风轮转满，沿最近一条风道冲锋|在风道出口侧让，等它晕头转向
+蒲绒气囊|鼓起绒袋，破裂时向外喷出一圈风|把它吹回队伍末尾，冲散追兵
+风笛羊倌|笛口冒出小音符，让同伴跟着节拍加速|敲铃打断节拍，冲进怪群
+缝帆鸟|叼住同伴的衣角，缝好一层防击退的翼膜|先碰飞小鸟，翼膜就会破掉
+绕线鼹鼠|木线轱辘反转，沿地面的细绳拉人一步|横穿风道割断细绳，或打断卷线
+草垛筑巢师|撒出一小堆反向飘动的草，减慢经过者|顺风冲过草垛，把草全吹散
+风筝兽|菱形影子压向草坡，俯冲后拖着长尾线|借风横穿尾线，它会坠到草坡上
+独轮磨坊主|背上三片风叶轮流扫过一段弧线|顺着缺叶的一侧冲到背后，击停木轮`],
+['魔法大书库','双页书台 · 四支复写笔','万卷魔典','#704486','#efddfa','#bf579b','借复写拆掉后排','书脊始终能过人，封路技能只落在一页。换页前给另一页留出亮笔，玩家可以用第一发复写打断后排。',`
+墨点怪|墨滴收成一小团，沿纸面跳向目标|站到亮笔旁打一发，让复写扫掉跟班
+折纸兔|耳朵折成箭头，沿页边走两格再扑人|站在箭头旁等它折错方向
+书架守卫|书挡合拢成盾，沿着纸墙缓慢推进|从书脊一端绕后，掀开书挡
+精装寄居蟹|钻进硬壳书封，替最近同伴挡一次飞弹|用轻击骗开封面，让复写打中软肚皮
+飞书|悬在半空合拢墨环，吟唱完射出一枚墨点|站在亮笔旁施法，借复写打断吟唱
+标点蝌蚪|写出逗号和句号，两枚墨弹先后沿弧线飞来|顺着第一发的尾迹走出第二发的弧线
+尺子骑士|放平木尺，沿刻度画出的直线滑行突刺|侧让到刻度外，等它撞上纸墙
+墨水瓶精|瓶口冒泡，翻倒后溅出一滩黏墨|把它推回书页外侧，保留换边的路
+批注猫头鹰|用红笔给同伴画圈，圈内敌人加快读条|先打断红笔，或把目标推出圈
+装订蜘蛛|针脚亮起，用书线给一名同伴补上一格血|穿过发光书线，让针脚脱落
+书签蛇|红丝带沿一行文字滑动，收紧时把人拖向行首|跨到相邻一行，等丝带收回再靠近
+橡皮擦巨鼠|在书页上横擦一小段，留下减速的橡皮屑|引导复写扫过碎屑，清出通道
+抄写员|紫色墨线记录最近一次普通攻击，沿线模仿一遍|用短射程招式骗它记录，然后横移
+错字校对官|印出两个颠倒的红字，先后拍下校对章|用复写擦掉其中一个字，让下一枚章敲到自己`],
+].map(([name,place,boss,ink,tint,accent,hook,rule,text])=>({name,place,boss,ink,tint,accent,hook,rule,units:text.trim().split('\n').map(line=>line.split('|'))}));
+const plans = [
+  ['简单','先认地形，单独学躲精英。没有援军、支援或强制位移怪。','aaaa','aaae','maa','aacc','aaace'],
+  ['普通','加入冲阵，先看清路线，再尝试把怪推上机关。','aaaaa','aaaag','maaa','aacce','aaceg/aa'],
+  ['进阶','开始出现支援。先拆支援再解决前排，援军从侧面进场。','aaaab','aaaei','maaae','aacce/ab','aacegi/ab'],
+  ['困难','单独认识干扰怪，再练习绕盾和拆后排。','aaabb','aaaak','maabc','aacegi/aab','abceek/aag'],
+  ['专家','冲阵和投射交错出招，拆掉后排后还要留意第二批。','aaabbe','aabcik','maabce','abcegi/bbf','abceik/aagh'],
+  ['大师','换位、打断、清援军。精英可接第二段，仍有单独预警。','aaabbe','abbcek/aa','mabceg','abcegi/bbfh','bcfgik/adeh/abb'],
+];
+const roles=['近战','防护','投射','冲阵','支援','干扰','精英'];
+const lessons=['入场','拆阵','精英','配合','混战','首领'];
+const crowns=[
+  '<path fill="currentColor" d="M31 82C19 47 61 13 100 13s84 40 69 69Q112 108 31 82Z"/><g fill="#fff3db" stroke="none"><circle cx="97" cy="36" r="14"/><circle cx="55" cy="59" r="9"/><circle cx="144" cy="56" r="10"/></g>',
+  '<path fill="#ffc36b" d="M86 44V27Q100 15 114 27V44"/><path fill="currentColor" d="M29 83Q36 36 100 36T171 83Z"/><rect x="22" y="76" width="156" height="15" rx="7" fill="#f6ae55"/><path d="M56 66Q63 56 77 55" stroke="white"/>',
+  '<path fill="currentColor" d="M34 82 29 31 76 57 100 9 127 57 171 31 164 85 100 99Z"/><path fill="#ffda79" d="m100 39 8 21 21 6-21 6-8 21-8-21-21-6 21-6Z"/>',
+  '<path fill="currentColor" d="M38 86Q30 25 100 26T162 86L103 95Z"/><path fill="#ffda7a" d="M86 29Q66 69 91 93H107Q85 72 103 26ZM31 87Q108 64 176 84Q113 110 31 87Z"/><circle cx="98" cy="21" r="9" fill="#4bc8c9"/>',
+  '<path fill="#fff9ed" d="M41 88Q14 71 29 51Q39 35 63 42Q68 11 104 18Q134 17 142 42Q177 34 177 68L159 90Q123 74 99 90Q74 76 41 88Z"/><path fill="currentColor" d="M96 84Q76 26 150 23Q149 72 96 84ZM97 83 130 47"/>',
+  '<path fill="currentColor" d="M21 40 100 56 179 40 166 86 100 100 34 86Z"/><path fill="#fff9e0" d="M31 19Q74 16 100 46Q130 16 169 19L158 74Q124 66 100 87Q70 67 42 74ZM100 46V87"/><path fill="#f5b740" d="M125 30V72L133 64 141 69V24Z"/>'
+];
+function emblem(index){
+  const data=maps[index];
+  return `<svg viewBox="0 0 200 185" aria-hidden="true" style="color:${data.accent}"><ellipse cx="100" cy="168" rx="70" ry="10" fill="${data.ink}" opacity=".16"/><g stroke="#302b36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><g fill="${data.ink}"><ellipse cx="65" cy="154" rx="25" ry="13"/><ellipse cx="135" cy="154" rx="25" ry="13"/></g><path fill="#fff2cc" d="M100 49Q153 49 161 112Q169 156 100 156T39 112Q47 49 100 49Z"/>${crowns[index]}<g fill="#302b36" stroke="none"><ellipse cx="75" cy="115" rx="6" ry="10"/><ellipse cx="125" cy="115" rx="6" ry="10"/><g fill="#ff9581"><ellipse cx="59" cy="129" rx="9" ry="5"/><ellipse cx="141" cy="129" rx="9" ry="5"/></g></g><path d="M92 128Q100 138 108 128" fill="none" stroke-width="4"/><path fill="#ffd460" stroke-width="3" d="m22 101 5 11 10 4-10 4-5 11-4-11-11-4 11-4ZM177 11l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/></g></svg>`;
+}
+const find=selector=>document.querySelector(selector);
+let selected=0,rank=0,team=0,activeOnly=false;
+find('.maps').innerHTML=maps.map((map,index)=>`<button data-map="${index}">${emblem(index)}${map.name}</button>`).join('');
+find('.ranks').innerHTML=plans.map(([label],index)=>`<button data-rank="${index}"><span>第 ${index+1} 站</span>${label}</button>`).join('');
+function groups(code,variant){
+  return code.split('/').map(batch=>{
+    const counts=new Map();
+    for(const letter of batch){
+      const slot=(letter.charCodeAt(0)-97)^variant;
+      counts.set(slot,(counts.get(slot)??0)+1);
+    }
+    return Array.from(counts);
+  });
+}
+function render(){
+  const data=maps[selected];
+  const [label,note,...waves]=plans[rank];
+  for(const key of ['ink','tint'])document.body.style.setProperty('--'+key,data[key]);
+  for(const [key,value] of Object.entries({map:selected,rank,team})){
+    for(const button of document.querySelectorAll(`[data-${key}]`))button.setAttribute('aria-pressed',Number(button.dataset[key])===value);
+  }
+  find('aside').innerHTML=`${emblem(selected)}<small>${data.place}</small><h2>${data.name}</h2><hr><b>${data.hook}</b><p>${data.rule}</p>`;
+  find('.note').textContent=`${label}　${note}`;
+  const used=data.units.map(()=>new Set());
+  find('#waves').innerHTML=[...waves,null].map((code,index)=>{
+    const cards=code?groups(code,team).map((batch,order)=>{
+      const tag=order?`<small>第 ${order} 批援军</small>`:'';
+      return tag+batch.map(([slot,count])=>{
+        used[slot].add(index+1);
+        return `<a href="#unit-${slot}">${data.units[slot][0]} ×${count}</a>`;
+      }).join('');
+    }).join(''):`<strong>${data.boss}</strong>`;
+    return `<div class="wave"><b><i>0${index+1}</i>${lessons[index]}</b><div>${cards}</div></div>`;
+  }).join('');
+  find('#roster').textContent=`本次出场 ${used.filter(entry=>entry.size).length} / 14 种`;
+  find('#filter').setAttribute('aria-pressed',activeOnly);
+  find('section').innerHTML=data.units.map(([name,tell,counter],slot)=>{
+    const stages=Array.from(used[slot]);
+    const badge=stages.length?`第 ${stages.join('、')} 关`:'候补';
+    return `<article id="unit-${slot}" class="${stages.length?'active':''}" ${!stages.length&&activeOnly?'hidden':''}><div class="line"><h3>${name}</h3><small>${roles[Math.floor(slot/2)]} · ${badge}</small></div><p><b>看招</b>${tell}</p><p><b>应对</b>${counter}</p></article>`;
+  }).join('');
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.hasAttribute('data-map'))selected=Number(button.dataset.map);
+  if(button.hasAttribute('data-rank'))rank=Number(button.dataset.rank);
+  if(button.hasAttribute('data-team'))team=Number(button.dataset.team);
+  if(button.id==='filter')activeOnly=!activeOnly;
+  render();
+});
+render();
+</script>
+</body>
+</html>

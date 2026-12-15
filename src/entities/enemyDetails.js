@@ -8,6 +8,9 @@ export const outfits = {
   1: { coat: '#17634b', trim: '#ffb233', skin: '#8ed945', cap: '#e74229', boot: '#633227', scarf: '#ff8723' },
   2: { coat: '#236573', trim: '#ffb14a', skin: '#36435b', cap: '#dc642c', boot: '#273141', scarf: '#dd4124' },
   3: { coat: '#7042be', trim: '#ffcf63', skin: '#342466', cap: '#af93ff', boot: '#382570', scarf: '#35ccf7' },
+  4: { coat: '#c33648', trim: '#ffce43', skin: '#75395d', cap: '#fe8a46', boot: '#44334a', scarf: '#48e4d4' },
+  5: { coat: '#18928b', trim: '#ffe181', skin: '#406586', cap: '#fcffdd', boot: '#304562', scarf: '#ee8644' },
+  6: { coat: '#753372', trim: '#ecb86e', skin: '#42244c', cap: '#df5771', boot: '#482334', scarf: '#f3e7c5' },
 };
 
 export function enemyFloor(env) {

@@ -113,8 +113,8 @@ export class Alchemist extends TrialEnemy {
 }
 
 export class Hooker extends TrialEnemy {
-  constructor(env,x,z) {
-    super('hooker',env,x,z,campaignModel('hooker', enemyFloor(env)),CAMPAIGN_ENEMIES.hooker);
+  constructor(env,x,z,model=campaignModel('hooker', enemyFloor(env))) {
+    super('hooker',env,x,z,model,CAMPAIGN_ENEMIES.hooker);
     this.warning=hookWarning(env.scene);this.skillReadyAt=0;this.pull=null;
     this.stopPhysicsStep=env.physics.on('beforeContacts',()=>this.syncPull());
   }
@@ -169,6 +169,11 @@ export class Hooker extends TrialEnemy {
     const target=this.pickTarget(heroes);
     if(!target){this.body.drive.set(0,0,0);if(this.mode==='hookWind')this.recover(1);return;}
     this.face(target);const d=distance(target.body.pos,this.body.pos);
+    if(this.monster && (this.env.world.arena?.busy || (this.monster.floor===1&&target.body.inWater))){
+      if(this.mode==='hookWind')this.recover(1);
+      else this.melee(target,d);
+      return;
+    }
     if(this.mode==='hookWind') {
       this.body.drive.set(0,0,0);this.modeT-=dt;if(this.modeT>.3)this.attackDir.copy(this.dir);this.showHook();
       if(this.modeT<=0)this.castHook();return;

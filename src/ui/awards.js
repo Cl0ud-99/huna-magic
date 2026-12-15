@@ -4,15 +4,15 @@ import { REWARDS } from '../campaign/content.js';
 
 const TRAITOR_QUOTES = {
   master: '口口声声说失手，其实早就想清理门户了吧。',
-  ahdai: '好心浇水十次，九次把师父冲下悬崖。',
+  ahdai: '好心浇水十次，九次把队友冲下悬崖。',
   ayan: '她管这叫“火力支援”，大家管这叫纵火。',
   ayuan: '手速快，误伤也快，一秒连电全队。',
 };
-const who = (id, me) => `${ROLES[id]?.name ?? '师父'}${id && id === me ? '（你）' : ''}`;
+const who = (id, me) => `${ROLES[id]?.name ?? '队员'}${id && id === me ? '（你）' : ''}`;
 const value = (n) => Math.round(n * 10) / 10;
 
 function awards(stats) {
-  const sides = ROLE_ORDER.filter((side) => stats[side]);
+  const sides = stats.solo ? [stats.playerRole] : ROLE_ORDER.filter((side) => stats[side]);
   const maxBy = (fn) => sides.slice().sort((a, b) => fn(stats[b]) - fn(stats[a]))[0];
   const most = (fn) => Math.max(...sides.map((side) => fn(stats[side])));
   const traitor = maxBy((s) => s.friendlyHits * 2 + s.friendlyDamage);
@@ -35,17 +35,19 @@ export function renderAwards(card, result, stats, onRestart, onRetry) {
   const m = Math.floor(stats.elapsed / 60), s = Math.floor(stats.elapsed % 60);
   const me = stats.playerRole;
   const campaign=stats.mode==='campaign';
-  const title=result==='VICTORY'?(campaign?(stats.practice?'本层演练通过！':'十八关，全员毕业！'):'勉强及格！'):'全员变成纸片！';
-  const progress=campaign?`${stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':'三层完整战役'}`:`第 ${stats.wave} 波`;
+  const graduation=stats.tripTotal ? `${stats.tripTotal} 关，毕业啦！` : stats.station?'三十六关，全员毕业！':'十八关，全员毕业！';
+  const title=result==='VICTORY'?(campaign?(stats.practice?'本层演练通过！':graduation):'勉强及格！'):stats.solo?'你变成纸片了！':'全员变成纸片！';
+  const journey=stats.tripTotal ? `已挑战 ${stats.wave} / ${stats.tripTotal} 关` : stats.station?'六站战役':'三层完整战役';
+  const progress=campaign?`${stats.station??stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':journey}`:`第 ${stats.wave} 波`;
   card.innerHTML = `
-    <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '师父'}</p></div>
+    <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '队员'}</p></div>
     ${campaign && stats.build?.length ? `<p>本局成长卡 · ${stats.build.map(id=>REWARDS[id].name).join('、')}</p>` : ''}
     <div class="hm-award-grid">${awards(stats).map((a) => `<article><div>${a.icon}</div><b>${a.title}</b><strong>${who(a.winner, me)}</strong><small>${a.data}</small><p>“${a.quote}”</p></article>`).join('')}</div>
-    ${campaign && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
-    <button type="button" class="hm-restart" data-act="restart">${campaign && !stats.practice ? '从头开始' : '再来一局'}</button>`;
+    ${campaign && !stats.tripTotal && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
+    <button type="button" class="hm-restart" data-act="restart">${stats.tripTotal ? '回教室' : campaign && !stats.practice ? '从头开始' : '再来一局'}</button>`;
   card.querySelector('[data-act="retry"]')?.addEventListener('click', () => onRetry());
   card.querySelector('[data-act="restart"]').addEventListener('click', () => onRestart?.());
-  if(campaign){
+  if(campaign && !stats.tripTotal){
     const retry=document.createElement('button');retry.type='button';retry.className='hm-restart';retry.dataset.act='retry-floor';
     retry.textContent=`第 ${stats.floor} 层重新演练`;
     retry.addEventListener('click',()=>onRestart?.({floor:stats.floor,practice:true}));card.appendChild(retry);

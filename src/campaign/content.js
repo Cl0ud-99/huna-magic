@@ -53,6 +53,6 @@ export function waveSummary(def){
   const rows=[...(def.list??[]),...(def.reinforcements??[]).flatMap(r=>r.list)];
   let count=0,hp=0;
   for(const [kind,n] of rows){count+=n;hp+=n*((kind==='elite'&&def.eliteHp?def.eliteHp:cfg[kind].hp)+(def.hpUp??0));}
-  if(def.boss){count++;hp+=def.bossId?BOSS_PROFILES[def.bossId].cfg.hp:ENEMIES.boss.hp;}
+  if(def.boss){count++;hp+=def.bossHp??(def.bossId?BOSS_PROFILES[def.bossId].cfg.hp:ENEMIES.boss.hp);}
   return {count,hp,initial,reinforcements:count-initial};
 }

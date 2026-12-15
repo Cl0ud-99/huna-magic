@@ -116,12 +116,14 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   let player = null, ultP = -1;
   function paintUlt(h) {
     const p = Math.round(Math.min(1, Math.max(0, (h?.energy ?? 0) / ULT.max)) * 100);
-    if (p === ultP) return;
-    ultP = p;
-    const on = p >= 100;
+    const cooldown = Math.ceil(h?.snapCooldown ?? 0);
+    const key = p + 101*cooldown;
+    if (key === ultP) return;
+    ultP = key;
+    const on = ultReady(h);
     ult.style.setProperty('--p', String(p));
     flag(ult, 'ready', on);
-    ult.title = on ? `大招就绪：按 ${label('ult')}` : `大招能量 ${p}%`;
+    ult.title = cooldown ? `响指冷却 ${cooldown} 秒` : on ? `大招就绪：按 ${label('ult')}` : `大招能量 ${p}%`;
   }
 
   let currentState = null, helpT = 0, dev = DEV;
@@ -246,6 +248,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     showAwards: screens.showAwards,
     mute: screens.mute,
     pickRole: screens.pickRole,
+    restoreLineup: screens.restoreLineup,
     menuLayout: screens.menuLayout,
     placePlates: screens.placePlates,
     menuZoom: screens.menuZoom,

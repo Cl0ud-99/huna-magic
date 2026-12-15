@@ -52,7 +52,10 @@ test('回菜单按有效档显示继续关卡和原角色，失效后隐藏', t=
   const run=new CampaignRun(); run.clearWave(1); run.advance();
   screens.state('PLAYING'); setPoint({run,playerRole:'ayan'}); screens.state('MENU');
   assert.equal(button.hidden,false);
-  assert.match(button.textContent,/1-2/); assert.match(button.textContent,/阿焰/);
+  assert.match(button.textContent,/1-2/); assert.match(button.textContent,/耄耋/);
+  setPoint({run,playerRole:'ayan',looks:['taffy','maodie','xuewang','anon_school']});
+  screens.state('PLAYING'); screens.state('MENU');
+  assert.match(button.textContent,/雪王/);
   button.click(); assert.deepEqual(calls,['resume']);
   screens.state('PLAYING'); setPoint({run,playerRole:'ayan',localOnly:true}); screens.state('MENU');
   assert.match(button.textContent,/仅本页/);
