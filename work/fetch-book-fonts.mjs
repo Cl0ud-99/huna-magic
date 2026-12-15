@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GAME_TITLE } from '../src/config.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const CURL = process.platform === 'win32' ? 'curl.exe' : 'curl';
@@ -40,7 +41,7 @@ const bannerText = srcFiles.flatMap((f) => readFileSync(f, 'utf8').split('\n').f
 // 主菜单 / 选角名牌 / 改键 / 暂停 / 结算页也换成了纸面皮肤，它们的文案一起进正文子集
 const hud = ['src/ui/combatHud.js', 'src/ui/hudStyle.js', 'src/ui.js', 'src/ui/rescueStatus.js',
   'src/ui/screens.js', 'src/ui/awards.js', 'src/ui/keybindPanel.js', 'src/ui/pausePanel.js', 'src/keybinds.js'].map((f) => readFileSync(f, 'utf8')).join('');
-const handText = uniq('胡闹法术图鉴单元素双组合角色与大招师呆焰圆' + '第波剩余名敌人秒后下一空手就绪老院长倒你' + '暂停一下改键继续考核回主菜单'
+const handText = uniq(GAME_TITLE + '法术图鉴单元素双组合角色与大招师呆焰圆' + '第波剩余名敌人秒后下一空手就绪老院长倒你' + '暂停一下改键继续考核回主菜单'
   + cjk(bannerText) + names + traits + '0123456789').replace(/\s/g, '');
 const bodyText = uniq(ASCII + PUNCT + cjk(config) + cjk(book) + cjk(roles) + cjk(hud) + cjk(bannerText));
 mkdirSync('src/assets', { recursive: true });

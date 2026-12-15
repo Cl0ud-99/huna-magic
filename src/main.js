@@ -345,9 +345,7 @@ function makeBattle() {
             const advance = nextMap=>{
               if (battle!==activeBattle || state!=='MAP_CHOICE' || !campaign.advance(nextMap)) return;
               enterWave(campaign.index+1);
-              ui.banner(campaign.current.title,campaign.current.sub);
-              renderer.domElement.focus({preventScroll:true});
-              startFx();
+              if (state!=='ARRIVING') announceWave(true);
             };
             if (trip) trip.chooseStation(campaign.route,advance);
             else chooseMap(renderer,campaign.route,advance);
@@ -411,7 +409,7 @@ function enterWave(wave, restored = false) {
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? wave;
   if (campaign && !campaign.practice && !restored && !trip) checkpoints.save(campaign, battleHeroes, stats);
-  setGameState('PLAYING');
+  setGameState(trip && campaign.current.stage === 1 ? 'ARRIVING' : 'PLAYING');
 }
 
 function beginMatch(mode, options, point = null) {
@@ -467,10 +465,15 @@ function beginMatch(mode, options, point = null) {
   stats.playerRole = role.id;
   stats.build = campaign ? [...campaign.build] : [];
   enterWave((campaign?.index ?? 0) + 1, !!point);
+  if (state !== 'ARRIVING') announceWave();
+}
+
+function announceWave(nextStation = false) {
   renderer.domElement.focus({ preventScroll: true });
   const def = battle.waves[battle.wave - 1];
   ui.banner(campaign || matchMode === 'trial' ? def.title : '第 1 波：开始！', def.sub);
-  audio.play('victory');
+  if (nextStation) startFx();
+  else audio.play('victory');
 }
 
 // 点「开始考核」：师父脚下展开一圈魔法阵光环
@@ -563,6 +566,32 @@ function turnCamera() {
   camera.updateMatrixWorld();
 }
 
+export function prepareArrival() {
+  if (state !== 'ARRIVING') throw new Error('没有待入场的队伍');
+  syncViewport();
+  refreshCamOffset(world.arena.floor);
+  if (world.arena.floor !== 2) camTarget.copy(player.body.pos);
+  for (const hero of battleHeroes) {
+    hero.update(0, simTime);
+    hero.visual.aim.group.visible = false;
+    hero.visual.m.pointer.visible = false;
+  }
+  for (const enemy of battle.enemies) enemy.update(0, simTime);
+  world.update(0, simTime);
+  return {
+    camera, offset:camOffset, target:camTarget,
+    render(view) { renderer.render(scene, view); },
+    land() {
+      turnCamera();
+      renderer.render(scene, camera);
+      setGameState('PLAYING');
+      announceWave(campaign.current.station > 1);
+      updateBattleHUD(allies());
+      ui.update(0, camera);
+    },
+  };
+}
+
 function updateCamera(dt) {
   if (state === 'MENU') { updateMenuCamera(dt); return; }
   refreshCamOffset(world.arena.floor);
@@ -597,7 +626,7 @@ function updateCamera(dt) {
 function tick(dt) {
   const h = Math.min(Math.max(dt, 0), 0.1);
   // 图鉴和 Esc 暂停窗都是真正的模态暂停：先返回，连 simTime / hitStop / 波间计时也不推进。
-  if (ui.modalOpen || state==='MAP_CHOICE') return;
+  if (ui.modalOpen || state==='MAP_CHOICE' || state==='ARRIVING') return;
   simTime += h;
   if (state === 'MENU') {
     world.update(h, simTime);
@@ -657,12 +686,16 @@ function tick(dt) {
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);
+  updateBattleHUD(team);
+  if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
+  // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
+}
+
+function updateBattleHUD(team) {
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
     wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT,
     campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0,
     arenaStatus: world.arena.status });
-  if (heroes.every((hero) => hero.state === 'downed')) finishMatch('DEFEAT');
-  // 最后一波胜利由 battle.onWaveClear 统一结算，避免在这里重复触发。
 }
 
 const timer = new THREE.Timer();
@@ -715,19 +748,20 @@ function warmShaders() {
 }
 if (!fromSchool) warmShaders();
 
+export async function warmBattle() {
+  try { await renderer.compileAsync(scene, camera); }
+  catch (error) { console.warn('Shader warm-up skipped:', error); }
+}
+
 // 网址带 ?fps 时显示帧率面板（ui/fpsPanel.js），否则为 null
 const fpsPanel = createFpsPanel(renderer, () => ({ state, wave: battle?.wave ?? 0, enemies: battle?.enemies.length ?? 0 }));
 
-let arrivalPainted = false;
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
-  if (state==='MAP_CHOICE') { arrivalPainted = false; return; }
-  const arriving = trip?.crossing?.();
-  if (arriving && arrivalPainted) return;
-  arrivalPainted = arriving;
+  if (state==='MAP_CHOICE' || state==='ARRIVING') return;
   syncViewport();
-  tick(arriving ? 1/60 : Math.min(timer.getDelta(), 0.1));
+  tick(Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);
   fpsPanel?.frame(ts);
 }

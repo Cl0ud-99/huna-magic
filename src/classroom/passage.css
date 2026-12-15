@@ -1,6 +1,13 @@
 #passage{--night:#655090;--sky:#917bcd;--curtain:#b6bbf3;position:fixed;inset:0;z-index:10000;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;color:#423763;cursor:wait}
 #passage[data-view=classroom]{--night:#a35365;--sky:#dd8278;--curtain:#ffbdac}
 #passage[data-view=atlas]{--night:#4b61a2;--sky:#779bda;--curtain:#9dcefa}
+#passage[data-view=battle] .leaf,#passage[data-view=battle] svg{display:none}
+#passage[data-view=battle] .seal{position:absolute;bottom:12%;width:100%;opacity:0;color:#fff8d8;text-shadow:0 2px 3px #282550,0 0 12px #26224e;z-index:1}
+#passage[data-view=battle] strong,#passage[data-view=battle] span{display:block;position:static;translate:none;width:auto;text-shadow:inherit}
+#passage[data-view=battle] strong{font-size:clamp(24px,5vmin,48px);letter-spacing:.14em}
+#passage[data-view=battle] span{font-size:clamp(14px,2.2vmin,22px);margin-top:.35em}
+#passage[data-view=battle] canvas{position:absolute;inset:0;width:100%;height:100%}
+#app[inert] .hm-ui{display:none}
 #passage .leaf{position:absolute;inset:0;background:radial-gradient(ellipse at center,#fffbef,var(--curtain) 80%);box-shadow:inset 0 0 0 2px #fff2bd,inset 0 0 0 6px var(--sky),inset 0 0 0 7px #fff3cc}
 #passage .leaf:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#fff 0 1px,transparent 1.6px) 0 0/81px 83px,radial-gradient(ellipse,#fff9dc 0 1px,transparent 1.3px) 22px 34px/129px 126px;opacity:.75}
 #passage[data-axis=X] .leaf:first-child{right:calc(50% - 1px);background-size:200% 100%}

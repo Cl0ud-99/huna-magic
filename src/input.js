@@ -1,7 +1,7 @@
 // 输入：W/A/S/D（或方向键）按镜头朝向移动、鼠标只负责瞄准、左键前放、右键自放、
 //       按住中键拖动转视角、Shift 冲刺、Q/F/E/R 装填元素（2 槽，第 3 个触发过载）
 import * as THREE from 'three';
-import { KEYS, PLAYER, CAMERA } from './config.js';
+import { GAME_TITLE, KEYS, PLAYER, CAMERA } from './config.js';
 import { isMoveCode, moveCodes, matches, elementFor } from './keybinds.js'; // 移动 / 冲刺 / 元素 / 大招键可自定义
 
 class Emitter {
@@ -78,7 +78,7 @@ export class Input extends Emitter {
     this.right = new THREE.Vector3();
 
     dom.tabIndex = 0;
-    dom.setAttribute('aria-label', '胡闹魔法游戏画布：W/A/S/D 或方向键移动，鼠标瞄准，左键前放、右键自放，按住中键拖动转视角，Shift 冲刺，Q 火、F 水、E 雷、R 石装填，Tab 查看法术图鉴。');
+    dom.setAttribute('aria-label', GAME_TITLE + '游戏画布：W/A/S/D 或方向键移动，鼠标瞄准，左键前放、右键自放，按住中键拖动转视角，Shift 冲刺，Q 火、F 水、E 雷、R 石装填，Tab 查看法术图鉴。');
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => this.clearPressed());

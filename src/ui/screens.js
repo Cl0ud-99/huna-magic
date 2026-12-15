@@ -5,7 +5,7 @@ import { text, attr, flag, screenVisible } from './hudDom.js';
 import { ROLES, ROLE_ORDER, MENU_ORDER, setLineup, studioRole } from '../roles.js';
 import { editLineup } from './lineup.js';
 import { ROLE_CSS } from './roleStyle.js';
-import { COMBAT, ENEMIES, ULT } from '../config.js';
+import { GAME_TITLE, COMBAT, ENEMIES, ULT } from '../config.js';
 import { label } from '../keybinds.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
@@ -66,7 +66,7 @@ export function createScreens(root, callbacks) {
           <i class="hm-dust" aria-hidden="true" style="--x:84%;--y:12%;--d:.8s;--s:20px">✦</i>
           <i class="hm-dust" aria-hidden="true" style="--x:94%;--y:70%;--d:1.4s;--s:12px">✧</i>
           <i class="hm-dust" aria-hidden="true" style="--x:48%;--y:92%;--d:.6s;--s:11px">✦</i>
-          <h1>胡闹魔法</h1>
+          <h1>${GAME_TITLE}</h1>
         </div>
         <p>六站三十六关　✦　每三关一张成长卡</p>
         <div class="hm-menu-buttons">

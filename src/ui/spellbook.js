@@ -1,9 +1,10 @@
 // [Tab] 14 法术速查图鉴卡；打开时像卷轴一样从中间向上下滚开（样式见 bookStyle.js），隔离背景交互，并把键盘焦点保留在图鉴中。
-import { SPELL_BOOK, ELEMENTS, ULT } from '../config.js';
+import { GAME_TITLE, SPELL_BOOK, ELEMENTS, ULT } from '../config.js';
 import { ROLES, ROLE_ORDER } from '../roles.js';
 import { label } from '../keybinds.js';
 import { spellIcon } from './spellIcons.js';
 
+const BOOK_TITLE = GAME_TITLE + '法术图鉴';
 const keyOf = (id) => ELEMENTS[id];
 let bookId = 0;
 // 便签随机歪一点点，像手贴上去的
@@ -58,7 +59,7 @@ export function createSpellbook(root, options = {}) {
     <div class="hm-book-rod top"><button type="button" data-act="close-book" aria-label="关闭法术图鉴，返回游戏或菜单" title="关闭法术图鉴（Esc）">✕</button></div>
     <div class="hm-book-paper" aria-hidden="true"></div>
     <div class="hm-book-scroll">
-      <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">胡闹法术图鉴</b><span>按任意顺序装填两颗元素，左键朝准星放、右键对自己放 · 塞第 3 颗会炸膛</span></div>
+      <div class="hm-book-head"><b id="${headingId}" role="heading" aria-level="2">${BOOK_TITLE}</b><span>按任意顺序装填两颗元素，左键朝准星放、右键对自己放 · 塞第 3 颗会炸膛</span></div>
       <h4>角色与大招</h4>
       <p class="hm-hero-note">打中敌人、救起队友都能攒大招能量（打队友不算），攒满 ${ULT.max} 点按 <kbd class="hm-hero-key" data-bind="ult">${label('ult')}</kbd> 开大；队友攒满了也会自己找时机放。</p>
       <div class="hm-book-grid">${ROLE_ORDER.map((id, i) => heroRow(id, i)).join('')}</div>
@@ -71,7 +72,7 @@ export function createSpellbook(root, options = {}) {
   </div>`;
   root.appendChild(el);
   // 手写字体是懒加载的：先在后台拉下来，第一次打开图鉴时就不会闪一下系统字体
-  setTimeout(() => { for (const f of ['24px "HM Hand"', '14px "HM Book"']) document.fonts?.load(f, '胡闹法术图鉴')?.catch(() => {}); }, 0);
+  setTimeout(() => { for (const f of ['24px "HM Hand"', '14px "HM Book"']) document.fonts?.load(f, BOOK_TITLE)?.catch(() => {}); }, 0);
   const closeButton = el.querySelector('[data-act="close-book"]');
   const siblings = new Map();
   let open = false;

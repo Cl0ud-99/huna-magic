@@ -3,10 +3,11 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { GAME_TITLE } from '../src/config.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const FAMILY = 'ZCOOL QingKe HuangYou';
-const FIXED = '胡闹魔法全员变成纸片勉强及格胡闹法术图鉴开始考核再来一局第波开始！：0123456789';
+const FIXED = GAME_TITLE + '全员变成纸片勉强及格法术图鉴开始考核再来一局第波开始！：0123456789';
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
 // 波次横幅标题：config 里的 WAVES[].title + 代码里所有 banner('...') 字面量
 let found = '';

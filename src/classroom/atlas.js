@@ -3,6 +3,7 @@ import { DIFFICULTY } from '../campaign/route.js';
 import { destinations } from './trip.js';
 import { cloudscape, circleOfLight } from './clouds.js';
 import { island } from './islands.js';
+import { flyToIsland } from './flight.js';
 import './atlas.css';
 
 const angles = [.28,1.3,.48,-.21,.13,-.19];
@@ -11,6 +12,8 @@ const get = selector=>document.querySelector(selector);
 
 export function createAtlas() {
   const scene = new THREE.Scene();
+  const islands = new THREE.Group();
+  scene.add(islands);
   const camera = new THREE.OrthographicCamera(0,1,1,0,.1,2400);
   camera.position.z = 1200;
   scene.background = cloudscape();
@@ -23,7 +26,7 @@ export function createAtlas() {
   ring.rotation.x=-Math.PI/2;
   const grid = get('#map-grid');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let selected, hovered, time=0, stamp=0, proceed, cancel, visited;
+  let selected, hovered, time=0, stamp=0, proceed, cancel, visited, flying=false;
   const entries = destinations().map((map,index)=>{
     const group = new THREE.Group();
     const model = island(map.id);
@@ -34,14 +37,14 @@ export function createAtlas() {
     turn.add(model);
     group.rotation.x = pitch[index];
     group.add(turn);
-    scene.add(group);
+    islands.add(group);
     const button = document.createElement('button');
     button.className = 'isle';
     button.dataset.map = map.id;
     button.innerHTML = `<span class="model"></span><span class="map-tag"><b><i>${map.id}</i></b>${map.arena}<small></small></span>`;
     grid.append(button);
     const span = Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
-    const item = {map,button,group,turn,span,base:0,scale:1,angle:angles[index],spin:0,ringHeight:-center.y-2.7};
+    const item = {map,button,group,turn,model,span,base:0,scale:1,angle:angles[index],spin:0,ringHeight:-center.y-2.7};
     let grab;
     button.onpointerenter = ()=>{ if (!button.disabled) hovered=item; };
     button.onpointerleave = ()=>{ if (hovered===item) hovered=null; };
@@ -71,7 +74,7 @@ export function createAtlas() {
   }
 
   function layout() {
-    if (get('#atlas').hidden) return;
+    if (flying || get('#atlas').hidden) return;
     camera.right=innerWidth;
     camera.top=innerHeight;
     camera.updateProjectionMatrix();
@@ -143,5 +146,13 @@ export function createAtlas() {
     }
     renderer.render(scene,camera);
   }
-  return {open,key,draw};
+  async function fly(renderer,arrival) {
+    flying = true;
+    try {
+      await flyToIsland({renderer,scene,islands,entries,selected,ring},arrival);
+    } finally {
+      flying = false;
+    }
+  }
+  return {open,key,draw,fly};
 }

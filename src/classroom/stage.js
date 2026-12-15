@@ -193,7 +193,7 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     renderer.render(scene,camera);
   }
   frame(performance.now());
-  return {students,select,turn,center,show(next) {
+  return {renderer,students,select,turn,center,show(next) {
     look('');
     cancelAnimationFrame(frameId);
     if (next === 'battle' || next === 'menu') return;

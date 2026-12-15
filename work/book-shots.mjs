@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GAME_TITLE } from '../src/config.js';
 
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const GAME_URL = process.env.GAME_URL || 'http://localhost:5188/';
@@ -68,7 +69,7 @@ for (const [w, h] of SIZES) {
   if (!ok) { console.log(`${w}x${h} game not ready`); continue; }
   await sleep(800);
   await ev(`document.querySelector('[data-act="book"]').click(); true`);
-  const fonts = await ev(`document.fonts.ready.then(() => ['24px "HM Hand"', '14px "HM Book"'].map((f) => document.fonts.check(f, '胡闹法术图鉴')).join('/'))`);
+  const fonts = await ev(`document.fonts.ready.then(() => ['24px "HM Hand"', '14px "HM Book"'].map((f) => document.fonts.check(f, '${GAME_TITLE}法术图鉴')).join('/'))`);
   const frames = w === 1280 || w === 390 ? [[60, '1-closed'], [260, '2-unrolling'], [480, '3-almost']] : [];
   for (const [t, label] of frames) { console.log(`${w}x${h} t=${t}ms`, await ev(seek(t))); await shot(`${w}x${h}-${label}`); }
   console.log(`${w}x${h} final fonts=${fonts}`, await ev(seek(-1)));

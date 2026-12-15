@@ -1,5 +1,6 @@
 import { mulberry32 } from '../util.js';
 import { texture, gradient, star, circle } from './paint.js';
+import { MathUtils } from 'three';
 
 function clouds(pen, random, horizon, size, colors) {
   const paint = gradient(pen.createLinearGradient(0,horizon-size,0,horizon+size),...colors);
@@ -77,6 +78,57 @@ export function cloudscape() {
     pen.fillStyle=gradient(pen.createLinearGradient(0,900,0,1080),'#68528b00','#48356463');
     pen.fillRect(0,900,1920,180);
   });
+}
+
+export function flightClouds(passage) {
+  const canvas = document.createElement('canvas');
+  const pen = canvas.getContext('2d');
+  const random = mulberry32(761);
+  const mist = document.createElement('canvas');
+  mist.width = 400;
+  mist.height = 240;
+  const brush = mist.getContext('2d');
+  for (let index=0;index<22;index++) {
+    const left = 86+random()*228;
+    const top = 95+random()*44;
+    const size = 38+random()*46;
+    const tint = index<11 ? '#bdc9f8' : '#fffbeb';
+    const fill = brush.createRadialGradient(left,top,0,left,top,size);
+    circle(brush,left,top,size,gradient(fill,tint+'de',tint+'a8',tint+'33',tint+'00'));
+  }
+  const banks = Array.from({length:16},(_,index)=>({
+    angle:Math.PI*2*(index+random()*.45)/16,
+    size:.45+random()*.38, speed:.82+random()*.8,
+  }));
+  passage.append(canvas);
+  function draw(progress) {
+    const width = Math.min(1440,innerWidth);
+    const height = Math.round(width*innerHeight/innerWidth);
+    if (canvas.width!==width || canvas.height!==height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    pen.clearRect(0,0,width,height);
+    const alpha = MathUtils.smoothstep(progress,.26,.5)-MathUtils.smoothstep(progress,.5,.73);
+    if (!alpha) return;
+    pen.globalAlpha = alpha*.65;
+    for (const {angle,size,speed} of banks) {
+      const travel = speed*(progress-.5);
+      const radius = .38+travel*1.3;
+      const span = Math.min(width,height)*(size+travel);
+      const left = width*(.5+Math.cos(angle)*radius);
+      const top = height*(.5+Math.sin(angle)*radius);
+      pen.drawImage(mist,left-span/2,top-span*.3,span,span*.6);
+    }
+    const sweep = (progress-.5)*5;
+    const span = Math.max(width,height)*(.96+sweep*.22);
+    const left = width*.5+span*sweep;
+    const top = height*.5-span*sweep*.52;
+    pen.globalAlpha = MathUtils.smoothstep(progress,.36,.48)-MathUtils.smoothstep(progress,.52,.64);
+    pen.drawImage(mist,left-span*.61,top-span*.23,span,span*.6);
+    pen.drawImage(mist,left-span*.31,top-span*.3,span*.83,span*.5);
+  }
+  return {draw,remove:()=>canvas.remove()};
 }
 
 export function circleOfLight() {

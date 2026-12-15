@@ -1,3 +1,5 @@
+import { GAME_TITLE } from '../../config.js';
+
 export const repeat = (count,draw)=>Array.from({length:count},(_,index)=>draw(index)).join('');
 
 export function star(left,top,size,color='#fff6bf') {
@@ -13,6 +15,8 @@ export function gradient(name,colors,angle='vertical') {
 
 export function icon(name) {
   const shapes = {
+    sun:'M16 2V6M16 26V30M2 16H6M26 16H30M6 6L9 9M23 23L26 26M6 26L9 23M23 9L26 6M9 16a7 7 0 1 0 14 0 7 7 0 1 0-14 0Z',
+    moon:'M27 21A13 13 0 0 1 11 4Q7 23 27 21ZM23 3Q23 9 29 10Q23 11 23 17Q22 11 16 10Q22 9 23 3Z',
     hat:'M4 22Q10 17 13 7L24 3 20 9 25 20Q32 21 29 25C25 29 3 29 2 25Q1 23 4 22ZM8 18Q15 22 24 17M5 22Q16 26 26 21M5 5V12M2 8.5H8',
     group:'M16 5a5 5 0 1 0 .01 10 5 5 0 0 0-.01-10ZM8 27V24A8 7 0 0 1 24 24V27ZM7 8a4 4 0 0 0 0 8M25 8a4 4 0 0 1 0 8M5 19Q1 19 1 25H4M27 19Q31 19 31 25H28',
     heart:'M16 28C5 20-2 12 5 6Q11 2 16 9Q22 2 27 6C34 12 27 20 16 28ZM8 12Q8 9 11 9',
@@ -33,18 +37,50 @@ export function hat() {
   </g>`;
 }
 
+function academyName() {
+  const letters = [...GAME_TITLE].map((letter,index)=>{
+    const tilt = [-9,4,-5,8][index];
+    const baseline = [174,153,160,171][index];
+    return `<text text-anchor="middle" font-size="${index===1||index===2?147:141}" transform="translate(${96+index*135} ${baseline}) rotate(${tilt})">${letter}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 600 256" aria-hidden="true">
+    <defs>
+      ${gradient('letterSun',['#fffefd','#fff9d6','#ffe393','#ffba3d'])}
+      ${gradient('letterGold',['#fff8d2','#ffc95a','#de782b'])}
+      <g id="academy-name" font-family="MenuTitle,Book,sans-serif" stroke-linejoin="round" paint-order="stroke">${letters}</g>
+    </defs>
+    <g transform="rotate(-3 300 122)">
+      <use href="#academy-name" y="10" stroke="#fff9d8" stroke-width="29"/>
+      <use href="#academy-name" y="9" stroke="#34214e" stroke-width="23"/>
+      <use href="#academy-name" stroke="#43346d" stroke-width="20"/>
+      <use href="#academy-name" fill="#c26230" stroke="#993633" stroke-width="3.5" y="5"/>
+      <use href="#academy-name" fill="url(#letterSun)" stroke="#fff2ba" stroke-width="2.2"/>
+      ${star(55,27,23,'url(#letterGold)')}${star(82,6,8,'#fff9c1')}
+      ${star(489,16,27,'url(#letterGold)')}${star(522,29,9,'#ffffdb')}
+      <path fill="#43346d" d="M61 224Q133 210 232 215L232 220Q139 217 61 224M539 224Q467 210 368 215L368 220Q461 217 539 224"/>
+      ${star(244,217,10,'#ed9430')}${star(356,217,10,'#ed9430')}
+      <g transform="translate(300 217) rotate(-9)" stroke="#43346d" stroke-width="4" stroke-linejoin="round">
+        <path fill="#ffd061" d="M-12 0-34-12-31 0-34 12ZM12 0 34-12 31 0 34 12Z"/>
+        <circle r="17" fill="#f35b72"/>
+        <path d="M-14 4Q-4 0-2-14M14-4Q4 0 2 14" stroke="#fff4c6" fill="none" stroke-width="6"/>
+        <path d="M-10-6Q-9-9-6-10" stroke="#fff" stroke-linecap="round"/>
+      </g>
+    </g>
+  </svg>`;
+}
+
 export function emblem(version) {
+  if (version==='A') return academyName();
   const book = version==='B', night = version==='C';
-  const face = book?'#595491':night?'url(#letterMoon)':'url(#letterSun)';
-  const ink = book?'#ffe5a3':night?'#211d47':'#442543';
-  const letters = [...'胡闹魔法'].map((letter,index)=>{
-    const shift = book ? [6,0,1,5] : night ? [1,-6,-6,1] : [7,-6,4,-10];
-    const tilt = book ? [-6,4,-3,6] : night ? [0,0,0,0] : [-9,5,-5,8];
+  const face = book?'#595491':'url(#letterMoon)';
+  const ink = '#211d47';
+  const letters = [...GAME_TITLE].map((letter,index)=>{
+    const shift = book ? [6,0,1,5] : [1,-6,-6,1];
+    const tilt = book ? [-6,4,-3,6] : [0,0,0,0];
     return `<text text-anchor="middle" transform="translate(${99+index*134} ${191+shift[index]}) rotate(${tilt[index]})" font-size="${night?140:148}">${letter}</text>`;
   }).join('');
   return `<svg viewBox="0 0 600 270" aria-hidden="true"><defs>
     ${gradient('letterMoon',['#fffef0','#ffefbc','#ffba66'])}
-    ${gradient('letterSun',['#fffdea','#fff4b4','#ffcd51'])}
     ${gradient('hatPurple',['#241e48','#554494','#312855'],'diagonal')}
     <g id="school-name" font-family="MenuTitle,Book,sans-serif" stroke-linejoin="round" paint-order="stroke">${letters}</g>
   </defs>
@@ -54,13 +90,12 @@ export function emblem(version) {
     <path d="M24 100 8 135 24 170M576 100 592 135 576 170"/></g>
     ${star(300,38,19)}${star(300,231,19)}${star(47,56,9)}${star(553,56,9)}${star(47,213,9)}${star(553,213,9)}`:''}
   <g transform="rotate(${night?0:-4} 300 144)">
-    ${book?'':`<use href="#school-name" fill="${ink}" stroke="${night?'#e5b970':'#fff2bc'}" stroke-width="${night?10:27}" y="8"/>
-      <use href="#school-name" fill="${ink}" stroke="${ink}" stroke-width="${night?8:20}" y="8"/>
-      <use href="#school-name" fill="${ink}" stroke="${ink}" stroke-width="${night?9:19}"/>`}
+    ${night?`<use href="#school-name" fill="${ink}" stroke="#e5b970" stroke-width="10" y="8"/>
+      <use href="#school-name" fill="${ink}" stroke="${ink}" stroke-width="8" y="8"/>
+      <use href="#school-name" fill="${ink}" stroke="${ink}" stroke-width="9"/>`:''}
     <use href="#school-name" fill="${book?'#cb8743':'#a45933'}" stroke="${book?'#ffefb9':'#663341'}" stroke-width="${book?6:4}" y="5"/>
-    <use href="#school-name" fill="${face}" stroke="${book?face:night?'#ffeba4':'#fff2bf'}" stroke-width=".8"/>
-    ${night?'':`<path d="M74 239Q208 199 534 232Q333 226 146 250L165 237Z" fill="${book?'#ba4431':ink}"/><path d="M126 231Q289 212 440 229Q301 219 126 231" fill="#fdbb4c"/>
-    ${star(489,228,17,'#de7136')}${star(533,45,23,'#ff9a27')}${star(556,23,8,'#ffdf6a')}${star(336,44,11,book?'#bd4631':'#fff8cd')}`}
-    ${!book&&!night?`<g transform="translate(94 72) rotate(-19) scale(.63)">${hat()}</g>`:''}
+    <use href="#school-name" fill="${face}" stroke="${book?face:'#ffeba4'}" stroke-width=".8"/>
+    ${book?`<path d="M74 239Q208 199 534 232Q333 226 146 250L165 237Z" fill="#ba4431"/><path d="M126 231Q289 212 440 229Q301 219 126 231" fill="#fdbb4c"/>
+    ${star(489,228,17,'#de7136')}${star(533,45,23,'#ff9a27')}${star(556,23,8,'#ffdf6a')}${star(336,44,11,'#bd4631')}`:''}
   </g></svg>`;
 }

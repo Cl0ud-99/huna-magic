@@ -3,7 +3,7 @@ import schoolMarkup from './school.html?raw';
 import { assign, chooseVoice } from './seats.js';
 import { ClassTrip, partyRoles } from './trip.js';
 import { DIFFICULTY, MAPS } from '../campaign/route.js';
-import { crossing, travel } from './passage.js';
+import { bounceHud, travel } from './passage.js';
 
 document.body.insertAdjacentHTML('beforeend',schoolMarkup);
 const clips = import.meta.glob('./voices/*.mp3',{eager:true,import:'default',query:'?url'});
@@ -22,7 +22,7 @@ const labels = ['玩家','人机 1','人机 2','人机 3'];
 const key = 'huna.classroom.v1';
 let muted = false, boost = false, solo = false, slot = 0;
 let team = Array(4).fill(null);
-let stage, looking, chime, noticeTimer, createAtlas, atlas, game;
+let stage, looking, chime, noticeTimer, createAtlas, atlas, game, gameReady;
 
 function hint(message) {
   clearTimeout(noticeTimer);
@@ -144,6 +144,7 @@ function setMuted(value) {
 function showSchool(view) {
   const fighting = view==='battle';
   app.hidden = !fighting;
+  app.inert = false;
   school.hidden = fighting;
   classroom.hidden = view!==null;
   maps.hidden = !view || fighting;
@@ -162,8 +163,20 @@ function backToClass() {
   });
 }
 
-function chooseStation(route=[],advance) {
-  return travel('atlas',()=>{
+function loadGame() {
+  gameReady ??= import('../main.js').then(module=>{
+    app.append(module.ui.root);
+    game = module;
+    return game.warmBattle();
+  }).catch(error=>{
+    gameReady = null;
+    throw error;
+  });
+  return gameReady;
+}
+
+async function chooseStation(route=[],advance) {
+  await travel('atlas',()=>{
     atlas ??= createAtlas();
     showSchool(atlas);
     atlas.open({
@@ -174,26 +187,32 @@ function chooseStation(route=[],advance) {
       onConfirm:mapId=>depart(mapId,route.length,advance),
     });
   });
+  if (!game) loadGame().catch(error=>console.warn('战场预加载失败',error));
 }
 
 async function depart(mapId,rank,advance) {
   const map = MAPS.find(entry=>entry.id===mapId);
   try {
-    await travel('battle',async ()=>{
-      showSchool('battle');
+    await travel('battle',async motion=>{
+      get('#destination span').textContent = '正在前往' + map.arena + '…';
+      await loadGame();
+      stage.show('battle');
+      app.inert = true;
+      app.hidden = false;
       if (advance) {
         advance(mapId);
-        return;
+      } else {
+        const roles = partyRoles(team,boost);
+        const run = new ClassTrip(mapId);
+        game.ui.mute(game.audio.setMuted(muted));
+        if (!muted) void game.audio.unlock();
+        game.startMatch('campaign',{trip:{run,roles,chooseStation,onExit:backToClass}});
       }
-      const roles = partyRoles(team,boost);
-      const run = new ClassTrip(mapId);
-      if (!game) {
-        game = await import('../main.js');
-        app.append(game.ui.root);
-      }
-      game.ui.mute(game.audio.setMuted(muted));
-      if (!muted) void game.audio.unlock();
-      game.startMatch('campaign',{trip:{run,roles,chooseStation,onExit:backToClass,crossing}});
+      const arrival = game.prepareArrival();
+      if (motion) await atlas.fly(stage.renderer,arrival);
+      showSchool('battle');
+      arrival.land();
+      if (motion) bounceHud(game.ui.root);
     },map.arena,`第 ${rank+1} 站 · ${DIFFICULTY[rank]}`);
   } catch (error) {
     console.error(error);

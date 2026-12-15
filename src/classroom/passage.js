@@ -49,14 +49,58 @@ async function sweep(opening,axis) {
   await Promise.allSettled(animations.map(animation=>animation.finished));
 }
 
-export function crossing() {
-  return !veil.hidden;
+export function bounceHud(root) {
+  const wave = root.querySelector('.hm-wave');
+  const status = root.querySelector('.hm-wave-status');
+  const controls = root.querySelector('.hm-debug');
+  const keys = root.querySelector('.hm-keys');
+  const cards = [...root.querySelectorAll('.hm-hearts [data-hero]:not([hidden])')];
+  const stacked = getComputedStyle(status).position !== 'absolute';
+  const leftControls = controls.getBoundingClientRect().left < innerWidth / 2;
+  const timing = { composite:'add', fill:'backwards' };
+  const panels = [
+    [wave,'top',0],
+    ...cards.map((card,index)=>[card,'left',40+index*55]),
+    [controls,leftControls?'left':'right',95],
+    [status,stacked?'left':'top',stacked?40+cards.length*55:155],
+    [keys,'bottom',175],
+  ].map(([element,edge,delay])=>({element,edge,delay,rect:element.getBoundingClientRect()}));
+
+  wave.querySelector('b').getAnimations().find(animation=>animation.animationName==='hmStamp')?.cancel();
+  for (const {element,edge,delay,rect} of panels) {
+    if (!rect.width) continue;
+    const start = { left:-rect.right-44, right:innerWidth-rect.left+44,
+      top:-rect.bottom-44, bottom:innerHeight-rect.top+44 }[edge];
+    const horizontal = edge==='left' || edge==='right';
+    const impact = -Math.sign(start)*Math.min(21,Math.abs(start)*.115);
+    const margin = Math.max(0,Math.min(rect.left,innerWidth-rect.right)-5);
+    const spread = horizontal ? 1.035 : Math.min(1.09,1+2*margin/rect.width);
+    const frame = (offset,distance,stretch,cross,easing='ease-in-out')=>({
+      offset, easing,
+      transform:horizontal
+        ? `translateX(${distance}px) scale(${stretch},${cross})`
+        : `translateY(${distance}px) scale(${cross},${stretch})`,
+    });
+    element.animate([
+      frame(0,start,1.1,.94,'cubic-bezier(.27,.24,.58,.73)'),
+      frame(.28,0,1.04,.97,'cubic-bezier(.2,.6,.4,1)'),
+      frame(.4,impact,.88,spread),
+      frame(.63,-impact*.26,1.035,.975),
+      frame(.82,impact*.16,.98,1+(spread-1)*.2),
+      frame(1,0,1,1),
+    ],{...timing,duration:560,delay});
+  }
+
+  root.querySelectorAll('.hm-hpbar.ally').forEach((bar,index)=>{
+    bar.animate([{transform:'scale(0)'},{transform:'scale(1)'}],
+      {...timing,duration:340,delay:70+index*35,easing:'cubic-bezier(.26,1.8,.48,1)'});
+  });
 }
 
 export async function travel(view,swap,title='',detail='') {
-  if (crossing()) return;
+  if (!veil.hidden) return;
   const motion = !reduced.matches && !!veil.animate;
-  const axis = view==='atlas' || view==='battle' ? 'Y' : 'X';
+  const axis = view==='atlas' ? 'Y' : 'X';
   veil.dataset.view = view;
   veil.dataset.axis = axis;
   veil.querySelector('strong').textContent = title;
@@ -64,8 +108,9 @@ export async function travel(view,swap,title='',detail='') {
   veil.hidden = false;
   window.addEventListener('keydown',blockKeys,true);
   try {
+    if (view==='battle') return await swap(motion);
     if (motion) await sweep(false,axis);
-    const hold = wait(motion ? view==='battle' ? 400 : 70 : 0);
+    const hold = wait(motion ? 70 : 0);
     await swap();
     await nextFrame();
     await nextFrame();

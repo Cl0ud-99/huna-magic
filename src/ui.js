@@ -1,5 +1,5 @@
 // 调试按钮（重置沙盘 / 测试压扁）默认隐藏：按 ` 键或在地址后加 ?debug 显示；快捷键 Backspace / T 一直有效。
-import { ELEMENT_LIST, ULT } from './config.js';
+import { GAME_TITLE, ELEMENT_LIST, ULT } from './config.js';
 import { CSS } from './ui/style.js';
 import { ULT_CSS } from './ui/ultStyle.js';
 import { HUD_CSS, SEAT_COLORS } from './ui/hudStyle.js';
@@ -50,7 +50,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   root.innerHTML = `
     <div class="hm-vignette" aria-hidden="true"></div>
     <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
-    <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>胡闹魔法</b><i>浮空炼金露台</i></div>
+    <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>${GAME_TITLE}</b><i>浮空炼金露台</i></div>
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
       <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>

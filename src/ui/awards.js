@@ -1,5 +1,6 @@
 // 结算颁奖：四位角色各自统计，奖项从中挑人；玩家操控的那位名字后标“（你）”。
 import { ROLES, ROLE_ORDER } from '../roles.js';
+import { GAME_TITLE } from '../config.js';
 import { REWARDS } from '../campaign/content.js';
 
 const TRAITOR_QUOTES = {
@@ -40,7 +41,7 @@ export function renderAwards(card, result, stats, onRestart, onRetry) {
   const journey=stats.tripTotal ? `已挑战 ${stats.wave} / ${stats.tripTotal} 关` : stats.station?'六站战役':'三层完整战役';
   const progress=campaign?`${stats.station??stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':journey}`:`第 ${stats.wave} 波`;
   card.innerHTML = `
-    <div class="hm-award-head"><small>⚜ 魔法学院考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '队员'}</p></div>
+    <div class="hm-award-head"><small>⚜ ${GAME_TITLE}考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '队员'}</p></div>
     ${campaign && stats.build?.length ? `<p>本局成长卡 · ${stats.build.map(id=>REWARDS[id].name).join('、')}</p>` : ''}
     <div class="hm-award-grid">${awards(stats).map((a) => `<article><div>${a.icon}</div><b>${a.title}</b><strong>${who(a.winner, me)}</strong><small>${a.data}</small><p>“${a.quote}”</p></article>`).join('')}</div>
     ${campaign && !stats.tripTotal && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}

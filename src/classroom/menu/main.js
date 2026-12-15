@@ -1,13 +1,14 @@
 import './style.css';
+import { GAME_TITLE } from '../../config.js';
 import { morning } from './morning.js';
 import { journal } from './journal.js';
 import { midnight } from './midnight.js';
 import { emblem, icon } from './ornaments.js';
 
 const versions = {
-  A: {name:'晨光学院', draw:morning, object:'纸飞机', lines:['后排传来的纸条，上面只写了一个「到」。','这架飞机已经迟到三圈了。','快藏好，老师在往这边看。']},
-  B: {name:'课桌手册', draw:journal, object:'值日猫', lines:['喵。今天的作业被我压住了。','这枚爪印算你签到。','嘘，我在替老师监考。']},
-  C: {name:'夜间星盘', draw:midnight, object:'月亮', lines:['今晚的流星，是谁的作业？','星星都到齐了。还差后排那位。','月亮替你请过假了。老师没批。']},
+  A: {name:'晨光云海', symbol:'sun', draw:morning, object:'纸飞机', lines:['后排传来的纸条，上面只写了一个「到」。','这架飞机已经迟到三圈了。','快藏好，老师在往这边看。']},
+  B: {name:'课桌手册', symbol:'book', draw:journal, object:'值日猫', lines:['喵。今天的作业被我压住了。','这枚爪印算你签到。','嘘，我在替老师监考。']},
+  C: {name:'夜间星盘', symbol:'moon', draw:midnight, object:'月亮', lines:['今晚的流星，是谁的作业？','星星都到齐了。还差后排那位。','月亮替你请过假了。老师没批。']},
 };
 const keys = Object.keys(versions);
 const arrow = '<svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8"/></svg>';
@@ -15,15 +16,15 @@ const arrow = '<svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d=
 export function createMenu(school,initial,setMuted,enter) {
   const menu = document.createElement('section');
   menu.id = 'foyer';
-  menu.setAttribute('aria-label','胡闹魔法主菜单');
+  menu.setAttribute('aria-label',GAME_TITLE+'主菜单');
   menu.innerHTML = `
-    <div class="variants" role="group" aria-label="切换主菜单方案">
-      ${keys.map(key=>`<button data-version="${key}" aria-label="${key} ${versions[key].name}" title="${versions[key].name}  ·  左右键切换">${key}</button>`).join('')}
+    <div class="variants" role="group" aria-label="切换主菜单主题">
+      ${keys.map(key=>`<button data-version="${key}" aria-label="${versions[key].name}" aria-keyshortcuts="${key}" title="${versions[key].name}  ·  ${key}">${icon(versions[key].symbol)}</button>`).join('')}
     </div>
     <button id="foyer-sound">${school.querySelector('#sound').innerHTML}</button>
     <div class="spread">
       <div class="scenery" aria-hidden="true"></div>
-      <div class="wordmark" role="heading" aria-level="1" aria-label="胡闹魔法"></div>
+      <div class="wordmark" role="heading" aria-level="1" aria-label="${GAME_TITLE}"></div>
       <button id="secret" tabindex="-1"></button>
       <div class="options">
         <button id="one">${icon('hat')}<span>单人模式<em>独自上课，可选普通或加强</em></span>${arrow}</button>
