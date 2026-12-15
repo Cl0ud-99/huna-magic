@@ -7,12 +7,14 @@ import { sculpt } from './sculpt.js';
 import { cat, plush } from './newLooks.js';
 import { penguin, director, titan } from './guests.js';
 import { taffy } from './taffy.js';
+import {castLooks} from './castLooks.js';
 export { RIG_ACTIONS, buildAimRing } from './wizardModel-v3.js';
 import {doubao,dragon,snow,lubi,pig,player} from './classicLooks.js';
 const builders=new Map([['doubao',doubao],['nailong',dragon],['nailong_baby',dragon],['xuewang',snow],['xuewang_ball',snow],['lubi',lubi],['zhuzhuxia',pig],['laoda',player],['maodie',cat],['maodie_maid',cat],['anon',plush],['anon_school',plush]]);
 builders.set('gugugaga',penguin).set('dario',director).set('spring',titan).set('armor',titan);
 builders.set('dario_xmas',director);
 builders.set('taffy',taffy).set('taffy_cat',taffy);
+for(const [key,builder] of Object.entries(castLooks))builders.set(key,builder);
 export function buildWizard(options={}) {
  const key=({loopy:'lubi',ggbond:'zhuzhuxia',kobe:'laoda'})[options.look]??options.look;
  const builder=builders.get(key);
@@ -46,7 +48,7 @@ export function animateWizardRig(model,dt=0,options={}){
  }
  if(model?.face&&Number.isFinite(options.energy))model.rig.state.energy=Math.max(.35,Math.min(1.6,options.energy));
  const motion=model?.face?.animate(options.faceProgress??options.progress);
- model?.rig?.gesture?.pose(options.progress,motion);
+ model?.rig?.gesture?.pose(options.progress,motion,options);
  model?.rig?.perform?.(motion);
  model?.rig?.bendNeck?.();
  model?.rig?.ground?.();

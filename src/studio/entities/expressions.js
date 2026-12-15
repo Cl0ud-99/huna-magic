@@ -27,8 +27,8 @@ const poses={
 
 export function bindFace(model,key){
   const family=aliases[key]??key;
-  const [height,width,eyeHeight,span]=faces[family];
   const original=[],eyes=model.eyes,head=eyes[0].group.parent;
+  const [height,width,eyeHeight,span]=head.userData.expressionSize??faces[family];
   const {worldOrigin:origin,faceSurface:surface}=head.userData;
   const depth=surface(0,height),emoji=bindEmoji(head,eyes,family);
   const effects=bindComicEffects(model,family,span,height);

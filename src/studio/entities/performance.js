@@ -2,6 +2,13 @@ import {MathUtils} from 'three';
 import {register} from './gesture.js';
 
 export const styles={
+  fizz:        {tempo:1.17,delay:.015,lean:1.06,rubbery:1.15,signature:'凑近话筒，握拳反问'},
+  postcoon:    {tempo:1.08,delay:.07,lean:-.86,rubbery:.87,signature:'侧头点名，尾巴翘高'},
+  melon:       {tempo:.84,delay:.14,lean:.68,rubbery:1.04,signature:'眯眼打量，歪头挑瓜'},
+  berry:       {tempo:1.21,delay:.01,lean:-1,rubbery:1.22,signature:'左右踏步，卷发轻摆'},
+  chili:       {tempo:1.14,delay:.045,lean:1,rubbery:.97,signature:'踮脚甩手，发梢晃动'},
+  leopard:     {tempo:.96,delay:.085,lean:-.74,rubbery:.82,signature:'仰头开嗓，抬手打拍'},
+  digger:      {tempo:.82,delay:.065,lean:.71,rubbery:.69,signature:'缩肩咧嘴，笑得直点头'},
   taffy:       {tempo:1.1,delay:.06,lean:1,rubbery:.83,signature:'抬手憋笑，双辫甩开'},
   taffy_cat:   {tempo:1.19,delay:.03,lean:-.83,rubbery:1,signature:'捂嘴歪头，猫耳连抖'},
   spring:      {tempo:1,delay:0,lean:1,rubbery:1.06,signature:'仰头大笑，弹簧来回颤'},
@@ -49,6 +56,36 @@ export function bindPerformance(model,key){
     const flourish=idle?beat:0;
     const chuckle=idle?laugh:0;
     switch(key){
+      case 'fizz':
+        head.rotation.x+=.14*beat+.06*trail;
+        armL.rotation.x-=.34*flourish;spine.rotation.x+=.12*chuckle;
+        break;
+      case 'postcoon':
+        tail.rotation.z-=.38*beat;tail.rotation.y+=.46*trail;
+        joints.lockL.rotation.z+=.17*trail;joints.lockR.rotation.z-=.17*trail;
+        head.rotation.y-=.18*swing*beat;
+        break;
+      case 'melon':
+        head.rotation.z+=.14*trail;head.rotation.x+=.09*beat;
+        spine.rotation.y+=.16*chuckle*bounce;
+        break;
+      case 'berry':
+        joints.lockL.rotation.z+=.13*trail-.18*beat;joints.lockR.rotation.z+=.13*trail+.18*beat;
+        legL.rotation.x+=.38*bounce*flourish;legR.rotation.x-=.38*bounce*flourish;
+        break;
+      case 'chili':
+        joints.lockL.rotation.x-=.19*trail;joints.lockR.rotation.x-=.22*trail;
+        joints.tip.rotation.z-=.26*flutter*beat;
+        spine.position.y+=.058*flourish*Math.abs(bounce);armL.rotation.z-=.46*flourish;
+        break;
+      case 'leopard':
+        armL.rotation.x-=.44*flourish;joints.tip.rotation.z+=.06*trail;
+        head.rotation.x-=.22*chuckle;
+        break;
+      case 'digger':
+        head.rotation.x+=.11*beat*bounce;
+        spine.rotation.x+=.18*flourish*bounce;head.rotation.z-=.13*trail;
+        break;
       case 'taffy': case 'taffy_cat': case 'anon': case 'anon_school':{
         const cat=key==='taffy_cat',braid=key==='taffy';
         const toss=(braid?.29:cat?.24:.105)*trail;

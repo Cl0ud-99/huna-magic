@@ -1,17 +1,26 @@
 import * as THREE from 'three';
+import {poseWeapon} from './weaponMotion.js';
+import {bindHold} from './holds.js';
 
 const profiles={
-  taffy:        {grip:[.55,.52,.25], elbow:.42, lean:.36, wind:.73, snap:.49, recoil:.31, reach:.23, swing:.46},
+  fizz:         {grip:[.54,.59,.29], elbow:.48, lean:.21, wind:.86, snap:.44, recoil:.39, reach:.47, swing:.39},
+  postcoon:     {grip:[.255,.39,.355], elbow:.56, lean:.11, wind:.63, snap:.49, recoil:.23, reach:.31, swing:.44},
+  melon:        {grip:[.59,.43,.24], elbow:.42, lean:.17, wind:.75, snap:.61, recoil:.33, reach:.25, swing:.29},
+  berry:        {grip:[.53,.48,.24], elbow:.45, lean:.34, wind:.91, snap:.5, recoil:.36, reach:.24, swing:.49},
+  chili:        {grip:[.39,.51,.33], elbow:.6,  lean:.11, wind:.88, snap:.47, recoil:.27, reach:.42, swing:.42},
+  leopard:      {grip:[.57,.61,.28], elbow:.54, lean:.16, wind:.57, snap:.52, recoil:.21, reach:.32, swing:.35},
+  digger:       {grip:[.59,.49,.23], elbow:.47, lean:.19, wind:.77, snap:.55, recoil:.36, reach:.4,  swing:.24, brace:[-.199,-.151,.025]},
+  taffy:        {grip:[.55,.52,.25], elbow:.42, lean:.36, wind:.73, snap:.49, recoil:.31, reach:.23, swing:.46, brace:[-.235,-.074,-.032]},
   taffy_cat:    {grip:[.57,.58,.28], elbow:.52, lean:.24, wind:.96, snap:.56, recoil:.23, reach:.31, swing:.33},
   gugugaga:     {grip:[.46,.49,.23], elbow:.46, lean:.44, wind:.71, snap:.56, recoil:.33, reach:.23, swing:.51},
   dario:        {grip:[.51,.65,.23], elbow:.53, lean:.18, wind:.48, snap:.48, recoil:.19, reach:.35, swing:.24},
-  dario_xmas:   {grip:[.53,.61,.23], elbow:.59, lean:.15, wind:.65, snap:.5, recoil:.23, reach:.38, swing:.34},
+  dario_xmas:   {grip:[.53,.61,.23], elbow:.59, lean:.15, wind:.65, snap:.5, recoil:.23, reach:.38, swing:.34, brace:[-.238,-.14,.023]},
   spring:       {grip:[.59,.51,.26], elbow:.44, lean:.08, wind:.83, snap:.53, recoil:.27, reach:.21, swing:.46},
   armor:        {grip:[.65,.54,.29], elbow:.51, lean:.06, wind:.62, snap:.57, recoil:.19, reach:.29, swing:.26},
   maodie:       {grip:[.50,.48,.29], elbow:.56, lean:.38, wind:.95, snap:.49, recoil:.38, reach:.27, swing:.48},
   maodie_maid:  {grip:[.52,.59,.24], elbow:.45, lean:.19, wind:.45, snap:.57, recoil:.18, reach:.16, swing:.33},
-  anon:         {grip:[.54,.51,.25], elbow:.42, lean:.49, wind:.82, snap:.55, recoil:.35, reach:.19, swing:.54},
-  anon_school:  {grip:[.55,.63,.25], elbow:.57, lean:.16, wind:.39, snap:.46, recoil:.14, reach:.35, swing:.21},
+  anon:         {grip:[.57,.61,.28], elbow:.42, lean:.12, wind:.82, snap:.55, recoil:.35, reach:.19, swing:.54},
+  anon_school:  {grip:[.26,.51,.46], elbow:.57, lean:.23, wind:.39, snap:.46, recoil:.14, reach:.35, swing:.21},
   doubao:       {grip:[.53,.46,.23], elbow:.47, lean:.28, wind:.89, snap:.53, recoil:.32, reach:.27, swing:.51},
   nailong:      {grip:[.60,.67,.29], elbow:.58, lean:.22, wind:.68, snap:.59, recoil:.27, reach:.44, swing:.43},
   nailong_baby: {grip:[.49,.43,.19], elbow:.40, lean:.52, wind:1.09,snap:.60, recoil:.44, reach:.20, swing:.60},
@@ -19,7 +28,7 @@ const profiles={
   xuewang_ball: {grip:[.56,.39,.22], elbow:.38, lean:.44, wind:.98, snap:.56, recoil:.42, reach:.19, swing:.59},
   lubi:         {grip:[.57,.43,.25], elbow:.52, lean:.32, wind:.73, snap:.61, recoil:.28, reach:.24, swing:.39},
   zhuzhuxia:    {grip:[.58,.52,.23], elbow:.46, lean:.23, wind:.67, snap:.44, recoil:.24, reach:.39, swing:.32},
-  laoda:        {grip:[.57,.84,.31], elbow:.54, lean:.36, wind:.84, snap:.54, recoil:.20, reach:.54, swing:.38}
+  laoda:        {grip:[.57,.84,.31], elbow:.54, lean:.36, wind:.84, snap:.54, recoil:.20, reach:.54, swing:.38, brace:[-.244,-.039,.017]}
 };
 
 const vector=values=>new THREE.Vector3(...values);
@@ -117,12 +126,21 @@ export function bindGesture(model,key){
   const spineOrigin=vector(rig.spine.userData.worldOrigin),headOrigin=vector(rig.head.userData.worldOrigin);
   let folded=false;
   const grip=vector(profile.grip),free=vector(rig.handL.userData.worldOrigin);
-  const finger=staff.getObjectByName('snapFinger');
-  const thumb=staff.getObjectByName('snapThumb'),cuff=staff.getObjectByName('wristCuff');
+  const weapon=staff.children[0];
+  register(rig,'weapon',weapon);
+  weapon.traverse(node=>{
+    if(node!==weapon&&node.name)register(rig,node.name,node);
+  });
+  const {snapFinger:finger,snapThumb:thumb,wristCuff:cuff,foamHandle,neckGrip}=rig.joints;
+  const support=foamHandle??neckGrip;
+  const brace=profile.brace&&vector(profile.brace);
   const vertical=new THREE.Vector3(0,1,0),forearm=new THREE.Vector3(),inverse=new THREE.Quaternion();
   const axis=new THREE.Vector3(),tangent=new THREE.Vector3(),turn=new THREE.Quaternion();
-  if(finger)for(const joint of [finger,thumb,cuff])register(rig,joint.name,joint);
   const right=new THREE.Vector3(),left=new THREE.Vector3();
+  function offhandPoint(local){
+    return cover.copy(local).multiply(weapon.scale).applyQuaternion(weapon.quaternion).add(weapon.position)
+      .applyQuaternion(staff.quaternion).applyQuaternion(rig.handR.quaternion).add(right);
+  }
   function bringHandsIn(hug){
     if(key.startsWith('taffy')){
       cover.set(-.058,.79,.423).sub(headOrigin).applyQuaternion(rig.head.quaternion).add(rig.head.position).add(spineOrigin);
@@ -135,7 +153,22 @@ export function bindGesture(model,key){
     }
   }
   const {wind,snap,recoil,reach,swing,lean}=profile;
-  rig.gesture={reset(){arms?.forEach(arm=>arm.reset());folded=false},pose(progress,motion){
+  const sampleHold=bindHold(rig,key,.36+.32*swing);
+  function alignGrip(){
+    axis.copy(vertical).applyQuaternion(staff.quaternion).applyQuaternion(rig.handR.quaternion);
+    forearm.subVectors(rig.handR.position,rig.joints.elbowR.position).normalize();
+    const alignment=axis.dot(forearm);
+    if(Math.abs(alignment)>.5){
+      tangent.copy(axis).addScaledVector(forearm,-alignment);
+      const outward=Math.max(0,.14-tangent.x)*smooth(Math.abs(alignment),.5,.75);
+      tangent.x+=outward;
+      tangent.addScaledVector(forearm,-outward*forearm.x).normalize();
+      tangent.multiplyScalar(Math.sqrt(.75)).addScaledVector(forearm,.5*Math.sign(alignment));
+      turn.setFromUnitVectors(axis,tangent);
+      rig.handR.quaternion.premultiply(turn);
+    }
+  }
+  rig.gesture={reset(){arms?.forEach(arm=>arm.reset());folded=false},pose(progress,motion,options={}){
     const {action,actionTime,time}=rig.state;
     const fraction=duration=>progress??((actionTime/duration)%1);
     const phase=progress!=null?progress*2*Math.PI:action==='run'?actionTime*10.5:action==='victory'?actionTime*7.5:time*2.2;
@@ -163,11 +196,33 @@ export function bindGesture(model,key){
     }
     const lift=action==='victory'?.31+.17*cheer:.24*leap+.18*hit;
     const fold=wind*raise+.45*hit+.34*cheer;
+    const strength=action==='idle'?1:action==='run'?.48:action==='cast'?.52-.46*smooth(cast,.06,.37)*(1-smooth(cast,.74,1)):
+      action==='down'?.39*(1-down):action==='hit'?.45*(1-hit):action==='jump'?.44-.23*leap:.26;
+    const {hand,wrist,relax,show,ready}=sampleHold(progress,options,strength);
     rig.spine.rotation.z+=recoil*(.62*raise-.83*thrust+.57*kick)+run*swing*.22;
     rig.spine.rotation.y-=.44*thrust;
     rig.spine.rotation.x+=recoil*(.43*raise-.75*kick);
     if(rig.meta.hasSeparateHead)rig.head.rotation.z+=recoil*(.46*raise+.48*thrust-.6*kick)+.095*wave;
-    right.copy(grip);
+    poseWeapon(key,rig.joints,{phase,cast,raise,thrust,kick,run,idle,cheer,relax,show,ready});
+    right.copy(grip).add(hand);
+    if(support){
+      const {handR,armR,armL}=rig.joints;
+      const bounce=.018*idle+.034*Math.abs(run)+.065*cheer;
+      right.y+=bounce+.048*raise+.039*leap+.022*hit;
+      right.z+=.032*run+.13*thrust+.055*down;
+      armR.position.fromArray(rig.rest.armR.pos);
+      armL.position.fromArray(rig.rest.armL.pos);
+      const turnIn=foamHandle ? .35 : .06;
+      handR.rotation.set(wrist.x,turnIn+wrist.y+.09*run+.21*thrust-.16*raise,
+        -lean+wrist.z-.13*raise+.07*thrust-.13*cheer+.08*run-.025*idle,'YXZ');
+      staff.rotation.set(0,0,0);
+      if(neckGrip)right.addScaledVector(axis.copy(vertical).applyQuaternion(handR.quaternion),-weapon.position.y);
+      arms[0].pose(right,.55+.28*raise+.15*ready-.11*relax);
+      alignGrip();
+      arms[1].pose(offhandPoint(support.position),.46+.14*cheer+.23*show-.12*relax);
+      rig.handL.quaternion.copy(handR.quaternion);
+      return;
+    }
     right.x+=.085*raise+.085*thrust+.065*Math.abs(run)+.15*down+.06*wave;
     right.y+=lift+.23*fold+(.14+.29*recoil)*thrust+.12*run*swing+.028*idle-.06*down;
     right.z+=.12*run-.19*raise+reach*thrust+.09*hit+.08*down;
@@ -175,6 +230,9 @@ export function bindGesture(model,key){
     left.x-=.07+.18*raise+.11*thrust+.22*down+.26*lift+.12*Math.abs(run);
     left.y+=lift+.12*raise+.14*thrust+.055*run-.02*idle+.14*down;
     left.z+=.03-.15*run+.11*raise-.21*thrust+.12*down;
+    left.x+=.063*relax-.102*show+.093*ready;
+    left.y+=-.042*relax+.113*show+.119*ready;
+    left.z+=.025*relax+.051*show+.14*ready;
     if(key==='nailong'&&(rig.state.laugh>0||model.face?.mode==='laugh'&&action==='idle')){
       const rock=Math.sin(time*12);
       left.set(-.116,.721+.042*rock,.348);right.set(.157,.709-.037*rock,.358);
@@ -183,6 +241,24 @@ export function bindGesture(model,key){
     }else if(finger){
       right.y+=.12*raise+.07*thrust;
       right.z+=.065*raise;
+    }else if(key==='digger'){
+      const scoop=smooth(cast,.48,.69)*(1-smooth(cast,.75,1));
+      rig.joints.boom.rotation.z=.55*raise-.63*thrust-.26*scoop+.28*show;
+      rig.joints.stick.rotation.z=.42*thrust-.8*scoop+.31*ready;
+      rig.joints.scoop.rotation.z=.37*raise-1.24*scoop-.47*ready;
+      left.y+=.18*raise;left.z+=.31*thrust;
+    }else if(key==='fizz'){
+      left.x+=.17*raise;left.y+=.21+.22*raise;left.z+=.14+.35*kick;
+      left.lerp(cover.set(-.228,.854,.394),ready);
+    }else if(key==='chili'){
+      right.y+=.15*raise-.075*thrust;left.x-=.18*kick;
+    }else if(key==='leopard'){
+      const roar=smooth(cast,.43,.56)*(1-smooth(cast,.67,.84));
+      const {cubHead,cubJaw,cubTail}=rig.joints;
+      cubHead.rotation.set(-.1+.19*raise-.81*roar-.05*idle,.1*idle+.14*roar,.09+.18*raise+.21*thrust);
+      cubJaw.scale.y+=.91*roar+.44*cheer;
+      cubTail.rotation.z=.22*idle+.29*run-.42*raise+.47*thrust-.24*kick;
+      left.y+=.16*raise+.07*roar;left.z+=.25*raise;
     }else if(key==='laoda'){
       right.y+=.23*raise+.12*thrust;
       left.x+=.24;left.y-=.22;left.z+=.22*raise;
@@ -192,14 +268,14 @@ export function bindGesture(model,key){
       rig.hips.position.y+=.105*(raise+kick);
       rig.hips.rotation.z-=.13*thrust;
     }
-    if(hug)bringHandsIn(hug);
-    arms[0].pose(right,.25+fold+.24*idle-.2*thrust);
-    arms[1].pose(left,.22+.37*raise+.17*run);
-    rig.handL.rotation.z=-.32*raise-.48*lift+.26*run;
+    arms[0].pose(right,.25+fold+.24*idle-.2*thrust+.26*ready+.13*show-.08*relax);
+    rig.handL.rotation.z=-.32*raise-.48*lift+.26*run-.38*show+.29*ready;
+    const flex=.22+.37*raise+.17*run+.29*ready+.11*show;
     if(finger){
+      arms[1].pose(left,flex);
       const pinch=smooth(cast,.13,snap-.09)*(1-smooth(cast,snap-.015,snap+.034));
       const release=smooth(cast,snap-.015,snap+.034)*(1-smooth(cast,snap+.12,.96));
-      rig.handR.rotation.set(.24+.16*run-.31*raise+.56*release,-.24+.28*thrust,-.42+.24*raise-.38*release+.13*wave);
+      rig.handR.rotation.set(.24+.16*run-.31*raise+.56*release+wrist.x,-.24+.28*thrust+wrist.y,-.42+.24*raise-.38*release+.13*wave+wrist.z);
       staff.rotation.set(0,0,0);
       forearm.subVectors(rig.handR.position,rig.joints.elbowR.position).normalize();
       forearm.applyQuaternion(inverse.copy(rig.handR.quaternion).invert());
@@ -211,17 +287,22 @@ export function bindGesture(model,key){
     rig.handR.rotation.set(.12-.43*raise+(.88-.68*recoil)*thrust+.24*run,.17*thrust,-lean-.32*fold+.17*wave);
     staff.rotation.set(-.36*wind*raise+.12*thrust-.56*recoil*kick-.41*run+.09*idle+.32*leap+.57*down,0,
       -.54*wind*raise-.31*thrust-.23*kick+.43*swing*run+.09*idle-.44*wave-.51*hit-.63*down);
-    axis.copy(vertical).applyQuaternion(staff.quaternion).applyQuaternion(rig.handR.quaternion);
-    forearm.subVectors(rig.handR.position,rig.joints.elbowR.position).normalize();
-    const alignment=axis.dot(forearm);
-    if(Math.abs(alignment)>.5){
-      tangent.copy(axis).addScaledVector(forearm,-alignment);
-      const outward=Math.max(0,.14-tangent.x)*smooth(Math.abs(alignment),.5,.75);
-      tangent.x+=outward;
-      tangent.addScaledVector(forearm,-outward*forearm.x).normalize();
-      tangent.multiplyScalar(Math.sqrt(.75)).addScaledVector(forearm,.5*Math.sign(alignment));
-      turn.setFromUnitVectors(axis,tangent);
-      rig.handR.quaternion.premultiply(turn);
+    if(['melon','chili','digger','laoda','anon','xuewang_ball'].includes(key)){
+      rig.handR.rotation.set(.05*run-.19*raise+.21*thrust,.13*thrust,.08*idle-.08*run);
+      staff.rotation.set(0,0,key==='chili'?.48*raise-.21*thrust:.09*wave);
+    }else if(['fizz','taffy','maodie','lubi','doubao','dario','dario_xmas'].includes(key)){
+      rig.handR.rotation.set(-.14*raise+.18*thrust,.11*run+.25*thrust,-lean*.41+.12*wave);
+      staff.rotation.set(.11*run,0,.07*idle+.16*raise-.13*thrust);
     }
+    rig.handR.rotation.x+=wrist.x;
+    rig.handR.rotation.y+=wrist.y;
+    rig.handR.rotation.z+=wrist.z;
+    alignGrip();
+    if(brace&&ready){
+      left.lerp(offhandPoint(brace),ready);
+      left.z+=.32*ready*(1-ready);
+    }
+    if(hug)bringHandsIn(hug);
+    arms[1].pose(left,flex);
   }};
 }

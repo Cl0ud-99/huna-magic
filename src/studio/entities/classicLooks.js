@@ -3,7 +3,7 @@ import {front,formFront,soft,white,ink,sides,tint,tau,V} from './sculpt.js';
 import {canvasTexture} from '../util.js';
 import {bindNeck} from './neck.js';
 
-export function snow({key,start,group,ball,sheet,line,stroke,arm,eyes,form,mesh,patch,access}){
+export function snow({key,start,group,ball,sheet,line,stroke,arm,eyes,mesh,patch}){
  const big=key==='xuewang_ball',r=start(big?.453:.62,big?[.389,.35,.03]:[.282,.516,0],[.08,.16,0],{meta:{hasLegs:false,hasSeparateHead:!big,hasCape:true,hopStyle:true}});
  const h=r.head,blue='#203d90',cy=big?.453:.837,rx=big?.452:.292,ry=big?.453:.268,top=cy+ry,z=front(cy,rx,ry,rx);
  h.userData.faceSurface=z;
@@ -17,12 +17,6 @@ export function snow({key,start,group,ball,sheet,line,stroke,arm,eyes,form,mesh,
    ball(h,'#ffb0bd',[s*.256,.583,z(.256,.583)],[.067,.042,.012]).rotation.y=s*.625;
   }
   const end=big?[s*.495,.291,.067]:s<0?[-.429,.568,.097]:[.323,.355,.108];const hand=arm(s,white,end,big?.058:.048);ball(hand,white,end,big?.091:.056);
-  if(!big&&s<0&&!access){const stick=group(hand,end);stick.rotation.z=.101;
-   mesh(stick,new T.CylinderGeometry(.019,.011,.717,18),'#eeb246',[-.429,.45,.097]);
-   form(stick,'#eda740',[[.68,.023],[.943,.094],[.971,.091],[.976,0]],-.429,.097);
-   for(let j=0;j<6;j++)mesh(stick,new T.TorusGeometry(.033+.011*j,.005,8,32).rotateX(Math.PI/2),'#ffda73',[-.429,.731+j*.043,.097]);
-   stroke(stick,white,Array.from({length:60},(_,i)=>{const t=i/59;return [-.429+.074*(1-t)*Math.cos(21*t),.972+t*.223,.097+.074*(1-t)*Math.sin(21*t)]}),t=>.044*(1-t**4),1,88);
-  }
  }
  const ny=y-.046,d=z(0,ny);
  stroke(h,'#ff8a11',[[0,ny,d-.02],[.034,ny,d+.067],[big?.017:.137,ny+(big?.102:.025),d+.142]],t=>.054*(1-t**1.6));

@@ -148,7 +148,7 @@ function drawEye(mode,side,patch){
 
 export function bindEmoji(head,eyes,family){
   const {worldOrigin,faceSurface}=head.userData;
-  const size=eyeSizes[family],mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  const size=head.userData.emojiRadius??eyeSizes[family],mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
   mesh.name='emojiEyes';mesh.frustumCulled=false;mesh.visible=false;head.add(mesh);
   mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute([],3));
   mesh.geometry.setAttribute('normal',new THREE.Float32BufferAttribute([],3));

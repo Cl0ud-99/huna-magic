@@ -27,7 +27,7 @@ export function grid(cols,rows,fn,wrap=false){
 }
 export function tint(m,fn){
  const pos=m.geometry.attributes.position,colors=[];
- for(let i=0;i<pos.count;i++)colors.push(...new T.Color(fn(pos.getX(i),pos.getY(i),pos.getZ(i))).toArray());
+ for(let i=0;i<pos.count;i++)colors.push(...new T.Color(fn(pos.getX(i),pos.getY(i),pos.getZ(i),i)).toArray());
  m.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));m.material=clay(white,{vertexColors:true,side:T.DoubleSide});return m;
 }
 // 建模坐标统一在 yaw 空间，所有转轴只在挂接时换算一次。
@@ -82,6 +82,7 @@ export function sculpt(yaw,mats,createRig,key,options,builder){
  if(palette.robe!=null&&key!=='doubao'){
   const cloth={spring:'#a26b25',armor:'#a26b25',gugugaga:'#282634',dario:'#1d3256',dario_xmas:'#bf1635',maodie_maid:'#21202f',anon:'#ffca32',anon_school:'#cfcee6',xuewang:'#f0325c',xuewang_ball:'#df1328',zhuzhuxia:'#dc202d'}[key];
   if(key.startsWith('taffy'))cache.get(key==='taffy'?'#412e36':'#1d4128').color.set(palette.robe);
+  else if(rig.spine.userData.robeColor)cache.get(rig.spine.userData.robeColor).color.set(palette.robe);
   else if(cache.has(cloth))cache.get(cloth).color.set(palette.robe);
   else if(key!=='laoda'){
    const [y,rx,rz]={maodie:[.744,.236,.229],lubi:[.472,.451,.412],nailong:[1.064,.161,.15],nailong_baby:[.647,.321,.295],doubao:[.408,.266,.209]}[key];
@@ -89,25 +90,12 @@ export function sculpt(yaw,mats,createRig,key,options,builder){
   }
  }
  if(palette.hat!=null)hat.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.set(palette.hat)}});
- const local=(geo,c,y)=>{const m=new T.Mesh(geo,material(c));m.position.y=y;staff.add(m);return m};
- if(key==='spring'||key==='armor'){
-  staff.add(topper(key));
-  const crystal=local(new T.OctahedronGeometry(.026),mats.crystal,.138);crystal.position.z=.126;
-  const crystalHalo=haloSprite('#ffe37c',.25,.55);crystalHalo.position.copy(crystal.position);staff.add(crystalHalo);
-  return {rig,eyes,hat,hatSegs,handL,handR,staff,crystal,crystalHalo};
- }
- const top=key.startsWith('dario')?.604:key==='laoda'?.69:key==='anon'||key==='anon_school'?.86:.79;
- const base=Math.min(.235,handR.userData.worldOrigin[1]-.078);
- const length=top+base-.095;
- local(new T.CylinderGeometry(.025,.019,length,12),key==='dario_xmas'?white:mats.staff,length/2-base);
- if(key==='dario_xmas'){
-  const path=new T.CatmullRomCurve3(Array.from({length:112},(_,index)=>new T.Vector3(.022*Math.cos(index*.42),index*length/111,.022*Math.sin(index*.42))));
-  local(new T.TubeGeometry(path,160,.009,6),'#ca1232',-base);
- }
- for(const height of [-base,.096,top-.143])local(new T.CylinderGeometry(.034,.033,.032,12),'#ebaa39',height);
- const ornament=topper(key);ornament.position.y=top;staff.add(ornament);
- if(key==='laoda'||key==='taffy')local(new T.CylinderGeometry(.021,.03,.079,12),'#ebaa39',top-.092);
- const crystal=local(new T.OctahedronGeometry(.035),mats.crystal,top-.169);crystal.position.z=.029;
- const crystalHalo=haloSprite('#b6edff',.29,.56);crystalHalo.position.y=top;staff.add(crystalHalo);
+ const weapon=topper(key);
+ staff.add(weapon);
+ const crystal=new T.Mesh(new T.OctahedronGeometry(.026),mats.crystal);
+ crystal.position.fromArray(weapon.userData.focus);
+ const crystalHalo=haloSprite('#ffe37c',.25,.55);
+ crystalHalo.position.copy(crystal.position);
+ weapon.add(crystal,crystalHalo);
  return {rig,eyes,hat,hatSegs,handL,handR,staff,crystal,crystalHalo};
 }

@@ -1,7 +1,7 @@
 export const rows = [
-  [null, 'maodie', 'taffy', 'anon_school', 'xuewang', null],
-  [null, 'lubi', null, 'gugugaga', null, 'doubao', null, 'zhuzhuxia', null],
-  [null, 'dario', null, 'nailong_baby', null, 'spring', null, null, 'laoda', null],
+  ['berry', 'maodie', 'taffy', 'anon_school', 'xuewang', 'chili'],
+  ['fizz', 'lubi', null, 'gugugaga', 'leopard', 'doubao', null, 'zhuzhuxia', 'melon'],
+  [null, 'dario', null, 'nailong_baby', null, 'spring', 'postcoon', null, 'laoda', 'digger'],
 ];
 
 export const seats = rows.flatMap((row, level) => row.map((id, column) => ({
@@ -26,6 +26,12 @@ export const chatter = [
   [['anon_school','新歌想好名字了！'], ['xuewang','唱两句？'], ['anon_school','目前只想好了名字。']],
   [['nailong_baby','谁把飞机展开了？'], ['laoda','看看谁写的。'], ['nailong_baby','别看！我还没写呢！']],
   [['taffy','爱音，老师好像听见了。'], ['anon_school','不可能，我说得可小声了。'], ['doubao','需要我再复述一遍吗？']],
+  [['melon','同桌，这瓜保熟吗？'], ['zhuzhuxia','那是我的午饭！'], ['melon','那我先尝一口。']],
+  [['fizz','谁要跟我连麦？'], ['gugugaga','咕咕？'], ['fizz','这位观众，您配吗？']],
+  [['postcoon','灭建国，签收！'], ['spring','我没点外卖。'], ['postcoon','是扎啤，嗝。']],
+  [['leopard','雪豹，闭嘴！'], ['dario','它刚才什么都没说。'], ['leopard','它在心里说了。']],
+  [['digger','下课开挖掘机！'], ['laoda','带我一个。'], ['digger','挖机只坐得下一个。']],
+  [['berry','今天中午吃什么？'], ['chili','麻婆豆腐，加辣！'], ['maodie','哈。']],
 ];
 
 export function chooseVoice(voices, previous, roll = Math.random) {

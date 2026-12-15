@@ -191,6 +191,27 @@ export function guestUltimate(key){
         for(const [body,count] of counts)strike(body,{dmg:count*2,impulse:push(body,origin,7)});
         break;
       }
+      case 'fizz':beats(3,.22,index=>pulse(origin.clone().addScaledVector(direction,2+index*2),2,1,index===2?9:4,index===2?{stun:2}:{}));break;
+      case 'postcoon':{
+        const marked=enemies().sort((a,b)=>a.pos.distanceTo(origin)-b.pos.distanceTo(origin)).slice(0,3);
+        for(const body of marked){wave(body.pos,1,color);ctx.say(body,'签收！',color)}
+        beats(2,2,index=>{if(index)for(const body of marked)if(enemies().includes(body)){wave(body.pos,1.4,color);strike(body,{dmg:3,heavy:true})}});
+        break;
+      }
+      case 'melon':beats(4,.18,index=>pulse(origin.clone().addScaledVector(direction,1.5+index*1.8),index===3?3:1.6,2,index===3?10:5));break;
+      case 'berry':beats(3,.3,index=>pulse(target.clone().add(new THREE.Vector3(Math.cos(index*2.1)*1.6,0,Math.sin(index*2.1)*1.6)),2,2,4));heal(caster,1);break;
+      case 'chili':beats(4,1,()=>pulse(target,4,1,-2,{fire:true}));break;
+      case 'leopard':{
+        wave(origin.clone().addScaledVector(direction,3.5),3.5,color);ctx.sfx('zap',origin);
+        for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy')strike(body,{dmg:3,stun:1,impulse:push(body,origin,9)});
+        break;
+      }
+      case 'digger':{
+        const scoop=origin.clone().addScaledVector(direction,2.5);
+        pulse(scoop,5,0,-9);
+        beats(2,.45,index=>{if(!index)return;ctx.shake(.5);ctx.sfx('anvil',scoop);for(const body of enemies())if(inside(body,scoop,2.8)){body.statuses.squashed=Math.max(body.statuses.squashed??0,1.5*ctrlScale(body));strike(body,{dmg:4,squash:true,heavy:true})}});
+        break;
+      }
       case 'gugugaga':beats(4,.27,index=>{ctx.say(caster,index<2?'咕！':'嘎！',color);pulse(caster.pos,5+index,1,index===3?14:2)});break;
     }
   }};
