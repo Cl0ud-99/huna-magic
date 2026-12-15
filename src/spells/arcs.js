@@ -4,6 +4,8 @@ import * as THREE from 'three';
 const MAX = 700;
 const UP = new THREE.Vector3(0, 1, 0);
 const dir = new THREE.Vector3();
+const burstA = new THREE.Vector3();
+const burstB = new THREE.Vector3(); // burst 专用起点/终点：不能复用 dir / sc，否则 zap() 内部改写 dir 会把终点拉回世界原点 (0, 0, 0)
 const q = new THREE.Quaternion();
 const sc = new THREE.Vector3();
 const m4 = new THREE.Matrix4();
@@ -64,8 +66,8 @@ export class Arcs {
   // 身上炸开的锯齿小电弧（触电时）
   burst(center, count = 4, color = '#ffe135') {
     for (let i = 0; i < count; i++) {
-      const a = sc.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(0.25);
-      const b = dir.set(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize().multiplyScalar(0.75 + Math.random() * 0.5);
+      const a = burstA.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(0.25);
+      const b = burstB.set(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize().multiplyScalar(0.75 + Math.random() * 0.5);
       this.zap(a.add(center), b.add(center), { color, life: 0.12, width: 0.035, step: 0.25, jag: 0.5, branches: false });
     }
   }
@@ -84,7 +86,7 @@ export class Arcs {
       if (s.life <= 0) { this.pool.push(s); continue; }
       dir.subVectors(s.b, s.a);
       const len = dir.length();
-      if (len < 1e-4) { list[n++] = s; continue; }
+      if (len < 1e-4) { this.pool.push(s); continue; }
       q.setFromUnitVectors(UP, dir.divideScalar(len));
       const k = s.life / s.max;
       m4.compose(s.a, q, sc.set(s.w * (0.6 + 0.4 * k), len, s.w * (0.6 + 0.4 * k)));
