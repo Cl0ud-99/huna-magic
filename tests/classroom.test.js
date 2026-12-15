@@ -8,7 +8,7 @@ import { ROLES } from '../src/roles.js';
 test('教室每人一座，空位不进名册，语音与气泡都对应在座学生',()=>{
   const students = seats.map(seat=>seat.id).filter(Boolean);
   assert.equal(seats.length,25);
-  assert.equal(students.length,12);
+  assert.equal(students.length,19);
   assert.equal(new Set(students).size,students.length);
   const folder = new URL('../src/classroom/',import.meta.url);
   const model = readFileSync(new URL('students.glb',folder));
@@ -16,7 +16,7 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
   const actors = scenes[0].nodes.map(index=>nodes[index]);
   assert.deepEqual(actors.map(actor=>actor.name),students);
   const names = actors.map(actor=>actor.extras.name);
-  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 达里奥 奶龙 灭建国 牢大'.split(' ').sort());
+  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 达里奥 奶龙 灭建国 牢大 嘉然 神乐七奈 药水哥 理塘丁真 刘华强 浣红霞 范小勤'.split(' ').sort());
   const clips = new Set();
   for (const {extras} of actors) {
     assert.ok(extras.voices.length > 0);
@@ -26,7 +26,7 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
       assert.ok(existsSync(new URL(`voices/${clip}.mp3`,folder)));
     }
   }
-  assert.equal(clips.size,60);
+  assert.equal(clips.size,90);
   assert.deepEqual(new Set(chatter.flat().map(([speaker])=>speaker)),new Set(students));
 });
 

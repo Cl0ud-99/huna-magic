@@ -44,30 +44,35 @@
 #handbook .controls{padding-top:.72em;border-top:1px dashed #aa7243;text-align:center;font-size:.9em;margin-bottom:.3em;color:var(--blue-ink)}
 
 #foyer[data-scene=A]{
-  background:#9eddf4 url(./cloudsea.webp) center/cover;
+  background:linear-gradient(#a9dcf1,#fbe6cf 55%,#f6d3c4);
   --tool:#fffdf0e6;--trim:linear-gradient(#ffeaa1,#ffbf4d);--line:#35254f;
-  --plane-left:44%;--plane-top:7%;--plane-width:7.4%;
-  .spread{width:min(177.78vh,101vw);font-size:min(2.22vh,1.26vw)}
-  .flight{position:absolute;left:47.5%;width:46%;top:11%;animation:soar 6s ease-in-out infinite}
-  .flight img{width:100%;height:auto;display:block}
-  .flight svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
-  .wordmark{left:7%;top:17.5%;width:39%;filter:drop-shadow(0 .3em .2em #5a335832)}
-  .options{width:25%;left:14%;top:52%;gap:1.26em}
+  --plane-left:22.4%;--plane-top:8.6%;--plane-width:7.3%;
+  .spread{width:max(177.78vh,min(100vw,200vh));font-size:min(2.22vh,1.26vw)}
+  .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .wordmark{left:32.1%;top:22.2%;width:35.8%;filter:drop-shadow(0 .3em .25em #4a2b5040)}
+  .options{display:grid;grid-template-columns:1fr 1fr;width:46%;left:27%;top:76.5%;gap:.85em 1.15em;justify-items:stretch}
   .options button:not(#guide){
-    color:#fff7d6;background:linear-gradient(170deg,#60549e,#3d3479 76%);font-size:1.53em;
-    padding:0 1em;min-height:2.85em;justify-content:space-between;border-radius:.62em;
+    color:#fff7d6;background:linear-gradient(170deg,#60549e,#3d3479 76%);font-size:1.42em;
+    padding:0 1em;min-height:2.7em;justify-content:space-between;border-radius:.62em;
     border:.085em solid #3a295e;box-shadow:inset 0 0 0 .065em #ddceff8c,inset 0 -.16em #2b225051,0 .13em #30204d,0 .33em .56em #623b6345;
   }
   .options button#one{color:var(--line);border-color:#a9572d;background:linear-gradient(170deg,#ffe891,#ffc14d 70%);box-shadow:inset 0 0 0 .08em #fff5bb,inset 0 -.17em #f19632,0 .13em #9e4528,0 .33em .56em #aa573945}
   .options span{margin-right:.32em;letter-spacing:.15em}
   .options svg:not(.next){width:1.19em;height:1.19em;stroke-width:2.35}
   .options button:enabled:hover{filter:brightness(1.05)}
-  .options #guide{font-size:max(14px,1.08em);min-height:40px;color:var(--line);gap:.48em;letter-spacing:.1em;padding:.4em .9em}
-  .options #guide:hover{background:#fffef694}
+  .options #guide{grid-column:1/-1;justify-self:center;font-size:max(14px,1.02em);min-height:40px;color:var(--line);gap:.48em;letter-spacing:.1em;padding:.38em 1.15em;background:#fffbefe0;border:1px solid #fffdf6;box-shadow:0 .12em 0 #c99a7a66,0 .3em .7em #5a2f4a2e;backdrop-filter:blur(6px)}
+  .options #guide:hover{background:#fffef8}
   .glider,#secret{position:absolute;left:var(--plane-left);top:var(--plane-top);width:var(--plane-width);aspect-ratio:3/2;animation:glide 5s ease-in-out infinite}
   .glider{filter:drop-shadow(0 3px 2px #3d43742b)}
   #secret{scale:1.25;min-height:34px;min-width:34px}
 }
+/* Ultra-wide screens: blur the poster itself into the side margins so its edges have no seam. */
+#foyer[data-scene=A]::before{content:'';position:absolute;inset:-60px;z-index:-1;background:url(./academy.webp) center/cover;filter:blur(36px) saturate(1.08) brightness(1.04)}
+@media(min-aspect-ratio:201/100){
+  #foyer[data-scene=A] .poster{mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+}
+/* Portrait keeps the buttons stacked. */
+@media(max-aspect-ratio:1/1){#foyer[data-scene=A] .options{grid-template-columns:1fr}}
 #foyer[data-scene=B]{
   .wordmark{width:28.5%;left:18%;top:15.7%;transform:rotate(1.5deg)}
   .options{width:21.6%;left:56.5%;top:34.2%;transform:rotate(-2deg);color:#462931;gap:1em}
@@ -103,14 +108,14 @@
 @media(max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){
   #foyer .spread{width:120vw;font-size:1.5vw}
   #foyer[data-scene=A]{
-    .spread{width:105vw;font-size:1.38vw}
-    .options{width:28%;left:12.5%;gap:1.5em}
-    .wordmark{top:13%}
+    .spread{width:min(177.78vh,120vw);font-size:1.3vw}
+    .poster{mask-image:linear-gradient(transparent,#000 5%,#000 95%,transparent)}
+    .options{width:54%;left:23%}
   }
 }
 @media (aspect-ratio > 1/1) and ((max-height:510px) or (max-width:810px)){
   #foyer[data-scene=A]{
-    .options{width:min(40%,max(176px,29%));left:26.5%;transform:translateX(-50%);gap:clamp(8px,2.3vh,14px);top:50%}
+    .options{width:min(60%,560px);left:50%;transform:translateX(-50%);gap:clamp(6px,1.6vh,12px) 12px;top:75%}
     .options button:not(#guide){font-size:clamp(14px,3.9vh,17px);min-height:44px;padding:0 .8em;gap:.4em}
     .options #guide{font-size:14px}
     .glider,#secret{top:5%}
@@ -120,12 +125,13 @@
   #foyer .spread{width:100%;height:100%;aspect-ratio:auto;font-size:min(2.17vh,4vw)}
   #foyer .scenery{inset:auto;width:min(211vw,140vh);left:50%;top:43%;transform:translate(-50%,-50%)}
   #foyer[data-scene=A]{
-    --plane-left:11%;--plane-top:32%;--plane-width:min(12vw,8vh);
+    background:#9eddf4 url(./cloudsea.webp) center/cover;
+    &::before{display:none}
+    --plane-left:4%;--plane-top:23%;--plane-width:min(12vw,8vh);
     .spread{width:100%;font-size:min(2.18vh,4.45vw)}
     .scenery{inset:0;width:auto;transform:none}
     .wordmark{width:min(82vw,42vh);left:50%;top:max(9%,57px);transform:translateX(-50%)}
-    .flight{width:min(95vw,43vh);left:50%;top:46%;translate:-50% -50%}
-    .options{width:min(70vw,38vh);left:50%;transform:translateX(-50%);top:69%;gap:1.1em}
+    .options{grid-template-columns:1fr;width:min(70vw,38vh);left:50%;transform:translateX(-50%);top:69%;gap:1.1em}
     .options button:not(#guide){font-size:max(15px,1.25em);min-height:max(44px,2.85em)}
     .options #guide{font-size:max(14px,1em)}
   }

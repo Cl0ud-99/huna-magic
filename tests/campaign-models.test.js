@@ -132,7 +132,7 @@ test('工作室正式造型逐个创建、施法、结算大招并释放模型',
   const caster = hero(0,0), target = hero(0,2);
   target.team = 'enemy';
   Object.assign(caster,{canAct:()=>true,aimDir:new Vector3(0,0,1),aimPoint:target.body.pos.clone(),maxHp:20});
-  assert.equal(RELEASED.length,19);
+  assert.equal(RELEASED.length,26);
   for (const look of RELEASED) {
     const role = studioRole('master',look);
     const visual = new WizardVisual(env.scene,env.particles,role.visual);

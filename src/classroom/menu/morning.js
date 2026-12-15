@@ -1,20 +1,11 @@
-import familiar from './familiar.webp';
-import { gradient, star } from './ornaments.js';
+import academy from './academy.webp';
+import tall from './academy-tall.webp';
+import { star } from './ornaments.js';
 
+// The poster is a flat plate; the title, buttons and paper plane stay live on top of it.
+// Tall screens get their own poster: the wide one would only show the empty clouds in its middle.
 export function morning() {
-  return `<div class="flight">
-    <svg viewBox="0 0 1100 1000">
-      <defs>${gradient('stardust',['#fffdfc00','#fffbd4','#ffcb5e','#fff1bc00'],'horizontal')}</defs>
-      <path d="M-50 665C-40 985 620 992 1350 620C1772 405 1430 226 1114 320Q1705 264 1212 664C630 912 62 1041-50 665Z" fill="url(#stardust)" opacity=".75"/>
-      <path d="M-30 615C-116 1033 891 1051 1449 471 M-33 725C155 1174 1233 866 1507 469" stroke="url(#stardust)" stroke-width="4"/>
-      <g class="shine">
-        ${star(122,517,32)}${star(81,563,13)}${star(217,173,16)}${star(660,964,19)}
-        ${star(913,274,28)}${star(952,221,12)}${star(1012,734,31)}${star(892,865,11)}
-      </g>
-      ${star(59,626,24,'#ffb229')}${star(964,311,16,'#ffca50')}${star(863,915,26,'#ffad39')}
-    </svg>
-    <img alt="" width="1650" height="1500" fetchpriority="high" src="${familiar}">
-  </div>
+  return `<picture><source media="(max-aspect-ratio:1/1)" srcset="${tall}"><img class="poster" alt="" width="2400" height="1350" fetchpriority="high" decoding="async" src="${academy}"></picture>
   <svg class="glider" viewBox="0 0 180 120">
     <path d="M61 71C-35 139-104 44-34 21C49-5-55 188-370 32" stroke="#fffdf0" stroke-dasharray="5 12" stroke-width="3"/>
     <g transform="rotate(-12 90 60)" stroke="#58618d" stroke-width="2.5">
