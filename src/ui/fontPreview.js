@@ -1,4 +1,5 @@
 import './fontPreview.css';
+import './roundFontPreview.css';
 import { badgeIcon, playerMarker } from './playerMarker.js';
 import { bindMarkerDrop } from './liquidBubble.js';
 import { sticker } from './stickers.js';
@@ -6,11 +7,16 @@ import roundLicense from '../assets/hm-book-OFL.txt?raw';
 import doodleLicense from '../assets/hm-doodle-OFL.txt?raw';
 import sprintLicense from '../assets/hm-sprint-OFL.txt?raw';
 import handLicense from '../assets/hm-hand-OFL.txt?raw';
+import maiyuanLicense from '../assets/hm-maiyuan-OFL.txt?raw';
 
-const choices = [
+const classicChoices = [
   ['寒蝉全圆体','Round','https://github.com/Warren2060/ChillRound',roundLicense],
   ['站酷快乐体','Doodle','https://github.com/googlefonts/zcool-kuaile',doodleLicense],
   ['得意黑','Sprint','https://github.com/atelier-anchor/smiley-sans',sprintLicense],
+];
+const roundChoices = [
+  ['寒蝉全圆体','Round','https://github.com/Warren2060/ChillRound',roundLicense,'圆头粗笔画 · 清爽易读'],
+  ['荆南麦圆体','Maiyuan','https://github.com/maoken-fonts/KNMaiyuan',maiyuanLicense,'圆润手写 · 俏皮活泼'],
 ];
 const phrases = [
   ['anon_school','angry','我们是一队的！'],
@@ -33,31 +39,57 @@ function sample([name],index) {
   </button>`;
 }
 
+function roundSample([name,,,,description],index) {
+  return `<button type="button" class="fit-card" data-face="${index+1}" aria-label="${name}">
+    <span class="fit-label"><i>${index===0 ? 'A' : 'B'}</i>${name}</span>
+    <span class="fit-detail">${description}</span>
+    <strong>全糖学院</strong>
+    <span class="fit-greeting">点名啦，出发！</span>
+    <span class="fit-buttons"><span>${sticker('hat')}单人上课</span><span>${sticker('group')}四人组队</span></span>
+    <span class="fit-bubble"></span>
+    <span class="fit-skill"><span class="fit-skill-icon">${badgeIcon('leopard')}</span><span>
+      <b>雪豹，闭嘴！</b><span>向前咆哮，造成伤害并打断施法。</span>
+    </span></span>
+    <span class="fit-fight">
+      <span class="fit-user">${badgeIcon('anon_school')}<span>爱音<small> 你</small><span>${sticker('heart').repeat(4)}</span></span></span>
+      <span class="fit-level">第一站 · 炼金露台<small>第 1 / 6 关 · 03:25</small></span>
+    </span>
+    <span class="fit-choose">${sticker('star')}<span></span></span>
+  </button>`;
+}
+
 export async function previewFonts(initial) {
+  const rounded = ['demo','round','round-a','round-b'].includes(initial);
+  const choices = rounded ? roundChoices : classicChoices;
+  const keys = choices.map((_,index)=>String(index+1));
   const chooser = document.createElement('dialog');
   chooser.id = 'font-fit';
+  if (rounded) chooser.dataset.fontSet = 'round';
   chooser.setAttribute('aria-labelledby','fit-heading');
   chooser.innerHTML = `<div class="fit-sheet">
     <header><button type="button" class="fit-info" title="字体来源与许可" aria-label="字体来源与许可">i</button>
-    <h1 id="fit-heading">${sticker('hat')}字体试衣间${sticker('star')}</h1>
+    <h1 id="fit-heading">${sticker('hat')}${rounded ? '圆润字体试衣间' : '字体试衣间'}${sticker('star')}</h1>
     <button type="button" class="fit-next" aria-label="进入主菜单">×</button></header>
-    <div class="fit-comparison">${choices.map(sample).join('')}</div>
+    <div class="fit-comparison">${choices.map(rounded ? roundSample : sample).join('')}</div>
     <footer><button type="button" class="fit-line">${sticker('voice')}换句台词</button>
     <button type="button" class="fit-go">进游戏试试<b>›</b></button></footer>
   </div>`;
   const bar = document.createElement('div');
   bar.id = 'font-bar';
+  if (rounded) bar.dataset.fontSet = 'round';
   bar.setAttribute('role','group');
   bar.setAttribute('aria-label','切换字体');
   bar.innerHTML = `<button class="fit-fold" type="button" title="收起或展开 (F2)" aria-label="收起或展开字体切换器">字</button>
-    ${choices.map(([name],index)=>`<button type="button" data-face="${index+1}" title="${name}" aria-label="${name}">${index+1}<span>${name}</span></button>`).join('')}
+    ${choices.map(([name],index)=>`<button type="button" data-face="${index+1}" title="${name}" aria-label="${name}">${rounded ? ['A','B'][index] : index+1}<span>${name}</span></button>`).join('')}
     <button type="button" class="fit-back">同框</button>`;
   document.body.append(bar,chooser);
   const cards = [...chooser.querySelectorAll('.fit-card')];
   const controls = [...cards,...bar.querySelectorAll('[data-face]')];
   const page = document.documentElement;
+  if (rounded) page.dataset.fontSet = 'round';
   let line = 0;
-  let selected = initial==='demo' ? '2' : initial;
+  const selections = {demo:'2',round:'2','round-a':'1','round-b':'2'};
+  let selected = selections[initial] ?? initial;
   function select(number) {
     page.dataset.tryFont = selected = number;
     for (const control of controls) control.setAttribute('aria-pressed',String(control.dataset.face===number));
@@ -99,7 +131,7 @@ export async function previewFonts(initial) {
     const licenses = document.createElement('dialog');
     licenses.id = 'fit-licenses';
     licenses.innerHTML = '<form method="dialog"><button>返回</button>字体来源与许可</form>';
-    const sources = [...choices,['站酷庆科黄油体','Hand','https://github.com/googlefonts/zcool-qingke-huangyou',handLicense]];
+    const sources = rounded ? choices : [...choices,['站酷庆科黄油体','Hand','https://github.com/googlefonts/zcool-qingke-huangyou',handLicense]];
     for (const [name,font,url,license] of sources) {
       const entry = document.createElement('details');
       entry.innerHTML = `<summary>${name} · HM ${font}</summary><a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a><pre></pre>`;
@@ -118,15 +150,15 @@ export async function previewFonts(initial) {
     return;
   }
   select(selected);
-  if (initial==='demo') open();
+  if (initial==='demo' || initial==='round') open();
   window.addEventListener('keydown',event=>{
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.target.closest?.('input,textarea,[contenteditable]')) return;
     if (document.querySelector('#fit-licenses[open],.hm-kb:not([hidden])')) return;
-    if (chooser.open && !['1','2','3'].includes(event.key)) {
+    if (chooser.open && !keys.includes(event.key)) {
       event.stopImmediatePropagation();
       return;
     }
-    if (event.key!=='F2' && !['1','2','3'].includes(event.key)) return;
+    if (event.key!=='F2' && !keys.includes(event.key)) return;
     event.stopImmediatePropagation();
     event.preventDefault();
     if (event.repeat) return;

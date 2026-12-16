@@ -11,6 +11,7 @@
 #school #foyer .options #one,#classroom #bell.ready span,#atlas #depart,.hm-player button[data-play=play]{background:linear-gradient(#ffeb96 3%,#ffcc45 60%,#ffb937);box-shadow:inset 0 .1em #fff8c9,inset 0 -.19em #e69135,0 .14em #30213f,0 .28em .48em #41213b3b}
 #school #foyer .options #four{background:linear-gradient(#bbfff1,#7ee8dd 72%,#56ccb7);box-shadow:inset 0 .1em #eaffff,inset 0 -.19em #55b8b4,0 .14em #30213f,0 .28em .48em #41213b3b}
 #school #foyer .options :is(#one,#four){padding:.18em .4em;gap:.56em;min-height:2.65em}
+#school #foyer .options :is(#one,#four) span{font:inherit;letter-spacing:.045em}
 #school #foyer .options :is(#one,#four) .hm-sticker{width:1.7em;height:1.7em;stroke-width:3}
 #school #foyer .options button:before,#school #foyer .options button:after{display:none}
 #school #foyer .school-tools{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:.7em;flex:none;width:100%;font-size:clamp(12px,1.06em,23px);margin-top:.24em}
@@ -43,6 +44,7 @@ body>.hm-kb .hm-kb-card{background:#fff9de;--hm-text:#30213f;--hm-gold-hi:#88492
 body>.hm-kb .hm-kb-card button{color:#30213f;background:#ffe9ba;border:2px solid #30213f;border-radius:2em;box-shadow:0 2px #30213f}
 body>.hm-kb .hm-kb-card :is(button:hover,.primary,.listening){background:#ffd458}
 .hm-player{width:min(86vw,820px);max-width:96vw;max-height:94dvh;box-sizing:border-box;border:4px solid #30213f;border-radius:2.3em;padding:1.4em;color:#30213f;background:radial-gradient(#ffe9bc 1.5px,transparent 2px) 0 0/18px 18px,#fff8db;box-shadow:0 6px #30213f,inset 0 -7px #f1c891;font:700 clamp(13px,1.45vw,18px)/1.3 Hand,'Microsoft YaHei',sans-serif}
+.hm-player{font-synthesis:none}
 .hm-player[open]{display:grid;grid-template-columns:1.06fr 1fr;align-items:center;gap:1.5em;animation:sugar-pop .28s}
 .hm-player::backdrop{background:#23172e9c;backdrop-filter:blur(5px)}
 .hm-player button{font:inherit;outline-offset:4px;padding:.34em .7em}

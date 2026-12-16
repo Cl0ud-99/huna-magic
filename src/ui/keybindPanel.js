@@ -2,11 +2,11 @@
 // 面板打开时在 window 捕获阶段拦下所有 keydown，游戏输入、菜单缩放、图鉴快捷键都收不到。
 import { ACTIONS, ACTION_NAMES, getBinds, keyLabel, setBinding, resetBinds, onBindsChange } from '../keybinds.js';
 
-const FONT = `'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
+const FONT = `'HM Maiyuan', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const KEYBIND_CSS = `
 .hm-menu-options { display: flex; gap: 8px; }
-.hm-kb { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(14,8,30,.55); }
+.hm-kb { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(14,8,30,.55); font-synthesis: none; }
 .hm-kb[hidden] { display: none; }
 .hm-kb-card { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 18px 20px 16px; border-radius: 18px;
   background: var(--hm-panel, #2b1d4d); color: var(--hm-text, #f6e9ff); font: 600 14px/1.4 ${FONT};

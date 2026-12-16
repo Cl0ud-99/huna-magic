@@ -404,7 +404,7 @@ async function boot() {
   openMenu();
   loading.hidden = true;
   const preview = new URLSearchParams(location.search).get('font') ?? document.documentElement.dataset.fontDemo;
-  if (['demo','1','2','3'].includes(preview)) {
+  if (['demo','1','2','3','round','round-a','round-b'].includes(preview)) {
     const { previewFonts } = await import('../ui/fontPreview.js');
     previewFonts(preview);
   }

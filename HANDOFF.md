@@ -5,7 +5,7 @@
 ## 怎么跑
 - 安装依赖：`npm install`
 - 开发服务器：`npm run dev`，地址 http://127.0.0.1:5188/#A
-- 在 PowerShell 里运行 `node --test --test-concurrency=1 (Get-ChildItem tests -Filter *.test.js).FullName`。2026-12-15 贴纸版通过 359 项测试和生产构建。
+- 在 PowerShell 里运行 `node --test --test-concurrency=1 (Get-ChildItem tests -Filter *.test.js).FullName`。2026-12-15 默认 B 版字体通过 367 项测试和生产构建。
 - 别跑 `work/` 下的测试副本，那些是旧拷贝。
 
 ## 已经做完的
@@ -23,7 +23,7 @@
 8. 第二站半隐预览在 `src/classroom/atlas.js`、`atlas.css` 和 `next-isle.svg`。解锁后恢复地图原色。离线版已在静音浏览器中自动快进验证六站 36 波、六位首领、12 次选卡和返回教室，并检查横竖屏地图及小标换边和收回。
 
 9. 贴纸版沿用主海报和标题，菜单和教室共用 `src/ui/stickers.js` 的图标。`src/classroom/musicBox.js` 可试听两首曲子和设置菜单配乐。`src/ui/spellbook.js` 提供人物、敌人、技能三册，敌人按实战遭遇解锁。搓招默认跟随玩家，暂停、选卡和结算沿用贴纸样式。静音浏览器已验证六站 36 波、六位首领、12 次选卡及返回教室。
-10. 默认 UI 字体为站酷快乐体，覆盖战斗、菜单、图鉴和教室。试玩入口 `http://127.0.0.1:5188/?font=demo` 默认选中站酷快乐体，按 `1`、`2`、`3` 对比寒蝉全圆体、站酷快乐体和得意黑，按 `F2` 收起或展开切换条。`src/ui/fontPreview.js` 提供同屏对照、字体来源和 SIL OFL 1.1 许可。新增游戏文案后可运行 `node work/fetch-book-fonts.mjs` 重建字体子集。
+10. 默认 UI 字体采用用户选定的 B 版荆南麦圆体，覆盖菜单、教室、战斗、图鉴、设置和角色气泡，字体子集为 `src/assets/hm-maiyuan.woff2`，许可为同目录 `hm-maiyuan-OFL.txt`（SIL OFL 1.1）。`/?font=round` 和 `/?font=demo` 提供寒蝉全圆体（A）与荆南麦圆体（B）的同屏对照，默认选中 B，按 `1`、`2` 切换，按 `F2` 收起或展开切换条。`/?font=round-a` 和 `/?font=round-b` 可直接进入对应效果。新增游戏文案后可运行 `node work/fetch-book-fonts.mjs` 重建字体子集。
 
 ## 晨光版验证（2026-12-15）
 - `src/audioMix.js` 统一音乐、音效和语音，右上角可调音量和试听。更换录音后用已安装 FFmpeg 的环境运行 `node src/classroom/measure-audio.mjs`，更新 `loudness.json`。本次校准 93 条语音和两首配乐，另测了 36 种合成声音。浏览器静音验证了信号和设置持久化，实际听感待确认。
@@ -41,5 +41,6 @@
 
 ## 工作约定
 - 回复用户用中文，简洁直接。
+- 用于读取、展示和交付的图片必须小于 1,000,000 字节；截图优先使用 JPEG，先检查实际文件大小，超限先压缩再读取。不要直接读取旧对话里超过 1 MB 的 PNG，以免对话报错。
 - 改完要跑测试，再进浏览器截图确认。
 - 人物工作室是独立项目，在分支 `codex/character-studio-v4.4`，不要整个合并进游戏。

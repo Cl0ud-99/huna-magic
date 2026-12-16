@@ -13,6 +13,7 @@ const google = 'https://raw.githubusercontent.com/google/fonts/main/ofl/';
 const chill = 'Warren2060/ChillRound';
 const revision = '4e12ec5671f8b7cb899a50d560d935a33ab8d84b';
 const smile = 'https://github.com/atelier-anchor/smiley-sans/releases/download/v2.0.1/';
+const maiyuan = 'https://raw.githubusercontent.com/maoken-fonts/KNMaiyuan/580b2bb873828122f7816f1c5c4caf2667cba62f/';
 
 function asset(name, hash, ...urls) {
   const path = join(cache,name);
@@ -27,6 +28,8 @@ function asset(name, hash, ...urls) {
 }
 
 const fonts = [
+  ['maiyuan','HM Maiyuan',asset('KNMaiyuan-Regular.ttf','94ea78c51086b1ea58c1744784b2335dea2c5ef1c5193b80e02c7d46b8e0283f',
+    maiyuan+'fonts/TTF/KNMaiyuan-Regular.ttf')],
   ['book','HM Book',asset('round.ttf','ebeb471ae9778a26012a18136f8a9ae99450832cd8bb259265684720d60839f0',
     `https://raw.githubusercontent.com/${chill}/${revision}/ChillRound/ChillRoundF.ttf`,
     `https://cdn.jsdelivr.net/gh/${chill}@${revision}/ChillRound/ChillRoundF.ttf`)],
@@ -38,11 +41,15 @@ const fonts = [
     smile+'smiley-sans-v2.0.1.zip')],
 ];
 const licenses = {
+  maiyuan:asset('maiyuan-OFL.txt','0d3aa94d1bf406e867659d976fcb67a46e6ec224f6d9490dade350d537def214',maiyuan+'OFL.txt'),
   doodle:asset('OFL.txt','538078469839b4a2e7ad22bef4ebe41681a4e53749bb2a072144024f1d6d703d',google+'zcoolkuaile/OFL.txt'),
   sprint:asset('smiley-OFL.txt','9401f4050f1b66c26b6ccdc8b0e14a3c1cc37aac122eda84386f25854a9bec72',
     'https://raw.githubusercontent.com/atelier-anchor/smiley-sans/v2.0.1/LICENSE'),
 };
-for (const [name,path] of Object.entries(licenses)) writeFileSync(join(assets,`hm-${name}-OFL.txt`),readFileSync(path));
+for (const [name,path] of Object.entries(licenses)) {
+  const license = readFileSync(path,'utf8').replace(/\r/g,'').replace(/[ \t]+$/gm,'');
+  writeFileSync(join(assets,`hm-${name}-OFL.txt`),license);
+}
 const files = readdirSync(source,{recursive:true}).filter(name=>/\.(js|html|css)$/.test(name));
 const text = files.map(name=>readFileSync(join(source,name),'utf8')).join('');
 const letters = new Set(text.match(/\p{Script=Han}/gu));

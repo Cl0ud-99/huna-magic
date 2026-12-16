@@ -58,7 +58,7 @@ export function chooseMap(renderer, visited, select, cancel) {
   dialog.className = 'hm-atlas';
   dialog.setAttribute('aria-labelledby','atlas-title');
   dialog.innerHTML = `<style>
-    .hm-atlas{width:min(94vw,1060px);max-height:92dvh;box-sizing:border-box;border:4px solid #61384a;border-radius:26px;color:#442e47;padding:clamp(14px,3vh,32px);background:radial-gradient(ellipse at top,#fffcdf,#ffdfa7);box-shadow:0 8px #40273c,0 22px 52px #1d122677;font-family:'HM Doodle',system-ui,sans-serif;text-align:center}
+    .hm-atlas{width:min(94vw,1060px);max-height:92dvh;box-sizing:border-box;border:4px solid #61384a;border-radius:26px;color:#442e47;padding:clamp(14px,3vh,32px);background:radial-gradient(ellipse at top,#fffcdf,#ffdfa7);box-shadow:0 8px #40273c,0 22px 52px #1d122677;font-family:'HM Maiyuan',system-ui,sans-serif;text-align:center}
     .hm-atlas::backdrop{background:#201931ef}.hm-atlas h2{font-size:clamp(22px,3.5vh,36px);margin:0 0 5px}.hm-atlas p{margin:4px 0 18px;font-weight:600;font-size:14px}
     .hm-atlas section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.hm-atlas button{font:inherit;color:inherit;cursor:pointer;border-radius:16px;border:2px solid #693f52;background:#fff9de;box-shadow:0 4px #693f52;overflow:hidden;padding:0 0 10px;position:relative;transition:transform .15s}
     .hm-atlas button:enabled:hover,.hm-atlas button:focus-visible{outline:4px solid #ffac32;transform:translateY(-3px)}.hm-atlas button:disabled{cursor:default;filter:grayscale(.85);opacity:.64}

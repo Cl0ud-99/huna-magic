@@ -8,7 +8,7 @@ export function editLineup(player, apply) {
   dialog.className = 'hm-lineup';
   dialog.setAttribute('aria-label','小队换人');
   dialog.innerHTML = `<style>
-    .hm-lineup{width:min(890px,92vw);max-height:88dvh;box-sizing:border-box;overflow:auto;border:3px solid #55352c;border-radius:20px;background:#fff4d9;color:#49312d;padding:18px;font:15px/1.5 'HM Doodle','Microsoft YaHei',sans-serif;pointer-events:auto}
+    .hm-lineup{width:min(890px,92vw);max-height:88dvh;box-sizing:border-box;overflow:auto;border:3px solid #55352c;border-radius:20px;background:#fff4d9;color:#49312d;padding:18px;font:15px/1.5 'HM Maiyuan','Microsoft YaHei',sans-serif;pointer-events:auto}
     .hm-lineup::backdrop{background:#1d1733bb}
     .hm-lineup header,.hm-lineup nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .hm-lineup header b{font-size:21px;margin-right:auto}

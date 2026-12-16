@@ -1,5 +1,6 @@
-@font-face{font-family:Book;src:url(../assets/hm-doodle.woff2);font-display:swap}
-@font-face{font-family:Hand;src:url(../assets/hm-doodle.woff2);font-display:swap}
+@font-face{font-family:'HM Maiyuan';src:url(../assets/hm-maiyuan.woff2);font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Book;src:url(../assets/hm-maiyuan.woff2);font-display:swap}
+@font-face{font-family:Hand;src:url(../assets/hm-maiyuan.woff2);font-display:swap}
 [hidden]{display:none!important}
 body{margin:0;overflow:hidden;background:#e5edff;user-select:none}
 #app,#app canvas,#school{position:absolute;inset:0;width:100%;height:100%}

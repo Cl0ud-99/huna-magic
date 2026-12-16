@@ -15,7 +15,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-hpbar .hm-seat { left: calc(50% - 44px); bottom: -5px; }
 .hm-player-marker { display: block; width: max-content; margin: 0 auto; filter: drop-shadow(0 2px 1px #25163370); }
 .hm-player-marker svg { display: block; overflow: visible; }
-.hm-drop-copy text { font: 700 20.5px 'HM Doodle',sans-serif; }
+.hm-drop-copy text { font: 400 20.5px 'HM Maiyuan',sans-serif; }
 .hm-player-marker.blink .hm-eyes { transform-origin: 10px 14px; transform: scaleY(.18); }
 @media (prefers-reduced-motion: no-preference) {
   .hm-player-marker .hm-talking { transform-origin: 16px 22px; animation: hmSpeak .18s ease-in-out alternate infinite; }
@@ -30,7 +30,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-spell-mark::after { content: ''; position: absolute; top: 100%; border: 4px solid transparent; border-top: 5px solid var(--hm-ink); }
 .hm-spell-mark.area { opacity: .85; }
 .hm-ui { --pp1: #fdf6e3; --pp2: #ecdcb2; --pp3: #d6bb80; --pk: #2a2238; --pk2: #6b5f70; --pac: #b5502a; --pgold: #e3a73a;
-  --hm-hand: 'HM Doodle', 'HM Hand', sans-serif; --hm-body: 'HM Doodle', 'HM Book', sans-serif;
+  --hm-hand: 'HM Maiyuan', 'HM Hand', sans-serif; --hm-body: 'HM Maiyuan', 'HM Book', sans-serif;
   --p-paper: radial-gradient(ellipse at 50% 30%, var(--pp1) 0 50%, var(--pp2) 100%);
   --p-warm: radial-gradient(ellipse at 50% 30%, #fff4cf 0 50%, #f0d48a 100%);
   --p-outline: drop-shadow(1.6px 0 0 var(--pk)) drop-shadow(-1.6px 0 0 var(--pk)) drop-shadow(0 1.6px 0 var(--pk)) drop-shadow(0 -1.6px 0 var(--pk)); }
@@ -201,7 +201,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-banter [data-seat="boss"] { --seat: #e0acff; }
 .hm-banter [data-seat] { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 7px;
   padding: 6px 12px 7px 8px; background: #fff8e6; border: 2px solid var(--pk); border-radius: 18px 14px 18px 15px;
-  box-shadow: 0 3px #39254388, inset 0 -3px 0 #f4dfb4; font: 600 16px/1.32 'HM Doodle', sans-serif; }
+  box-shadow: 0 3px #39254388, inset 0 -3px 0 #f4dfb4; font: 400 16px/1.4 'HM Maiyuan', sans-serif; }
 .hm-banter svg { grid-row: span 2; width: 33px; height: 33px; transform: rotate(-8deg); border: 1.8px solid var(--pk); border-radius: 50%;
   stroke-linecap: round; stroke-linejoin: round; background: var(--seat); }
 .hm-banter b { width: fit-content; font: 400 15px/1.1 var(--hm-hand); background: linear-gradient(transparent 54%, var(--seat) 54%); }

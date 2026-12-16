@@ -1,13 +1,14 @@
-const DOODLE_URL = new URL('../assets/hm-doodle.woff2',import.meta.url).href;
+const FONT_URL = new URL('../assets/hm-maiyuan.woff2',import.meta.url).href;
 
 export const BOOK_CSS = `
-@font-face { font-family:'HM Hand';src:url(${DOODLE_URL}) format('woff2');font-display:swap }
-@font-face { font-family:'HM Book';src:url(${DOODLE_URL}) format('woff2');font-display:swap }
+@font-face { font-family:'HM Hand';src:url(${FONT_URL}) format('woff2');font-display:swap }
+@font-face { font-family:'HM Book';src:url(${FONT_URL}) format('woff2');font-display:swap }
 @keyframes turn-page{from{opacity:.2;transform:perspective(1200px) rotateY(-14deg) scale(.96)}to{opacity:1;transform:none}}
 @keyframes cast-across{0%{translate:-32% 10%;scale:.12}24%{translate:-24% -5%;scale:.8}54%,72%{translate:26% 0;scale:1.06}84%,100%{translate:26% 0;scale:.58;opacity:0}}
 @keyframes cast-self{0%,100%{scale:.1;opacity:0}28%,69%{opacity:1;scale:1}84%{scale:1.5;opacity:0}}
 @keyframes hit-bump{0%,53%,100%{transform:none}65%{transform:rotate(26deg) translate(8%,-32%)}}
 .hm-book.sugar-book{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:auto;background:#20133194;backdrop-filter:blur(5px);padding:0;--jam:#30213f;--page:#fff9de;--tab:#ffce59;color:var(--jam);font:700 clamp(12px,min(1.68vw,2.67vh),22px)/1.26 'HM Book','Microsoft YaHei',sans-serif;letter-spacing:0;text-shadow:none}
+.hm-book.sugar-book{font-synthesis:none}
 .hm-book.sugar-book[hidden]{display:none}
 .sugar-book[data-page=enemy]{--tab:#ff9d9e}.sugar-book[data-page=skill]{--tab:#91e6d5}
 .sugar-book *{box-sizing:border-box}

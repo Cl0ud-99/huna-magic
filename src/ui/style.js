@@ -6,7 +6,7 @@ import { RESPONSIVE_CSS } from './responsiveStyle.js';
 import { MENU_CSS } from './menuStyle.js';
 import { THEME_CSS } from './themeStyle.js';
 
-const FONT = `'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
+const FONT = `'HM Maiyuan', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const CSS = `
 .hm-ui { --hm-robe: #24348c; --hm-ink: #191530; --hm-paper: #fff6e3; --hm-glass: #fff6e3; --hm-gold: #f2c14e; --hm-stone: #d3c6ae;

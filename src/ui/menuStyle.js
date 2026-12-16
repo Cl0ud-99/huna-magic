@@ -1,6 +1,6 @@
 // 主菜单「场景即菜单」：不再用大卡片挡住浮空岛。烫金悬浮标题 + 星尘、紫色缎带副标题、符文石板按钮、
 // 底部淡色键位条、右上角小喇叭；开始考核时全屏展开一道魔法阵。放在其它样式之后，覆盖旧的卡片样式。
-const FONT = `'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
+const FONT = `'HM Maiyuan', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const MENU_CSS = `
 .hm-menu { background: radial-gradient(ellipse 80% 75% at 50% 42%, rgba(40,20,90,0) 45%, rgba(25,12,60,.5) 100%); }
