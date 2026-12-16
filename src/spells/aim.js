@@ -9,6 +9,13 @@ export function originOf(caster, out = new THREE.Vector3()) {
   return out.set(b.pos.x, b.pos.y + b.height * 0.7, b.pos.z);
 }
 
+export function projectileOrigin(caster) {
+  const origin = originOf(caster);
+  const { pos, height } = caster.body;
+  origin.y = Math.max(origin.y, pos.y + height * .7);
+  return origin;
+}
+
 function rangedPoint(caster, maxRange, out) {
   const origin = caster.body.pos;
   const aim = caster.aimPoint ?? origin;

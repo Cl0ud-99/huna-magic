@@ -18,11 +18,21 @@
 #foyer .options button:active{scale:.97;translate:0 2px}
 #foyer #secret{border-radius:50%;color:transparent}
 #foyer #note{z-index:1;position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#fff6dc;color:#45223c;border:2px solid #45223c;padding:.65em 1.2em;font-size:clamp(14px,1.2vw,22px);font-weight:bold;width:max-content;max-width:94%;border-radius:2em;box-shadow:0 .2em #38112787;pointer-events:none}
-#foyer .variants,#foyer-sound{display:flex;align-items:center;justify-content:center;position:absolute;z-index:2;top:max(2.75vh,env(safe-area-inset-top));font-size:clamp(15px,1.19vw,22px);color:var(--blue-ink);background:var(--tool);border:1px solid #fff9ec;border-radius:2em;box-shadow:0 .19em .5em #33235126,inset 0 -2px #5943751a}
+#foyer .variants,#foyer-sound,#foyer-mix{display:flex;align-items:center;justify-content:center;position:absolute;z-index:2;top:max(2.75vh,env(safe-area-inset-top));font-size:clamp(15px,1.19vw,22px);color:var(--blue-ink);background:var(--tool);border:1px solid #fff9ec;border-radius:2em;box-shadow:0 .19em .5em #33235126,inset 0 -2px #5943751a}
 #foyer .variants{left:max(2vw,env(safe-area-inset-left));padding:.18em;gap:.15em}
 #foyer .variants button{display:grid;place-items:center;border-radius:50%;width:2.28em;aspect-ratio:1}
 #foyer .variants button[aria-pressed=true]{background:var(--trim);color:var(--line);box-shadow:inset 0 -.1em #68261823}
 #foyer-sound{right:max(2vw,env(safe-area-inset-right));width:2.75em;aspect-ratio:1}
+#foyer-mix{right:calc(max(2vw,env(safe-area-inset-right)) + 3.25em);width:2.75em;aspect-ratio:1}
+#foyer-mix svg{stroke-width:2;width:1.5em;height:1.5em;fill:none;stroke:currentColor}
+#foyer #mixer{border-radius:1.4em;font-weight:700;font-size:clamp(15px,1.22vw,20px)}
+#mixer label{display:grid;align-items:center;grid-template-columns:3.4em 1fr 3.2em;gap:.45em;margin:1.24em 0}
+#mixer input{accent-color:#68469e;cursor:pointer;min-width:0;width:100%;height:1.55em}
+#mixer output{text-align:right;color:#654798;font-variant-numeric:tabular-nums}
+#mixer div{display:flex;justify-content:space-between;border-top:1px dashed #bd8059;padding-top:1em}
+#mixer div button{border:2px solid #472e59;border-radius:1.4em;padding:.44em 1.05em;background:#fffceb;box-shadow:0 .16em #472e59}
+#mixer div #sample-voice{background:linear-gradient(#ffea93,#ffbf46)}
+#mixer div button:active{translate:0 2px;box-shadow:none}
 #foyer :is(.variants,#foyer-sound) svg{stroke-width:2.35}
 #foyer button:focus-visible{outline:3px solid #6547a1;outline-offset:3px}
 #foyer-sound[aria-pressed=true] .waves,#foyer-sound[aria-pressed=false] .mute{display:none}
@@ -62,7 +72,7 @@
   .options button:enabled:hover{filter:brightness(1.05)}
   .options #guide{grid-column:1/-1;justify-self:center;font-size:max(14px,1.02em);min-height:40px;color:var(--line);gap:.48em;letter-spacing:.1em;padding:.38em 1.15em;background:#fffbefe0;border:1px solid #fffdf6;box-shadow:0 .12em 0 #c99a7a66,0 .3em .7em #5a2f4a2e;backdrop-filter:blur(6px)}
   .options #guide:hover{background:#fffef8}
-  .glider,#secret{position:absolute;left:var(--plane-left);top:var(--plane-top);width:var(--plane-width);aspect-ratio:3/2;animation:glide 5s ease-in-out infinite}
+  .glider,#secret{position:absolute;left:var(--plane-left);top:var(--plane-top);width:var(--plane-width);aspect-ratio:3/2}
   .glider{filter:drop-shadow(0 3px 2px #3d43742b)}
   #secret{scale:1.25;min-height:34px;min-width:34px}
 }
@@ -100,7 +110,6 @@
   .orbit-wheel{animation:wheel 165s linear infinite;transform-origin:0 0}
 }
 #foyer .shine{animation:twinkle 3.8s ease-in-out infinite alternate}
-@keyframes glide{0%,100%{translate:0 -5%}50%{translate:-10% 10%}}
 @keyframes soar{0%,100%{transform:translateY(-1.4%) rotate(-1deg)}50%{transform:translateY(1.4%) rotate(1deg)}}
 @keyframes reading{0%,25%,100%{rotate:0deg}33%,47%{rotate:1.8deg}56%,74%{rotate:-1deg}}
 @keyframes twinkle{from{opacity:.8}to{opacity:.23}}

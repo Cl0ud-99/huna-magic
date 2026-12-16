@@ -3,6 +3,7 @@ import { GAME_TITLE, ELEMENT_LIST, ULT } from './config.js';
 import { CSS } from './ui/style.js';
 import { ULT_CSS } from './ui/ultStyle.js';
 import { HUD_CSS, SEAT_COLORS } from './ui/hudStyle.js';
+import { SUGAR_CSS } from './ui/sugarStyle.js';
 import { MENU_PAPER_CSS } from './ui/menuPaperStyle.js';
 import { createPausePanel } from './ui/pausePanel.js';
 import { createCampaignPanel, CAMPAIGN_CSS } from './ui/campaignPanel.js';
@@ -10,6 +11,7 @@ import { KEYBIND_CSS, createKeybindPanel } from './ui/keybindPanel.js';
 import { applyLabels, onBindsChange, label } from './keybinds.js';
 import { ultReady } from './ultimates.js';
 import { createFloaters } from './ui/floaters.js';
+import { createBanterPanel } from './ui/banterPanel.js';
 import { createSpellbook } from './ui/spellbook.js';
 import { createScreens } from './ui/screens.js';
 import { createWorldBars } from './ui/worldBars.js';
@@ -36,7 +38,9 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampaign, getCheckpoint, onResume, onRetry, onRestart, onMute, onModalChange, onExit }) {
+import { recordEnemies } from './ui/encounters.js';
+
+export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampaign, getCheckpoint, getCompleted, onResume, onRetry, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
   style.textContent = CSS + ULT_CSS + KEYBIND_CSS + CAMPAIGN_CSS;
   document.head.appendChild(style);
@@ -52,9 +56,9 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
     <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>${GAME_TITLE}</b><i>浮空炼金露台</i></div>
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
-      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键拖动</kbd><span>转视角</span></div>
+      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键</kbd><span>转视角</span></div>
       <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
-      <div><kbd class="w">左键</kbd><span>前放（可悬空）</span><kbd class="w">右键</kbd><span>自放</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span><span class="hm-dim">· 站到倒地队友身边就能拉起</span></div>
+      <div><kbd class="w">左键</kbd><span>瞄准</span><kbd class="w">右键</kbd><span>自身</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span></div>
     </div>
     <div class="hm-combo"><span class="hm-ult"><i></i><b data-bind="ult"></b></span></div>
     <div class="hm-debug">
@@ -73,6 +77,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   bind('pause', () => pause.open());
 
   const floaters = createFloaters(root);
+  const banter = createBanterPanel(root);
   const bars = createWorldBars(root);
   const edges = createEdgeArrows(root);
   const castHint = createCastHint(root);
@@ -80,7 +85,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     if (open) castHint.hide();
     onModalChange?.(open);
   }
-  const book = createSpellbook(root, { onChange: modalChanged });
+  const book = createSpellbook(root, { onChange: modalChanged, muted:()=>root.querySelector('[data-act="mute"]')?.getAttribute('aria-pressed')==='true' });
   // Esc 暂停窗：和图鉴一样是模态，打开期间 main 不推进模拟
   const pause = createPausePanel(root, { onChange: modalChanged, onExit });
   const campaign = createCampaignPanel(root, { onChange: modalChanged });
@@ -88,7 +93,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     onStart: () => { warp(); onStart?.(); },
     onTrial: () => { warp(); onTrial?.(); },
     onCampaign: (options) => { warp(); onCampaign?.(options); },
-    getCheckpoint,
+    getCheckpoint, getCompleted,
     onResume: () => { if (!onResume?.()) return false; warp(); return true; },
     onRetry: () => { if (onRetry?.()) warp(); },
     onRestart: (options) => { warp(); onRestart?.(options); },
@@ -108,7 +113,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   screens.menu.querySelector('.hm-menu-options')?.prepend(kbBtn);
   // 战斗 HUD 的羊皮纸皮肤：放在所有样式（含 screens 注入的主题）之后
   const hudStyle = document.createElement('style');
-  hudStyle.textContent = HUD_CSS + MENU_PAPER_CSS;
+  hudStyle.textContent = HUD_CSS + MENU_PAPER_CSS + SUGAR_CSS;
   document.head.appendChild(hudStyle);
   // 开始考核：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
   function warp() { replay(root.querySelector('.hm-warp'), 'go'); }
@@ -203,6 +208,8 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     root,
     say: floaters.say,
     bubble: floaters.bubble,
+    showBanter: banter.show,
+    get chatting() { return banter.visible; },
     setSlots: castHint.setSlots,
     book,
     pause,
@@ -212,8 +219,9 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     onDamage,
     onCast: bars.onCast,
     update(dt, camera) {
-      floaters.update(dt, camera);
-      bars.update(camera, dt);
+      const placed = bars.update(camera, dt);
+      const dialogue = banter.update(camera, placed);
+      floaters.update(dt, camera, dialogue);
       edges.update(camera);
       if (player) castHint.update(camera, player, cursor, pause.followCursor);
       screens.update(dt);
@@ -226,6 +234,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     setState: state,
     banner: screens.banner,
     updateHUD(d) {
+      recordEnemies(d.enemies,d.waveDef?.mapBoss);
       screens.updateHUD(d);
       const allies = d.allies ?? [];
       bars.sync(playing(currentState) ? [d.player, ...allies, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);

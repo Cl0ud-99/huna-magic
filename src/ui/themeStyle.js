@@ -1,10 +1,10 @@
-// 基础主题保留标题字体、安全区和场景叠层；纸面外观由 HUD_CSS、MENU_PAPER_CSS 和 BOOK_CSS 定义。
-// 标题字体：站酷庆科黄油体子集（SIL OFL 1.1，许可见 src/assets/hm-title-OFL.txt）。
-const TITLE_FONT_URL = new URL('../assets/hm-title.woff2', import.meta.url).href;
+// 基础主题、安全区和场景叠层；纸面外观由 HUD_CSS、MENU_PAPER_CSS 和 BOOK_CSS 定义。
+// 游戏字体：站酷快乐体子集（SIL OFL 1.1，许可见 src/assets/hm-doodle-OFL.txt）。
+const DOODLE_FONT_URL = new URL('../assets/hm-doodle.woff2', import.meta.url).href;
 
 export const THEME_CSS = `
-@font-face { font-family: 'HM Title'; src: url(${TITLE_FONT_URL}) format('woff2'); font-display: swap; }
-.hm-ui { --hm-title-font: 'HM Title', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+@font-face { font-family: 'HM Doodle'; src: url(${DOODLE_FONT_URL}) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+.hm-ui { --hm-title-font: 'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --hm-text: #f6e9ff; --hm-muted: #bcaad8; --hm-gold-hi: #ffd75e; }
 .hm-menu h1, .hm-award-head h2, .hm-wave b, .hm-book-head b, .hm-menu-buttons button, .hm-restart {
   font-family: var(--hm-title-font); font-weight: 400; font-synthesis: none; }

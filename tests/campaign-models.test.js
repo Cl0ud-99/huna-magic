@@ -12,6 +12,43 @@ import { ULT } from '../src/config.js';
 import { tryUlt, ultReady } from '../src/ultimates.js';
 import { updateSpells, clearSpells } from '../src/spells.js';
 import { campaignBossHarness } from './helpers/campaignBossHarness.js';
+import { createCharacterVoice } from '../src/characterVoice.js';
+import { clips } from '../src/studio/voices.js';
+import { createAudio } from '../src/audio.js';
+
+test('两款爱音都能抽到爆哭，口型随录音变化，结束、静音时复位',context=>{
+  const {env} = campaignBossHarness(context);
+  const track = {currentTime:0,play:async()=>{},pause(){this.currentTime=0;}};
+  const speech = createCharacterVoice(track);
+  const audio = createAudio(speech.stop);
+  const listener = {body:{pos:new Vector3()}};
+  for (const look of ['anon_school','anon']) {
+    const visual = new WizardVisual(env.scene,env.particles,{look});
+    const actor = look==='anon' ? {m:{studio:visual.m}} : {visual};
+    actor.body = {pos:new Vector3(0,0,7)};
+    const face = visual.m.face;
+    for (const event of ['ult','kill','victory']) {
+      const rolls = [0,.99];
+      speech.play(actor,event,listener,()=>rolls.shift());
+      assert.equal(track.src,clips.anonCry.url);
+      assert.equal(track.volume,event==='victory'?.64:.32);
+      assert.equal(face.mode,'sob');
+      const mouth = face.anchor.children[0].geometry.attributes.position;
+      const opening = mouth.getY(16);
+      track.currentTime = 1.1;
+      speech.update();
+      assert.notEqual(mouth.getY(16),opening);
+      track.onended();
+      assert.equal(face.mode,'neutral');
+      speech.play(actor,event,listener,()=>0);
+      assert.notEqual(track.src,clips.anonCry.url);
+      audio.setMuted(true);
+      assert.equal(face.mode,'neutral');
+      audio.setMuted(false);
+    }
+    visual.dispose();
+  }
+});
 
 function budget(root, maxMeshes, maxFaces) {
   let meshes = 0, faces = 0;
@@ -132,11 +169,15 @@ test('工作室正式造型逐个创建、施法、结算大招并释放模型',
   const caster = hero(0,0), target = hero(0,2);
   target.team = 'enemy';
   Object.assign(caster,{canAct:()=>true,aimDir:new Vector3(0,0,1),aimPoint:target.body.pos.clone(),maxHp:20});
-  assert.equal(RELEASED.length,26);
+  assert.equal(RELEASED.length,16);
   for (const look of RELEASED) {
     const role = studioRole('master',look);
     const visual = new WizardVisual(env.scene,env.particles,role.visual);
     assert.equal(visual.m.face.look,look);
+    if (look==='nailong') {
+      assert.ok(visual.m.hat.visible);
+      for (const part of ['suctionCup','plungerHandle']) assert.ok(visual.m.hat.getObjectByName(part)?.visible);
+    }
     Object.assign(caster,{role,visual,energy:ULT.max,snapCooldown:0});
     target.hp = 20;
     assert.ok(tryUlt(caster),look);
@@ -144,7 +185,7 @@ test('工作室正式造型逐个创建、施法、结算大招并释放模型',
     visual.update(.03,1,{pos:caster.body.pos,vel:caster.body.vel,grounded:true,aimPoint:caster.aimPoint,aimY:0,statuses:caster.body.statuses});
     assert.equal(visual.m.rig.state.action,'cast');
     for (let step=0;step<48;step++) updateSpells(.1);
-    if (look==='spring' || look==='armor') {
+    if (look==='spring') {
       caster.energy = ULT.max;
       assert.equal(caster.snapCooldown,45);
       assert.equal(ultReady(caster),false);

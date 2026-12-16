@@ -84,11 +84,11 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
     scene.add(model.root);
     circles=spec.cover.map(c=>physics.addCircle({...c,y0:-1,height:index===2?2.22:3.65,restitution:.25}));
   }
-  function start({floor:index=1,stage:n=1}) {
+  function start({floor:index=1,stage:n=1,mapBoss}) {
     stop();select(index);stage=n;time=0;cursor=0;
     starts=floor===2?heroStarts():null;
     if(!model) return;
-    if(model.field){status=model.start(stage);return;}
+    if(model.field){status=model.start(stage,mapBoss);return;}
     model.draw(time,[],0,stage);
     next=floor===2?4.6:2;
     status=floor===2?'双桥蒸汽 · 引敌入圈':'星印 · 亮起后站稳 1 秒';

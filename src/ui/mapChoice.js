@@ -1,5 +1,6 @@
 import { Box3, Color, DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, Vector4 } from 'three';
 import { DIFFICULTY, MAPS } from '../campaign/route.js';
+import { STATION_BOSSES } from '../cast.js';
 import { miniature } from '../world/routes/models.js';
 import { disposeModel } from '../entities/trainingModels.js';
 
@@ -57,7 +58,7 @@ export function chooseMap(renderer, visited, select, cancel) {
   dialog.className = 'hm-atlas';
   dialog.setAttribute('aria-labelledby','atlas-title');
   dialog.innerHTML = `<style>
-    .hm-atlas{width:min(94vw,1060px);max-height:92dvh;box-sizing:border-box;border:4px solid #61384a;border-radius:26px;color:#442e47;padding:clamp(14px,3vh,32px);background:radial-gradient(ellipse at top,#fffcdf,#ffdfa7);box-shadow:0 8px #40273c,0 22px 52px #1d122677;font-family:system-ui,sans-serif;text-align:center}
+    .hm-atlas{width:min(94vw,1060px);max-height:92dvh;box-sizing:border-box;border:4px solid #61384a;border-radius:26px;color:#442e47;padding:clamp(14px,3vh,32px);background:radial-gradient(ellipse at top,#fffcdf,#ffdfa7);box-shadow:0 8px #40273c,0 22px 52px #1d122677;font-family:'HM Doodle',system-ui,sans-serif;text-align:center}
     .hm-atlas::backdrop{background:#201931ef}.hm-atlas h2{font-size:clamp(22px,3.5vh,36px);margin:0 0 5px}.hm-atlas p{margin:4px 0 18px;font-weight:600;font-size:14px}
     .hm-atlas section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.hm-atlas button{font:inherit;color:inherit;cursor:pointer;border-radius:16px;border:2px solid #693f52;background:#fff9de;box-shadow:0 4px #693f52;overflow:hidden;padding:0 0 10px;position:relative;transition:transform .15s}
     .hm-atlas button:enabled:hover,.hm-atlas button:focus-visible{outline:4px solid #ffac32;transform:translateY(-3px)}.hm-atlas button:disabled{cursor:default;filter:grayscale(.85);opacity:.64}
@@ -65,7 +66,7 @@ export function chooseMap(renderer, visited, select, cancel) {
     .hm-atlas strong{display:block;font-size:clamp(16px,2.3vh,22px);margin:8px 0 3px}.hm-atlas small{display:block;font-size:13px;padding:0 4px}.hm-atlas span{position:absolute;top:7px;left:7px;background:#392641df;color:#fff8d9;border-radius:9px;padding:3px 8px;font-weight:700;font-size:13px}.hm-atlas .back{padding:6px 18px;margin-top:18px;font-size:14px}
     @media(max-width:700px){.hm-atlas section{grid-template-columns:repeat(2,1fr);gap:10px}.hm-atlas figure{height:105px}.hm-atlas small{font-size:12px}}
   </style><h2 id="atlas-title">${visited.length?'选择下一站':'选择起点'} · 第 ${visited.length+1} 站 / 6 · ${DIFFICULTY[visited.length]}</h2>
-  <p>${visited.length?'队伍、能量和成长卡已保留':'任选一张地图，从简单难度开始'} · 每站六关 · 每三关选一张成长卡</p><section></section>`;
+  <p>本站 Boss · ${STATION_BOSSES[visited.length].name}<br>${visited.length?'队伍、能量和成长卡已保留':'任选一张地图，从简单难度开始'} · 每站六关 · 每三关选一张成长卡</p><section></section>`;
   const grid = dialog.querySelector('section');
   function finish(callback,id) {
     if (!dialog.open) return;

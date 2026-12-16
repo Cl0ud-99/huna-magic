@@ -2,6 +2,8 @@
 import { ROLES, ROLE_ORDER } from '../roles.js';
 import { GAME_TITLE } from '../config.js';
 import { REWARDS } from '../campaign/content.js';
+import { sticker } from './stickers.js';
+import { badgeIcon } from './playerMarker.js';
 
 const TRAITOR_QUOTES = {
   master: '口口声声说失手，其实早就想清理门户了吧。',
@@ -9,7 +11,7 @@ const TRAITOR_QUOTES = {
   ayan: '她管这叫“火力支援”，大家管这叫纵火。',
   ayuan: '手速快，误伤也快，一秒连电全队。',
 };
-const who = (id, me) => `${ROLES[id]?.name ?? '队员'}${id && id === me ? '（你）' : ''}`;
+const who = (id, me) => `${ROLES[id]?.shortName ?? '队员'}${id && id === me ? '（你）' : ''}`;
 const value = (n) => Math.round(n * 10) / 10;
 
 function awards(stats) {
@@ -40,17 +42,21 @@ export function renderAwards(card, result, stats, onRestart, onRetry) {
   const title=result==='VICTORY'?(campaign?(stats.practice?'本层演练通过！':graduation):'勉强及格！'):stats.solo?'你变成纸片了！':'全员变成纸片！';
   const journey=stats.tripTotal ? `已挑战 ${stats.wave} / ${stats.tripTotal} 关` : stats.station?'六站战役':'三层完整战役';
   const progress=campaign?`${stats.station??stats.floor}-${stats.localWave} · ${stats.practice?'单层演练（非完整战役）':journey}`:`第 ${stats.wave} 波`;
+  const won = result==='VICTORY';
+  const rewards = [...new Set(stats.build || [])];
   card.innerHTML = `
-    <div class="hm-award-head"><small>⚜ ${GAME_TITLE}考核背锅大会 ⚜</small><h2>${title}</h2><p>本局耗时 ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress} · 你操控 ${ROLES[me]?.name ?? '队员'}</p></div>
-    ${campaign && stats.build?.length ? `<p>本局成长卡 · ${stats.build.map(id=>REWARDS[id].name).join('、')}</p>` : ''}
-    <div class="hm-award-grid">${awards(stats).map((a) => `<article><div>${a.icon}</div><b>${a.title}</b><strong>${who(a.winner, me)}</strong><small>${a.data}</small><p>“${a.quote}”</p></article>`).join('')}</div>
-    ${campaign && !stats.tripTotal && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
+    <div class="hm-award-head"><small>${GAME_TITLE} · ${won ? '成绩单' : '检讨书'}</small><h2>${title}</h2><p>${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress}</p>
+      <span class="hm-stamp ${won?'pass':'fail'}">${sticker(won?'trophy':'enemy')}${won?'合格':'重写'}</span></div>
+    ${campaign && rewards.length ? `<div class="hm-earned">${rewards.map(id=>`<span title="${REWARDS[id].name}">${sticker(id)}×${stats.build.filter(key=>key===id).length}</span>`).join('')}</div>` : ''}
+    <div class="hm-award-grid">${awards(stats).map(award=>`<article><div>${badgeIcon(ROLES[award.winner]?.look)}</div><b>${award.title}</b><strong>${who(award.winner,me)}</strong><small>${award.data}</small><details><summary>评语</summary><p>${award.quote}</p></details></article>`).join('')}</div>
+    ${campaign && stats.linear && !stats.practice && won ? '<p>自由挑战已解锁！</p>' : ''}
+    ${campaign && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
     <button type="button" class="hm-restart" data-act="restart">${stats.tripTotal ? '回教室' : campaign && !stats.practice ? '从头开始' : '再来一局'}</button>`;
   card.querySelector('[data-act="retry"]')?.addEventListener('click', () => onRetry());
   card.querySelector('[data-act="restart"]').addEventListener('click', () => onRestart?.());
-  if(campaign && !stats.tripTotal){
+  if(campaign && !stats.tripTotal && stats.canPractice!==false){
     const retry=document.createElement('button');retry.type='button';retry.className='hm-restart';retry.dataset.act='retry-floor';
-    retry.textContent=`第 ${stats.floor} 层重新演练`;
+    retry.textContent=`第 ${stats.station??stats.floor} 站重新演练`;
     retry.addEventListener('click',()=>onRestart?.({floor:stats.floor,practice:true}));card.appendChild(retry);
     const note=document.createElement('p');note.textContent='演练使用固定成长，不影响战役存档。';card.appendChild(note);
   }

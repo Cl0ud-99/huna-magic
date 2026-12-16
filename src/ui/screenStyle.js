@@ -8,7 +8,7 @@ export const SCREEN_CSS = `
   max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .hm-menu-buttons { display: flex; flex-wrap: wrap; justify-content: center; }
 .hm-menu-buttons button, .hm-restart { border: 0; padding: 13px 25px; min-height: 44px; cursor: pointer;
-  font: 900 16px/1.2 "PingFang SC", "Microsoft YaHei", sans-serif; transition: transform .12s, box-shadow .12s; }
+  font: 900 16px/1.2 "HM Doodle", "PingFang SC", "Microsoft YaHei", sans-serif; transition: transform .12s, box-shadow .12s; }
 .hm-menu-buttons button:hover, .hm-restart:hover { transform: translateY(-2px) scale(1.03); }
 .hm-menu-buttons button:active, .hm-restart:active { transform: translateY(3px); }
 .hm-menu-options { display: flex; justify-content: center; }

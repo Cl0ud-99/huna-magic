@@ -20,10 +20,11 @@ function marker(root,geometry,tint,x,z,opacity){
 function pinball(model,physics){
   const rebounds=new WeakMap(),contacts=new WeakMap();
   const bonus=new Map();
-  let charge=0,boost=0,next=4,side=0,remaining=new Set();
+  let charge=0,boost=0,next=4,side=0,remaining;
   const rails=[],off=[];
-  function start(stage){
-    charge=boost=side=0;next=4;remaining=new Set([0,3]);
+  function start(stage,boss){
+    charge=boost=side=0;next=4;
+    remaining=stage===6&&boss?.skill==='charge'?new Set([0,3]):null;
     model.gate.visible=stage<4;
     const rail=(ax,az,bx,bz)=>rails.push(physics.addSegment({ax,az,bx,bz,height:2,thickness:.33,restitution:0}));
     rail(-25,-20,25,-20);
@@ -52,11 +53,11 @@ function pinball(model,physics){
       const south=src.bumper!==undefined?body.pos.z-src.z:-body.pos.z;
       const factor=(enemy?17:8)/(Math.hypot(east,south)||1);
       body.vel.set(east*factor,2,south*factor);
-      if(actor.kind==='boss'&&actor.enraged&&actor.mode==='charge'&&!actor.bounced){
+      if(actor.skill==='charge'&&actor.enraged&&actor.mode==='charge'&&!actor.bounced){
         actor.bounced=true;body.drive.set(east*factor,0,south*factor);
       }else if(enemy)body.stun=Math.max(body.stun,.48);
       score(actor);
-      if(actor.kind==='boss'&&remaining.delete(src.bumper)&&!remaining.size){
+      if(actor.skill==='charge'&&remaining?.delete(src.bumper)&&!remaining.size){
         actor.expose(4);remaining=new Set([0,3]);
       }
     }),physics.on('collide',({a:first,b:second,impulse})=>{
@@ -93,7 +94,7 @@ function pinball(model,physics){
       }
     }
     model.lights.forEach((lamp,index)=>lamp.material.emissive.set(boost>0||index<charge?'#ffc125':'#000000'));
-    model.caps.forEach((mesh,index)=>highlight(mesh,stage===6?remaining.has(index):stage>1||index<2));
+    model.caps.forEach((mesh,index)=>highlight(mesh,remaining?remaining.has(index):stage>1||index<2));
     model.paddles.forEach((mesh,index)=>{
       const ready=stage>=4&&side===index&&time>=next-1;
       mesh.rotation.y=(index?1:-1)*(ready ? .36-.94*(time-next+1)**4 : .36);highlight(mesh,ready);
@@ -106,7 +107,7 @@ function pinball(model,physics){
       }
       side=1-side;next+=4;
     }
-    return boost>0?`幸运星 · 击退 +50% ${Math.ceil(boost)} 秒`:`幸运星 ${charge}/6 · ${stage===6?'撞亮菇 '+(2-remaining.size)+'/2':'引敌撞菇'}`;
+    return boost>0?`幸运星 · 击退 +50% ${Math.ceil(boost)} 秒`:`幸运星 ${charge}/6 · ${remaining?'撞亮菇 '+(2-remaining.size)+'/2':'引敌撞菇'}`;
   }
   return {start,step,stop(){
     for(const unsubscribe of off.splice(0))unsubscribe();
@@ -129,7 +130,7 @@ function valley(model){
     }
     const actors=[...heroes,...enemies].filter(nearGround);
     for(const enemy of enemies){
-      if(enemy.floor!==5||enemy.vulnerable)continue;
+      if(enemy.skill!=='suction'||enemy.vulnerable)continue;
       const exit=winds[enemy.enraged?2:1];
       enemy.windExit={x:exit.x+exit.sign*exit.dx*5.6,z:exit.z+exit.sign*exit.dz*5.6};
     }
@@ -197,7 +198,6 @@ function library(model,physics){
   }
   function cast({caster,key,mode,backfire}){
     if(backfire||!active(caster)||caster.team!=='player'||!key||key==='water+water'||(mode==='nova'&&['water','rock'].includes(key)))return;
-    for(const enemy of targets)if(enemy.expose)enemy.imprint=key;
     let nearest=3,penIndex=-1;
     quills.forEach((pen,index)=>{
       const gap=distance(pen,caster.body.pos);
@@ -269,7 +269,7 @@ export function routeArena(floor,physics){
   return {
     root:model.root,field,
     get busy(){return model.busy;},
-    start(index){stage=index;rules.start(stage);return rules.step(0,0,[],[],stage);},
+    start(index,boss){stage=index;rules.start(stage,boss);return rules.step(0,0,[],[],stage);},
     step(time,dt,heroes,enemies){return rules.step(time,dt,heroes,enemies,stage);},
     walk(body,dir,goal){field.walk(body,dir,goal,model.obstacles);},
     stop(){rules.stop();for(const circle of model.obstacles.splice(0))physics.removeCircle(circle);},

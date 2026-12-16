@@ -125,7 +125,7 @@ export class Teammate extends Hero {
   get persona() { return this.role; } // 旧调试 / 测试代码里的别名
 
   speak(text, style = 'normal') {
-    if (this.speech > 0) return;
+    if (this.speech > 0 || this.ui?.chatting) return;
     text = text.replaceAll('{p}', this.player?.shortName ?? '队友');
     this.speech = 1.4;
     this.bubbleText = text;

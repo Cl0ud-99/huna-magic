@@ -14,7 +14,8 @@ import { PhysicsWorld } from '../src/physics.js';
 import { createGameStats } from '../src/stats.js';
 import { spellCtx, clearSpells } from '../src/spells.js';
 import { CampaignRun } from '../src/campaign/run.js';
-import { createCheckpoints } from '../src/campaign/checkpoint.js';
+import { createCheckpoints, createProgress } from '../src/campaign/checkpoint.js';
+import { CAMPAIGN_ORDER } from '../src/campaign/route.js';
 import { applyBuild, resetBuild, settleWave } from '../src/campaign/effects.js';
 import { installCanvas } from './helpers/canvas.js';
 
@@ -31,8 +32,8 @@ function setup(t) {
   const storage = {getItem:()=>value, setItem(k,v){ value=v; }, removeItem(){ value=null; }};
   const game = vm.createContext({THREE, CAMERA, COMBAT, WAVES, ENEMY_TRIAL_WAVES, ROLES, ROLE_ORDER,
     Battle, Hero, Teammate, CampaignRun, applyBuild, resetBuild, settleWave, clearSpells, spellCtx,
-    createCheckpoints:()=>createCheckpoints(()=>storage), scene, physics, particles, world,
-    createGameStats, window:{}, renderer:{domElement:{focus(){}}}, audio:{play(){}}, camYaw:0,
+    createCheckpoints:()=>createCheckpoints(()=>storage), CAMPAIGN_ORDER, campaignProgress:createProgress(), scene, physics, particles, world,
+    createGameStats, window:{}, renderer:{domElement:{focus(){}}}, audio:{play(){}}, speech:{play(){},stop(){}}, banter:{stop(){}}, camYaw:0,
     player:new Player({scene,physics,particles,slots:new ElementSlots()}),
     ui:null, startFx(){}, input:{enabled:false,setEnabled(on){this.enabled=on;}},
     chooseMap(renderer,visited,select){game.selectMap=select;},
@@ -110,7 +111,7 @@ test('主流程按入场存档，失败重试重建 2-2 阵容与增援，统计
   assert.equal(read().battle.wave,8); assert.equal(read().stats.ayan.revives,1);
   assert.equal(g.player.role.id,'ayan');
   g.finishMatch('DEFEAT'); g.ui.onRestart();
-  assert.equal(read().state,'MAP_CHOICE');g.selectMap(1);
+  assert.equal(read().state,'PLAYING');assert.ok(read().campaign.linear);
   assert.equal(read().battle.wave,1); assert.equal(read().campaign.build.length,0);
   assert.equal(read().stats.ayan.revives,0); assert.equal(read().stats.elapsed,0);
 });
@@ -132,11 +133,11 @@ test('完整战役六次成长，最终胜利才删除存档，失效的继续�
   assert.equal(read().state,'MENU'); assert.equal(read().campaign,null);
 });
 
-test('选图后连打六关，原队伍直接带成长卡进下一站', task=>{
+test('经典菜单开局锁定露台，原队伍自动带成长卡进入乐园', task=>{
   const {game,read,clear,storage}=setup(task);
   game.ui.onCampaign({});
-  assert.equal(read().state,'MAP_CHOICE');
-  game.selectMap(1);
+  assert.equal(read().state,'PLAYING');
+  assert.equal(read().campaign.current.floor,1);
   const {battle,battleHeroes}=read();
   for(let wave=1;wave<=6;wave++){
     clear();
@@ -144,11 +145,49 @@ test('选图后连打六关，原队伍直接带成长卡进下一站', task=>{
     if(wave===6)game.choose('fire');
     else game.advance();
   }
-  assert.equal(read().state,'MAP_CHOICE');
-  game.selectMap(3);
   assert.equal(read().state,'PLAYING');assert.equal(read().battle,battle);
   assert.equal(read().battleHeroes,battleHeroes);
-  assert.equal(battle.wave,7);assert.equal(read().campaign.current.floor,3);
+  assert.equal(battle.wave,7);assert.equal(read().campaign.current.floor,4);
   const snapshot=JSON.parse(storage.getItem()).run;
-  assert.deepEqual(snapshot.route,[1,3]);assert.deepEqual(snapshot.build,['vitality','fire']);
+  assert.deepEqual(snapshot.route,[1,4]);assert.deepEqual(snapshot.build,['vitality','fire']);
+  assert.equal(game.campaignProgress.read(),1);
+  game.resetSandbox();game.ui.onCampaign({floor:2,practice:true});
+  assert.equal(read().state,'MENU');
+});
+
+test('学院转场前保存下一站，失败重试立即恢复，继续中途关卡在落地前保持暂停',task=>{
+  const {game,read,clear,storage}=setup(task);
+  const store=createCheckpoints(()=>storage,'story');
+  const roles=[{...ROLES.master,hp:ROLES.master.hp+1}];
+  const arrivals=[];
+  const trip={run:new CampaignRun({linear:true}),roles,store,onExit(){},chooseStation(run){
+    arrivals.push(run.current.station);
+    assert.equal(read().state,'ARRIVING');
+    assert.equal(store.peek().run.index,run.index);
+  }};
+  game.startMatch('campaign',{trip});
+  assert.equal(read().state,'ARRIVING');
+  game.setGameState('PLAYING');
+  for (let wave=1;wave<=6;wave++) {
+    clear();
+    if (wave===3) game.choose('vitality');
+    if (wave===6) game.choose('fire');
+    else game.advance();
+  }
+  assert.deepEqual(arrivals,[2]);
+  assert.equal(store.peek().boost,true);
+  game.setGameState('PLAYING');
+  game.finishMatch('DEFEAT');
+  game.ui.onRetry();
+  assert.equal(read().state,'PLAYING');
+  assert.equal(read().battleHeroes.length,1);
+  assert.equal(game.player.hp,ROLES.master.hp+2);
+  assert.equal(read().campaign.current.floor,4);
+  clear();game.advance();
+  game.resetSandbox();
+  game.startMatch('campaign',{trip},store.resume());
+  assert.equal(read().state,'ARRIVING');
+  assert.equal(read().campaign.current.stage,2);
+  assert.equal(read().battle.wave,8);
+  assert.deepEqual(arrivals,[2]);
 });

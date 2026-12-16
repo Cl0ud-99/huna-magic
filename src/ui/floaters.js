@@ -1,6 +1,8 @@
 // 2D 投影漂浮字（"潮湿导电！""后坐力太大！""炸膛！""咩！"）与角色头顶对话气泡（学徒阿呆 / 院长吐槽）
 // 目标可以是物理刚体（跟随头顶）或固定的世界坐标 Vector3。DOM 节点池复用，最多同时 28 条漂浮字。
 import * as THREE from 'three';
+import { overheadHeight } from '../entities/battleSize.js';
+import { MARKER_LIFT } from './playerMarker.js';
 
 const MAX = 28;
 const v = new THREE.Vector3();
@@ -13,9 +15,9 @@ export function createFloaters(root) {
   const live = [];
   const bubbles = new Map(); // target → { el, t, life }
 
-  function anchorOf(target, out) {
+  function anchorOf(target, out, camera) {
     if (target.isVector3) return out.copy(target);
-    return out.set(target.pos.x, target.pos.y + target.height + 0.35, target.pos.z);
+    return out.set(target.pos.x, target.pos.y + overheadHeight(target, camera) + 0.35, target.pos.z);
   }
 
   function say(target, text, color = '#ffffff', o = {}) {
@@ -64,31 +66,41 @@ export function createFloaters(root) {
     return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, ok: v.z < 1 };
   }
 
-  function update(dt, camera) {
+  function update(dt, camera, dialogue) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     for (let i = live.length - 1; i >= 0; i--) {
       const f = live[i];
       f.t += dt;
       if (f.t >= f.life) { recycle(f); live.splice(i, 1); continue; }
-      const p = project(f.fixed ?? anchorOf(f.target, v), camera, w, h);
+      const p = project(f.fixed ?? anchorOf(f.target, v, camera), camera, w, h);
       const k = f.t / f.life;
       const pop = f.t < 0.12 ? 0.6 + (f.t / 0.12) * 0.6 : 1.2 - Math.min(0.2, (f.t - 0.12) * 1.2);
-      const rise = 34 + f.stack * 22 + k * 46; // 起点让开头顶血条
+      const rise = 34 + (f.target.type === 'player' ? MARKER_LIFT : 0) + f.stack * 22 + k * 46; // 起点让开头顶血条
+      let left = p.x + f.dx * k;
+      let top = p.y - rise;
+      if (dialogue && top>dialogue.top-22 && top<dialogue.bottom+22) {
+        const half = (f.el.textContent.length*.5+1)*(f.el.classList.contains('big') ? 26 : 18);
+        if (left>dialogue.left-half && left<dialogue.right+half) {
+          if (dialogue.top>48) top = dialogue.top-22;
+          else left = dialogue.left> w-dialogue.right ? dialogue.left-half : dialogue.right+half;
+        }
+      }
       f.el.style.opacity = p.ok ? String(Math.min(1, (1 - k) * 3)) : '0';
-      f.el.style.transform = `translate(${p.x + f.dx * k}px, ${p.y - rise}px) translate(-50%, -50%) scale(${pop})`;
+      f.el.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%) scale(${pop})`;
     }
     for (const [target, b] of bubbles) {
       if (b.el.style.display === 'none') continue;
       b.t += dt;
       if (b.t >= b.life) { b.el.style.display = 'none'; continue; }
       const base = target.isVector3 ? target : target.pos;
-      const p = b.below ? project(v.copy(base), camera, w, h) : project(anchorOf(target, v).setY(v.y + 0.55), camera, w, h);
+      const p = b.below ? project(v.copy(base), camera, w, h) : project(anchorOf(target, v, camera).setY(v.y + 0.55), camera, w, h);
       const s = b.t < 0.15 ? 0.5 + (b.t / 0.15) * 0.5 : 1;
       b.el.style.opacity = p.ok ? String(Math.min(1, (b.life - b.t) * 4)) : '0';
+      const lift = b.lift + (target.type === 'player' ? MARKER_LIFT : 0);
       b.el.style.transform = b.below
         ? `translate(${p.x}px, ${p.y + 16}px) translate(-50%, 0) scale(${s})`
-        : `translate(${p.x}px, ${p.y - b.lift}px) translate(-50%, -100%) scale(${s})`;
+        : `translate(${p.x}px, ${p.y - lift}px) translate(-50%, -100%) scale(${s})`;
     }
   }
 

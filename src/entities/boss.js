@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { ENEMIES, ELEMENTS } from '../config.js';
 import { createBody, octagonExtent, APOTHEM } from '../physics.js';
 import { WizardVisual } from './wizard.js';
+import { BOSS_SCALE } from '../cast.js';
+import { fitBattleModel } from './battleSize.js';
 import { sheepDrive } from './sheep.js';
 import { spellCtx as ctx, castSpell, hit } from '../spells.js';
 import { explode } from '../spells/core.js';
@@ -49,12 +51,13 @@ export class Headmaster {
     const overrides = profile.cfg ?? {};
     this.cfg = { ...ENEMIES.boss, ...overrides };
     for (const key of ['enrage', 'meteor', 'blink']) this.cfg[key] = { ...ENEMIES.boss[key], ...overrides[key] };
-    Object.assign(this, { env, name: profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
+    const {mapBoss} = profile;
+    Object.assign(this, { env, name: mapBoss?.name ?? profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
     this.spells = profile.spells?.length ? profile.spells : DEFAULT_BOSS_SPELLS;
     this.rageSpells = profile.rageSpells?.length ? profile.rageSpells : this.spells;
     this.summons = profile.summons?.length ? profile.summons : ['goblin', 'goblin', 'slime'];
     this.rageSummons = profile.rageSummons?.length ? profile.rageSummons : ['goblin', 'boar', 'slime'];
-    this.messages = profile.messages ?? {};
+    this.messages = mapBoss?.messages ?? profile.messages ?? {};
     this.auraColors = profile.aura ?? {};
     this.hp = this.maxHp = this.cfg.hp;
     this.dead = false;
@@ -62,10 +65,11 @@ export class Headmaster {
     this.canSheep = true;
     this.body = createBody({ type: 'boss', x, y: 0.2, z, radius: this.cfg.radius, height: this.cfg.height, mass: this.cfg.mass, restitution: 0.15, knock: this.cfg.knock ?? 1, tenacity: this.cfg.tenacity ?? 0, userData: { actor: this } });
     env.physics.add(this.body);
-    this.visual = new WizardVisual(env.scene, env.particles, { hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, ...profile.appearance, palette: { ...BOSS_PALETTE, ...profile.palette }, aimRing: false });
+    this.visual = new WizardVisual(env.scene, env.particles, { hatScale: 1.35, hatTilt: -0.12, beard: true, stars: true, look:mapBoss?.look, ...profile.appearance, palette: { ...BOSS_PALETTE, ...profile.palette }, aimRing: false });
     this.visualRoot = this.visual.m.root;
     this.ownFx = true;
-    this.visualRoot.scale.setScalar(1.45);
+    this.visualRoot.scale.setScalar(mapBoss ? BOSS_SCALE : 1.45);
+    if (mapBoss) this.labelAnchor = fitBattleModel(this.visual.m);
     this.aimPoint = new THREE.Vector3(0, 0, 2);
     this.aimDir = new THREE.Vector3(0, 0, 1);
     this.renderPos = new THREE.Vector3(x, 0, z);
@@ -155,7 +159,7 @@ export class Headmaster {
     this.blinkCd -= dt;
     // 被推出岛外：闪现好了直接闪回岛上，没好就浮空飘回
     if (this.hovering || this.env.physics.groundAt(b.pos.x, b.pos.z) === -Infinity) {
-      if (this.blinkCd <= 0 && this.blink(heroes, '想把老夫推下去？闪现！')) return;
+      if (this.blinkCd <= 0 && this.blink(heroes, '想把我推下去？闪现！')) return;
       if (hover(this, dt)) { this.cancelWind(); this.cancelStomp(); this.channelT = 0; return; }
     }
     if (s.burn > 0) {
@@ -193,7 +197,7 @@ export class Headmaster {
       return;
     }
     // 被围攻：闪现脱身（好了也只在这时候用）
-    if (this.blinkCd <= 0 && this.channelT <= 0 && this.mobbed(heroes) && this.blink(heroes, '围攻老夫？闪现！')) return;
+    if (this.blinkCd <= 0 && this.channelT <= 0 && this.mobbed(heroes) && this.blink(heroes, '想围攻我？闪现！')) return;
     const near = this.nearest(heroes);
     if (near && near.d < this.cfg.stompRadius * 0.85 && this.stompCd <= 0 && this.channelT <= 0) { this.startStomp(); return; }
     if (this.channelT <= 0) this.walk(near, dt, heroes);
@@ -475,7 +479,7 @@ export class Headmaster {
     }
     if (!st || !corruptStone(st)) return false;
     ctx.arcs?.zap(A.set(b.pos.x, b.pos.y + 2.6, b.pos.z), B.set(st.x, st.pivot.position.y, st.z), { color: '#a24dff', width: 0.08, life: 0.45 });
-    this.bubble('这块元素石，归老夫了！');
+    this.bubble('这块元素石，归我了！');
     this.visual.kick('nova');
     return true;
   }
@@ -484,7 +488,6 @@ export class Headmaster {
     this.dead = true; this.pendingDeath = false; this.channelT = 0;
     this.cancelWind(); this.cancelStomp(); this.body.drive.set(0, 0, 0);
     this.env.physics.remove(this.body);
-    this.visualRoot.removeFromParent(); this.visual.aim.group.removeFromParent();
     this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();
     this.aura.group.removeFromParent();
     endIntro(this);
@@ -492,6 +495,7 @@ export class Headmaster {
     this.meteors.length = 0;
     if (this.disposed) return;
     this.disposed = true;
+    this.visual.dispose();
     this.aura.dispose();
     const mats = new Set();
     for (const g of [this.warning, this.stompRing]) g.traverse((o) => { o.geometry?.dispose(); if (o.material) mats.add(o.material); });

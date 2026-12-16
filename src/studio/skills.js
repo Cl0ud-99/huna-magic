@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {ULT} from '../config.js';
+import {inZone} from '../physics/zones.js';
+import {addZone} from '../spells/zoneFx.js';
 import {ctx,hit,ctrlScale} from '../spells/core.js';
 import {groundTarget,cone} from '../spells/aim.js';
 import {warningRing} from '../spells/models.js';
@@ -21,8 +24,7 @@ function animate(object,duration,advance){
   ctx.scene.add(object);
   runEffect({done:false,update(dt){
     elapsed+=dt;
-    advance(Math.min(1,elapsed/duration),elapsed);
-    if(elapsed>=duration)this.dispose();
+    if(advance(Math.min(1,elapsed/duration),elapsed)===true||elapsed>=duration)this.dispose();
   },dispose(){
     if(this.done)return;
     this.done=true;object.removeFromParent();
@@ -93,6 +95,24 @@ function heal(body,amount){
   const hero=body.userData.actor,before=hero.hp;
   hero.hp=Math.min(hero.maxHp,hero.hp+amount);
   if(hero.hp>before)ctx.say(body,`+${hero.hp-before} ♥`,'#7dff8a');
+}
+
+function strawberry(point){
+  const fruit=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),new THREE.MeshStandardMaterial({color:'#ff2854',emissive:'#510813'}));
+  fruit.name='cream-strawberry';
+  const leaves=new THREE.Mesh(new THREE.ConeGeometry(.21,.15,5),new THREE.MeshStandardMaterial({color:'#98e24c'}));
+  leaves.position.y=.2;
+  fruit.add(leaves);
+  fruit.position.copy(point);
+  animate(fruit,8,(progress,elapsed)=>{
+    fruit.position.y=point.y+.43+.08*Math.sin(elapsed*5);
+    fruit.scale.setScalar(Math.min(1,(1-progress)*8));
+    const friend=allies().find(body=>body.userData.actor.hp<body.userData.actor.maxHp&&inside(body,point,.9));
+    if(!friend)return;
+    heal(friend,1);
+    ctx.particles.emit('burst',fruit.position,{color:'#ff99cb',count:9,size:.1});
+    return true;
+  });
 }
 
 export function guestUltimate(key){
@@ -195,21 +215,60 @@ export function guestUltimate(key){
       case 'postcoon':{
         const marked=enemies().sort((a,b)=>a.pos.distanceTo(origin)-b.pos.distanceTo(origin)).slice(0,3);
         for(const body of marked){wave(body.pos,1,color);ctx.say(body,'签收！',color)}
-        beats(2,2,index=>{if(index)for(const body of marked)if(enemies().includes(body)){wave(body.pos,1.4,color);strike(body,{dmg:3,heavy:true})}});
+        beats(2,2,index=>{
+          if(!index)return;
+          const remaining=enemies();
+          const signed=marked.filter(body=>remaining.includes(body));
+          if(!signed.length)return;
+          for(const body of signed){wave(body.pos,1.4,color);strike(body,{dmg:3,heavy:true})}
+          for(const friend of allies()){
+            const partner=friend.userData.actor;
+            if(!isSnap(partner.role?.look)||partner.energy>=ULT.max)continue;
+            const amount=Math.min(5,ULT.max-partner.energy);
+            partner.energy+=amount;
+            ctx.say(friend,`响指 +${amount}`,color);
+          }
+        });
         break;
       }
       case 'melon':beats(4,.18,index=>pulse(origin.clone().addScaledVector(direction,1.5+index*1.8),index===3?3:1.6,2,index===3?10:5));break;
-      case 'berry':beats(3,.3,index=>pulse(target.clone().add(new THREE.Vector3(Math.cos(index*2.1)*1.6,0,Math.sin(index*2.1)*1.6)),2,2,4));heal(caster,1);break;
-      case 'chili':beats(4,1,()=>pulse(target,4,1,-2,{fire:true}));break;
+      case 'berry':beats(3,.3,index=>{
+        const point=target.clone().add(new THREE.Vector3(Math.cos(index*2.1)*1.6,0,Math.sin(index*2.1)*1.6));
+        const ground=ctx.physics.groundAt(point.x,point.z);
+        if(Number.isFinite(ground))point.y=ground;
+        else point.copy(target);
+        pulse(point,2,2,4);
+        strawberry(point);
+      });break;
+      case 'chili':{
+        const zone=addZone('chili',target.x,target.z,caster,{radius:4,life:4});
+        if(zone)beats(4,1,()=>{
+          if(zone.dead)return;
+          wave(target,zone.radius,color);
+          for(const body of enemies())if(inZone(ctx.physics,zone,body))strike(body,{dmg:1});
+        });
+        break;
+      }
       case 'leopard':{
         wave(origin.clone().addScaledVector(direction,3.5),3.5,color);ctx.sfx('zap',origin);
-        for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy')strike(body,{dmg:3,stun:1,impulse:push(body,origin,9)});
+        for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy'){
+          if(body.onIce)ctx.particles.emit('burst',body.pos,{color:'#b8efff',count:16,size:.22});
+          strike(body,{dmg:body.onIce?5:3,stun:1,impulse:push(body,origin,9)});
+        }
         break;
       }
       case 'digger':{
         const scoop=origin.clone().addScaledVector(direction,2.5);
         pulse(scoop,5,0,-9);
-        beats(2,.45,index=>{if(!index)return;ctx.shake(.5);ctx.sfx('anvil',scoop);for(const body of enemies())if(inside(body,scoop,2.8)){body.statuses.squashed=Math.max(body.statuses.squashed??0,1.5*ctrlScale(body));strike(body,{dmg:4,squash:true,heavy:true})}});
+        beats(2,.45,index=>{
+          if(!index)return;
+          ctx.shake(.5);ctx.sfx('anvil',scoop);
+          for(const body of enemies())if(inside(body,scoop,2.8)){
+            body.statuses.squashed=Math.max(body.statuses.squashed??0,1.5*ctrlScale(body));
+            strike(body,{dmg:4,squash:true,heavy:true});
+          }
+          for(const body of allies())if(body!==caster&&inside(body,scoop,2.8))ctx.physics.applyImpulse(body,push(body,scoop,8),.18);
+        });
         break;
       }
       case 'gugugaga':beats(4,.27,index=>{ctx.say(caster,index<2?'咕！':'嘎！',color);pulse(caster.pos,5+index,1,index===3?14:2)});break;

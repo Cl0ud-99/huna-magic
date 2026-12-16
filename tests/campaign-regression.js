@@ -2,7 +2,8 @@
 export async function runCampaignRegression(){
  const g=window.__huna,results=[];
  const key='huna-magic.campaign';
- if(localStorage.getItem(key)!==null)throw new Error('请在无战役存档的独立预览中运行');
+ const progressKey='huna-magic.stations.v1';
+ if(localStorage.getItem(key)!==null || localStorage.getItem(progressKey)!==null)throw new Error('请在无战役存档的独立预览中运行');
  const check=(condition,name)=>{results.push({name,ok:!!condition});if(!condition)throw new Error(name);};
  const click=selector=>{const el=document.querySelector(selector);if(!el)throw new Error(`缺少${selector}`);el.click();};
  const originalRAF=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
@@ -17,15 +18,15 @@ export async function runCampaignRegression(){
  });
  try{
   g.resetSandbox();const listeners=()=>g.physics.listeners.get('land').length,initial=listeners();
+  check(document.querySelector('[data-floor="2"]').disabled,'未通过双桥时演练上锁');
   click('[data-act="campaign"]');
-  check(g.state==='MAP_CHOICE'&&document.querySelectorAll('.hm-atlas [data-map]:enabled').length===6,'六个起点均可选');
-  click('.hm-atlas [data-map="1"]');
   check(g.mode==='campaign'&&g.campaign.total===36&&g.campaign.floor===1,'完整战役从1-1进入');
-  check(g.battle.enemies.length===5,'1-1生成真实阵容');
+  check(g.battle.enemies.length===4,'1-1生成真实阵容');
   entries.set(1,entry());
   let rewards=0;
   for(let i=1;i<=36;i++){
    check(g.battle.wave===i,`第${i}关索引不跳跃`);
+   check(g.campaign.floor===[1,4,6,2,5,3][Math.floor((i-1)/6)],`第${i}关遵循固定路线`);
    check(g.world.arena.floor===g.campaign.floor,`第${i}关地图与进度同步`);
    const workshop=g.campaign.floor===2;
    const garden=g.campaign.floor===1;
@@ -37,10 +38,10 @@ export async function runCampaignRegression(){
     check(team.length===4&&team.filter(hero=>hero.pos.x<0).length===2&&team.every(hero=>Math.hypot(hero.pos.x-hero.slot.x,hero.pos.z-hero.slot.z)<.2),`第${i}关两岸各两人，复活点与分组一致`);
     check(enemies.length>0&&Math.abs(enemies.filter(pos=>pos.x<0).length*2-enemies.length)<=1,`第${i}关两岸敌人数之差不超过一`);
    }
-   if(i===10){
+   if(i===22){
     for(const hero of [g.player,...g.teammates]){hero.hp=0;hero.state='downed';}
     g.tick(.05);click('[data-act="retry"]');
-    check(g.state==='PLAYING'&&g.battle.wave===10&&g.physics.circles.filter(c=>c.coolant).length===2,'重试2-4重建双桥与冷却管');
+    check(g.state==='PLAYING'&&g.battle.wave===22&&g.physics.circles.filter(c=>c.coolant).length===2,'重试4-4重建双桥与冷却管');
     check([g.player,...g.teammates].filter(hero=>hero.body.pos.x<0).length===2,'重试也保持两岸各两人');
    }
    check(JSON.parse(localStorage.getItem('huna-magic.campaign')).run.wave===i,`第${i}关存档`);
@@ -60,18 +61,17 @@ export async function runCampaignRegression(){
     const button=document.querySelector('[data-reward]');check(!!button,`第${i}关有奖励选项`);
     button.click();check(g.campaign.build.length===before.build,`第${i}关忽略清场连点`);
     await new Promise(resolve=>setTimeout(resolve,460));
+    const party=g.teammates;
+    const lingering=i<36 && i%6===0 ? g.physics.addZone({type:'shock',x:6.63,z:6.63,radius:1,life:9}) : null;
     button.click();button.click();
     check(g.campaign.build.length===before.build+1,`第${i}关只领一次`);
     if(i===36)check(g.state==='VICTORY'&&!g.input.enabled&&g.stats.build.length===12,'领取第十二张卡后统一结算');
-    else if(i%6===0)check(g.state==='MAP_CHOICE'&&!g.input.enabled,`第${i}关领取后选图`);
+    else if(i%6===0)check(g.state==='PLAYING'&&g.teammates===party&&!g.physics.zones.includes(lingering),`第${i}关自动转场，队伍保留，电场清空`);
     else check(g.state==='WAVE_CLEAR'&&g.input.enabled,`第${i}关领取后回可施法波间`);
    }
    if(i%6===5)check([g.player,...g.teammates].every(h=>h.hp===h.maxHp&&h.state==='alive'),`第${i}关首领前全队满血整备`);
    if(i<36&&i%6===0){
-    const lingering=g.physics.addZone({type:'shock',x:6.63,z:6.63,radius:1,life:9});
-    const party=g.teammates;
-    click(`.hm-atlas [data-map="${i/6+1}"]`);
-    check(g.state==='PLAYING'&&g.teammates===party&&!g.physics.zones.includes(lingering),`第${i}关队伍保留，电场清空`);
+    check(Number(localStorage.getItem(progressKey))===i/6,`第${i}关保存解锁进度`);
     entries.set(i+1,entry());
    }else if(i<36){
     check(g.state==='WAVE_CLEAR',`第${i}关不提前胜利`);
@@ -81,7 +81,8 @@ export async function runCampaignRegression(){
   check(rewards===12,'完整战役恰好十二次成长');check(g.state==='VICTORY','6-6统一胜利');
   check(document.querySelector('.hm-award-head').innerText.includes('三十六关'),'完整战役结算明确');
   check(!localStorage.getItem('huna-magic.campaign'),'胜利清档');
-  click('[data-act="restart"]');click('.hm-atlas [data-map="1"]');check(g.campaign.floor===1&&g.campaign.wave===1&&g.campaign.build.length===0,'完整重开清除本局构筑');
+  check(localStorage.getItem(progressKey)==='6','六站全部解锁');
+  click('[data-act="restart"]');check(g.campaign.floor===1&&g.campaign.wave===1&&g.campaign.build.length===0,'完整重开清除本局构筑');
   g.resetSandbox();check(g.player.maxHp===(g.player.role.hp??5)&&!g.player.campaignPerks,'退出恢复角色基础属性');
   for(const floor of [2,3]){
    click(`[data-floor="${floor}"]`);
@@ -106,5 +107,5 @@ export async function runCampaignRegression(){
   click('[data-act="retry"]');check(g.state==='PLAYING'&&g.player.hp>0&&g.battle.wave===1,'从失败页重试当前关');
   return {passed:results.length,results};
  }catch(error){return {passed:results.filter(r=>r.ok).length,error:String(error),results};}
- finally{unsubscribe();window.requestAnimationFrame=originalRAF;localStorage.removeItem(key);g.resetSandbox();}
+ finally{unsubscribe();window.requestAnimationFrame=originalRAF;localStorage.removeItem(key);localStorage.removeItem(progressKey);g.resetSandbox();}
 }

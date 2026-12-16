@@ -13,6 +13,7 @@ import { createCampaignEnemy } from './entities/campaignEnemies.js';
 import { createCampaignBoss } from './entities/campaignBoss.js';
 import { dropIn } from './entities/champion.js';
 import { RouteEnemy } from './entities/routeEnemies.js';
+import { MAP_BOSSES } from './cast.js';
 import { monsters, summonedMonster } from './campaign/monsters.js';
 import { createMonster } from './entities/monsters.js';
 import { glowMaterial, haloSprite } from './util.js';
@@ -93,14 +94,16 @@ export class Battle {
       this.enemies.push(enemy);
       return enemy;
     }
-    if(floor>=4&&(kind==='boss'||kind==='elite'||floor===4&&kind==='priest')){
+    if(floor>=4&&(kind==='elite'||floor===4&&kind==='priest')){
       const enemy=new RouteEnemy(kind,this,x,z,floor);
-      if(kind==='boss')this.boss=enemy;
       this.enemies.push(enemy);
       return enemy;
     }
     if (kind === 'boss') {
-      this.boss = bossId ? createCampaignBoss(this, x, z, bossId) : new Headmaster(this, x, z, {cfg:bossConfig});
+      const mapBoss = wave?.mapBoss ?? (floor>=4 ? MAP_BOSSES[floor] : null);
+      if (mapBoss?.skill) this.boss = new RouteEnemy(kind,this,x,z,floor,mapBoss);
+      else if (bossId) this.boss = createCampaignBoss(this, x, z, bossId, mapBoss);
+      else this.boss = new Headmaster(this, x, z, {cfg:bossConfig, mapBoss});
       this.enemies.push(this.boss);
       return this.boss;
     }

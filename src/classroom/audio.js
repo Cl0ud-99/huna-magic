@@ -1,10 +1,9 @@
-let context;
+import { sharedAudio, inputBus, clipGain } from '../audioMix.js';
 
 export function schoolAudio() {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return null;
   try {
-    context ??= new AudioContext();
+    const context = sharedAudio();
+    if (!context) return null;
     if (context.state !== 'running') context.resume().catch(() => {});
     return context;
   } catch {
@@ -12,12 +11,15 @@ export function schoolAudio() {
   }
 }
 
-export function createMenuMusic(url) {
-  let enabled = false;
+export function createSchoolMusic(url, level=.36, trackId) {
+  let active = false, muted = false, ducked = false;
   let loading = null;
   let watched = false;
-  let buffer, source, volume, startedAt;
+  let source, volume, startedAt, context;
   let offset = 0;
+  let suspended = false;
+  const audible = ()=>active && !muted && !suspended && !document.hidden;
+  const gain = ()=>ducked ? level*.4 : level;
 
   // Browsers keep audio suspended until the first click, tap or key press anywhere on the page.
   const gestures = ['pointerdown','keydown','touchend'];
@@ -34,47 +36,57 @@ export function createMenuMusic(url) {
 
   // Decoding works on a suspended context, so the track is ready before the first gesture arrives.
   function load(audio) {
-    loading ??= fetch(url)
+    if (loading) return loading;
+    const request = fetch(url)
       .then(response=>{ if (!response.ok) throw new Error(response.statusText); return response.arrayBuffer(); })
       .then(data=>audio.decodeAudioData(data))
-      .then(decoded=>{ buffer = decoded; })
-      .catch(error=>{ loading = null; console.warn('主菜单音乐未能加载', error); });
-    return loading;
+      .catch(error=>{
+        if (loading===request) loading = null;
+        console.warn('学院音乐未能加载', error);
+      });
+    loading = request;
+    return request;
   }
 
   async function play() {
-    if (!enabled || document.hidden || source) return;
+    if (!audible() || source) return;
     const audio = schoolAudio();
     if (!audio) return;
     if (!watched) {
       watched = true;
       audio.addEventListener('statechange',()=>{ if (audio.state==='running') void play(); });
     }
-    await load(audio);
-    if (!buffer || !enabled || document.hidden || source) return;
+    const request = load(audio);
+    const buffer = await request;
+    if (!buffer || request!==loading || !audible() || source) return;
     if (audio.state !== 'running') { listen(true); return; }
     listen(false);
     try {
       const now = audio.currentTime;
+      context = audio;
+      const trim = audio.createGain();
+      trim.gain.value = clipGain(trackId,'music',level);
       volume = audio.createGain();
       volume.gain.setValueAtTime(0, now);
-      volume.gain.linearRampToValueAtTime(.36, now + .08);
+      volume.gain.linearRampToValueAtTime(gain(), now + .08);
       source = audio.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
-      source.connect(volume).connect(audio.destination);
+      source.connect(volume);
+      volume.connect(trim);
+      trim.connect(inputBus('music'));
       source.start(now, offset);
       startedAt = now - offset;
     } catch (error) {
       source = null;
-      console.warn('主菜单音乐未能播放', error);
+      console.warn('学院音乐未能播放', error);
     }
   }
 
   function stop(fade) {
     if (!source) return;
     const now = context.currentTime;
-    offset = (now - startedAt) % buffer.duration;
+    offset = (now - startedAt) % source.buffer.duration;
     volume.gain.cancelScheduledValues(now);
     volume.gain.setTargetAtTime(0, now, fade / 5);
     source.stop(now + fade);
@@ -82,22 +94,46 @@ export function createMenuMusic(url) {
   }
 
   function sync() {
-    if (!enabled || document.hidden) stop(.025);
-    else void play();
+    if (audible()) void play();
+    else {
+      listen(false);
+      stop(.025);
+    }
   }
   document.addEventListener('visibilitychange', sync);
 
   return {
     play,
-    setMuted(muted) {
-      enabled = !muted;
+    open() {
+      active = true;
       sync();
     },
+    setMuted(value) {
+      muted = value;
+      sync();
+    },
+    setSuspended(value) {
+      suspended = value;
+      sync();
+    },
+    setTrack(next,id) {
+      if (next===url) return;
+      stop(.025);
+      url = next;
+      trackId = id;
+      loading = null;
+      offset = 0;
+      sync();
+    },
+    setDucked(value) {
+      if (ducked===value) return;
+      ducked = value;
+      if (source) volume.gain.setTargetAtTime(gain(),context.currentTime,ducked ? .025 : .12);
+    },
     close() {
-      enabled = false;
+      active = false;
       listen(false);
       stop(.28);
-      buffer = null;
       loading = null;
       offset = 0;
     },

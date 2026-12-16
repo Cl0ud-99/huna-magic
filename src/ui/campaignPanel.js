@@ -1,4 +1,5 @@
 import { REWARDS } from '../campaign/content.js';
+import { sticker } from './stickers.js';
 
 // 成长是强制三选一：不倒计时，不用Esc默认选取；模拟由main的modalOpen门冻结。
 export function createCampaignPanel(root,{onChange}={}){
@@ -28,16 +29,16 @@ export function createCampaignPanel(root,{onChange}={}){
   }
   function showReward(options,onChoose,info={}){
     close();card.replaceChildren();choose=onChoose;buttons=[];readyAt=performance.now()+450;
-    const title=document.createElement('h2');title.id='hm-campaign-title';title.textContent=`${info.final?'通关':info.floorEnd?'层末':'课间'}成长卡 · 三选一`;
+    const title=document.createElement('h2');title.id='hm-campaign-title';title.textContent=info.final?'毕业礼物':'课间抽卡';
     const counts={};
     for(const id of info.build??[]) counts[id]=(counts[id]??0)+1;
     const learned=Object.entries(counts).map(([id,n])=>REWARDS[id].name+(n>1?`×${n}`:'')).join('、');
     const sub=document.createElement('p');
-    sub.textContent=learned?`全队已学　${learned}`:'全队共享，持续到本局结束。战斗已暂停，半秒后可选。';
+    sub.textContent=learned?`已学　${learned}`:'挑一张，全班一起变强！';
     const list=document.createElement('div');list.className='hm-reward-list';
     for(const option of options){
       const button=document.createElement('button');button.type='button';button.dataset.reward=option.id;
-      const icon=document.createElement('span');icon.className='hm-reward-icon';icon.textContent=option.icon??'✦';
+      const icon=document.createElement('span');icon.className='hm-reward-icon';icon.innerHTML=sticker(option.id);
       const name=document.createElement('b');name.textContent=option.name;
       const level=document.createElement('small');level.textContent=`第 ${option.level??1} 级`;
       const desc=document.createElement('p');desc.textContent=option.desc;
@@ -48,7 +49,7 @@ export function createCampaignPanel(root,{onChange}={}){
       });
       buttons.push(button);list.appendChild(button);
     }
-    const note=document.createElement('small');note.textContent=info.final?'选好最后一张卡后查看本局结算。成长卡只在本局生效。':info.floorEnd?'下一层前全队已恢复满血、清除异常，能量和成长保留。':'清场回复1心，倒地队员已拉起，全员至少3心。慢慢选。';
+    const note=document.createElement('small');note.textContent=info.final?'领完看成绩单':info.floorEnd?'下一站满血出发，保留能量和成长':'全员起立，回复 1 心，至少保留 3 心';
     card.append(title,sub,list,note);el.hidden=false;
     window.addEventListener('keydown',onKey,true);window.addEventListener('keyup',onKeyUp,true);onChange?.(true);buttons[0]?.focus({preventScroll:true});
   }

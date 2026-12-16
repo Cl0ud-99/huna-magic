@@ -1,0 +1,116 @@
+export const partners = [
+  ['nailong','doubao','我能躲你后面吗？','你比我宽两倍。','sad','deadpan'],
+  ['doubao','nailong','需要帮你规划路线吗？','有经过食堂的吗？','talk','smirk'],
+  ['nailong','doubao','看我这招，吸！','你先把自己拔出来。','smirk','deadpan'],
+  ['doubao','nailong','检测到一个超大目标。','那是我的影子！','shock','angry'],
+  ['spring','postcoon','响指打完，谁收尾？','我只签收，不收拾。','smirk','deadpan'],
+  ['postcoon','spring','手套到了，签个名。','我腾不出手，按个印。','talk','smirk'],
+  ['spring','postcoon','我数到三就打响指。','你刚才都数到八了。','angry','deadpan'],
+  ['postcoon','spring','这一大群，寄哪儿？','寄给隔壁班，包邮。','shock','smirk'],
+  ['leopard','maodie','我喊一二，你就哈。','哈！','talk','angry'],
+  ['maodie','leopard','喵。','你管这叫小场面？','deadpan','shock'],
+  ['leopard','maodie','你跟雪豹谁嗓门大？','哈——！！','smirk','angry'],
+  ['maodie','leopard','哈？','没叫你，我叫雪豹。','shock','deadpan'],
+  ['anon_school','chili','七奈，给我个节拍！','锅铲借你，自己敲！','talk','laugh'],
+  ['anon_school','gugugaga','前奏四拍，预备！','咕咕嘎嘎！','smirk','laugh'],
+  ['taffy','anon_school','爱音，音箱开大点！','那是怪在叫！','talk','angry'],
+  ['berry','anon_school','爱音，打完吃什么？','先把副歌打完！','smirk','angry'],
+  ['gugugaga','chili','饿啊！','再撑一会儿，快出锅了！','sad','laugh'],
+  ['chili','taffy','谁动了我的锅盖？','借我挡一下嘛！','angry','smirk'],
+  ['berry','chili','我闻到麻婆豆腐了！','你先把碗收起来！','laugh','shock'],
+  ['taffy','gugugaga','暗号，听懂就点头！','嘎？','smirk','shock'],
+  ['gugugaga','berry','咕咕，嘎嘎！','两份饭，两份菜，懂了。','talk','smirk'],
+  ['taffy','berry','嘉然，掩护我！','蛋糕后面只能藏一个！','shock','angry'],
+];
+
+export const classmates = {
+  nailong:['我先把搋子扶正。','你上次扶正，地板起来了。','smirk','shock'],
+  doubao:['正在生成获胜方案……','别又让我重试！','talk','angry'],
+  spring:['手套有点紧啊。','那是你戴反了。','sad','deadpan'],
+  postcoon:['前方有一批加急件！','能拒收吗？','laugh','shock'],
+  maodie:['哈——啾！','谁把猫毛吹过来了？','shock','angry'],
+  leopard:['这次我让雪豹上。','它怎么还在你手里？','smirk','deadpan'],
+  anon_school:['这首歌叫《别打我》！','副歌是快跑吗？','laugh','smirk'],
+  chili:['这锅要开大火了！','我还站在锅里呢！','smirk','shock'],
+  gugugaga:['咕，咕咕，嘎！','说慢点，没记住。','talk','deadpan'],
+  taffy:['发条上满啦！','先看清往哪边转！','laugh','shock'],
+  berry:['掉地上的蛋糕还能吃。','那块刚刚咬我了。','smirk','deadpan'],
+  lubi:['还有几分钟下班？','这关打完就打卡。','sad','smirk'],
+  zhuzhuxia:['超级棒棒糖，借我力量！','借完记得还！','smirk','laugh'],
+  laoda:['这个角度，三分！','篮筐在另一边！','smirk','shock'],
+  xuewang_ball:['今天全场免费加冰！','地上也加了？','laugh','shock'],
+  digger:['让一让，倒车请注意！','你先把铲子抬高！','talk','shock'],
+};
+
+export const solo = [
+  ['我数过了，一对……好多。','shock'],
+  ['老师，这也算随堂小测？','sad'],
+  ['我刚才那下，有人看见吗？','smirk'],
+  ['排好队！一个一个来！','angry'],
+  ['很好，没人看见我打歪。','deadpan'],
+  ['打完这波，我要坐第一排！','laugh'],
+];
+
+export const bosses = {
+  maodie_maid:[
+    ['刚拖的地！谁踩的？','那排梅花印是你的。','angry','deadpan'],
+    ['一根猫毛都不许留！','你先别抖。','angry','smirk'],
+    ['今天轮到谁值日？','你拿着掸子，你说呢？','smirk','deadpan'],
+  ],
+  taffy_cat:[
+    ['今天全班都要变年糕！','能选芝麻馅吗？','laugh','smirk'],
+    ['站好，给我捣一下！','你这叫排队挨捶！','angry','shock'],
+    ['谁说我只会直着冲？','那你倒是拐个弯啊。','angry','deadpan'],
+  ],
+  anon:[
+    ['这招我看一眼就会！','那你看我交白卷。','smirk','laugh'],
+    ['接下来是我的独奏！','你刚刚还在抄我的谱！','laugh','angry'],
+    ['你们的招我全记住了。','下次考试坐我前面。','smirk','talk'],
+  ],
+  xuewang:[
+    ['你爱我，我爱你！','那你还追着我打？','laugh','shock'],
+    ['要几分糖？','全糖！少冰！别动手！','smirk','shock'],
+    ['再来一遍副歌！','我都唱了三站了！','laugh','sad'],
+  ],
+  dario_xmas:[
+    ['礼盒，拆一个试试？','先把上面的锁打开。','smirk','deadpan'],
+    ['你被移出好孩子名单了。','我本来也没进去过。','angry','smirk'],
+    ['圣诞愿望只能许一个。','那就许你放假。','talk','laugh'],
+  ],
+  armor:[
+    ['只需一个响指。','你先摘了手套试试？','smirk','deadpan'],
+    ['这次，谁也别想毕业。','你也得陪我们留级。','angry','smirk'],
+    ['最后一课，肃静！','都最后一课了还管？','angry','laugh'],
+  ],
+};
+
+export const incidents = {
+  friendly:[
+    ['你看清我头上的名字！','看清了，刚好挡住准星。','angry','deadpan'],
+    ['怪在那边！','我在预判它走位。','shock','smirk'],
+    ['我们是一队的！','所以我先找你练练。','angry','smirk'],
+    ['你扣的是我的心！','记账，下把还你。','sad','talk'],
+    ['你往哪儿打呢？','刚才这儿还不是你。','angry','shock'],
+  ],
+  revive:[
+    ['我躺了多久？','刚够我写篇检讨。','shock','deadpan'],
+    ['救命之恩，午饭报答！','加个鸡腿，成交。','laugh','smirk'],
+    ['刚才谁把我拉起来的？','还能有谁，地板吗？','talk','deadpan'],
+    ['我刚梦见下课了。','醒醒，还没点名呢。','sad','smirk'],
+  ],
+  backfire:[
+    ['我怎么先亮了？','你身上还滴着水呢。','shock','deadpan'],
+    ['头发是不是竖起来了？','挺好，省了发胶。','sad','smirk'],
+    ['原来我也导电啊。','这节实验课满分。','shock','laugh'],
+  ],
+  overload:[
+    ['第三颗真塞不进去？','你刚用脸验证了。','sad','deadpan'],
+    ['刚才那下算大招吗？','算，专门打自己的。','shock','smirk'],
+    ['我手快了一点点。','你数数，几颗了！','smirk','angry'],
+  ],
+  low:[
+    ['就剩一颗心了！','你先躲，我来撑一下。','shock','talk'],
+    ['这颗心留着交作业。','作业有命重要吗？','sad','shock'],
+    ['我现在很脆。','看出来了，锅巴同学。','sad','smirk'],
+  ],
+};

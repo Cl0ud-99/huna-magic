@@ -29,6 +29,9 @@ export function potWarning(scene) {
 export function disposeModel(scene, root) {
   scene.remove(root);
   const geometries = new Set(), materials = new Set();
-  root.traverse(o => { if(o.geometry)geometries.add(o.geometry); for(const m of [].concat(o.material??[]))materials.add(m); });
+  root.traverse(node => {
+    if(node.geometry && !node.isSprite)geometries.add(node.geometry);
+    for(const material of [].concat(node.material??[]))materials.add(material);
+  });
   for(const g of geometries)g.dispose(); for(const m of materials)m.dispose();
 }

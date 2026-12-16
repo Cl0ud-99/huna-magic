@@ -56,6 +56,8 @@ function applyZone(z, b) {
   const s = b.statuses;
   if (z.type === 'snare') {
     if (b.userData.actor?.team==='player') b.slow=Math.min(b.slow,.55);
+  } else if (z.type === 'chili') {
+    if (b.userData.actor?.team==='enemy') b.slow=Math.min(b.slow,.75);
   } else if (z.type === 'ice') {
     // 冰面：把实体摩擦临时压到 PHYSICS.iceFriction（0.02），变成刹不住的冰壶
     b.onIce = true;

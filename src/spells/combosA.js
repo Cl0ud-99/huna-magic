@@ -1,7 +1,7 @@
 // 双元素组合（上）：QQ 后坐力大爆弹 / FF 零摩擦滑冰场 / EE 抽风闪电球
 import * as THREE from 'three';
 import { ctx, hit, explode, flash, chest, conduct } from './core.js';
-import { originOf, nearest } from './aim.js';
+import { originOf, projectileOrigin, nearest } from './aim.js';
 import { Projectile } from './projectile.js';
 import { glowBall } from './models.js';
 import { castZone } from './zoneFx.js';
@@ -24,7 +24,7 @@ export function bigFireball(caster, dir, mode) {
     ctx.sfx('boom', c);
     return null;
   }
-  const o = originOf(caster, V());
+  const o = projectileOrigin(caster);
   const ball = glowBall('#ff6a2a', 0.55, 3.2);
   physics.applyImpulse(b, V().set(-dir.x * 13, 4.5, -dir.z * 13), 0.6);
   ctx.say(b, '后坐力太大！', '#ff9a4a');
@@ -92,7 +92,7 @@ function spawnBall(caster, dir, o) {
   let zapT = o.every * 0.7;
   const c = V();
   new Projectile({
-    pos: originOf(caster, V()), vel: V().copy(dir).multiplyScalar(o.speed), radius: o.size, gravity: 0, life: o.life,
+    pos: projectileOrigin(caster), vel: V().copy(dir).multiplyScalar(o.speed), radius: o.size, gravity: 0, life: o.life,
     caster: b, immune: 99, object: ball, light: '#ffe135', lightPower: 5, pierce: true, wall: 'bounce', wallE: 1,
     buildingHit: { dmg: 0, shock: true },
     onBody: () => false,

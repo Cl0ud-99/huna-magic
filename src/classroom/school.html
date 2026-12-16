@@ -8,6 +8,8 @@
   <header>
     <h1><svg viewBox="0 0 48 44"><path d="M4 30Q14 25 20 9L36 4 29 13 37 27Q45 27 45 33C44 41 4 43 3 34Z"/><path d="M11 26Q23 31 36 24M8 31Q24 36 39 29M8 4V16M2 10H14"/></svg>全糖学院</h1>
     <button id="home" hidden>主菜单</button>
+    <button data-tool="book" aria-label="图鉴" title="捣蛋手册"></button>
+    <button data-tool="music" aria-label="音乐盒" title="音乐盒"></button>
     <nav aria-label="模式">
       <button id="solo" aria-pressed="false">单人</button>
       <button id="squad" aria-pressed="true">四人</button>
@@ -23,7 +25,7 @@
       <div id="hint" role="status"></div>
       <div id="team" aria-label="选择队伍位置"></div>
     </section>
-    <button class="prop" id="bell"><span>摇铃选图</span></button>
+    <button class="prop" id="bell"><span>摇铃出发</span></button>
   </footer>
   <dialog id="register">
     <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
@@ -32,16 +34,22 @@
     <div id="list"></div>
   </dialog>
   </div>
-  <section id="atlas" aria-label="选择地图" hidden>
+  <section id="atlas" aria-label="冒险进度" hidden>
     <div id="map-top">
       <button id="back-class"><svg viewBox="0 0 24 24"><path d="M9 5 2 12 9 19M3 12H15Q21 12 21 19"/></svg>回教室</button>
-      <h2>选择地图</h2>
+      <h2>冒险进度</h2>
       <div id="party"></div>
     </div>
-    <div id="map-grid" role="group" aria-label="地图鸟瞰"></div>
+    <div id="journey-modes" role="group" aria-label="挑战模式">
+      <button data-mode="story">主线</button>
+      <button data-mode="practice">单层演练</button>
+      <button data-mode="free">自由挑战</button>
+    </div>
+    <div id="map-grid" role="group" aria-label="地图鸟瞰"><svg id="route-lines" aria-hidden="true"></svg></div>
     <div id="trip">
       <div id="destination" role="status"><b></b><span></span></div>
-      <button id="depart">出发<svg viewBox="0 0 24 24"><path d="M2 9 22 2 15 22 11 13ZM11 13 22 2"/></svg></button>
+      <button id="new-journey" hidden>从头开始</button>
+      <button id="depart"><span>出发</span><svg viewBox="0 0 24 24"><path d="M2 9 22 2 15 22 11 13ZM11 13 22 2"/></svg></button>
     </div>
   </section>
   <div id="loading">正在翻开点名册…</div>

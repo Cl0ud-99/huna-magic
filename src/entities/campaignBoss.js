@@ -83,7 +83,7 @@ class CampaignBoss extends Headmaster {
     if (this.channelCast) { this.channelCast.dead = true; this.channelCast = null; }
     this.castT = Math.max(this.castT, this.telegraph + .1);
     this.lastRageSpell = null;
-    this.visual.m.mats.trim.color.set(this.auraColors.rageInner);
+    if (this.visual.m.regalia) this.visual.m.mats.trim.color.set(this.auraColors.rageInner);
   }
 
   cast(spell) {
@@ -111,7 +111,7 @@ class CampaignBoss extends Headmaster {
     if (target) this.aimPoint.copy(target);
     try {
       super.update(dt, time);
-      if (!this.dead) {
+      if (!this.dead && this.visual.m.regalia) {
         const speed = this.wind || this.channelT > 0 ? 3.6 : this.enraged ? 1.1 : .4;
         this.visual.m.regalia.rotation.z += dt * speed * (this.profileId === 'alchemist' ? -1 : 1);
       }
@@ -121,22 +121,13 @@ class CampaignBoss extends Headmaster {
 
   remove() {
     if (this.channelCast) { this.channelCast.dead = true; this.channelCast = null; }
-    // Headmaster 只摘下法师和瞄准圈。战役模型独占网格与材质，Sprite 四边形和光晕贴图共享。
-    if (!this.disposed) {
-      const resources = new Set();
-      for (const root of [this.visualRoot, this.visual.aim.group]) root.traverse(o => {
-        if (o.geometry && !o.isSprite) resources.add(o.geometry);
-        if (o.material) resources.add(o.material);
-      });
-      for (const resource of resources) resource.dispose();
-    }
     super.remove();
     // 场景清理仍交给现有 zoneFx；只标记本首领区域，不碰玩家/其他首领的场。
     for (const zone of this.env.physics.zones) if (zone.by === this.body) zone.dead = true;
   }
 }
 
-export function createCampaignBoss(env, x, z, id) {
+export function createCampaignBoss(env, x, z, id, mapBoss) {
   if (!Object.hasOwn(BOSS_PROFILES, id)) throw new RangeError(`未知战役首领：${id}`);
-  return new CampaignBoss(env, x, z, BOSS_PROFILES[id]);
+  return new CampaignBoss(env, x, z, {...BOSS_PROFILES[id], mapBoss});
 }

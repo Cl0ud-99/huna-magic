@@ -1,4 +1,4 @@
-// Procedural comedy SFX. AudioContext is created/resumed only from unlock gestures.
+import { sharedAudio, inputBus } from './audioMix.js';
 const PRESETS = {
   fire:[260,110], fireball:[130,65], water:[520,210], splash:[440,180], zap:[1200,140], rock:[170,60],
   anvil:[125,50], anvil100t:[720,180], ice:[600,1500], steam:[230,90], laser:[150,390], magnet:[90,42],
@@ -14,30 +14,28 @@ const VOICES = {
 };
 const VOWELS = [[0.78,1.42],[1.08,0.86],[1.38,1.14],[0.92,1.72],[1.22,1.32],[0.68,0.96]];
 
-export function createAudio() {
-  const AudioCtor = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+export function createAudio(stopSpeech) {
   let ac = null, master = null, comp = null, noiseBuffer = null, muted = false, unlocked = false, pendingUnlock = null;
   const active = new Set(), last = new Map();
   const stats = { sounds:0, voicesCreated:0, voicesStolen:0, throttled:0, ignoredBeforeUnlock:0, stopped:0 };
   const ready = () => !!(ac && unlocked && ac.state === 'running' && !muted);
 
   function initAudio() {
-    if (!AudioCtor) return false;
     if (ac) return true;
-    let ctx;
     try {
-      ctx = new AudioCtor();
+      const ctx = sharedAudio();
+      if (!ctx) return false;
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -20; compressor.knee.value = 16; compressor.ratio.value = 8;
       compressor.attack.value = 0.004; compressor.release.value = 0.16;
       const output = ctx.createGain(); output.gain.value = muted ? 0 : MASTER_VOLUME;
-      compressor.connect(output); output.connect(ctx.destination);
+      compressor.connect(output); output.connect(inputBus('effects'));
       const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * 0.5)), ctx.sampleRate);
       const samples = buffer.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
       ac = ctx; comp = compressor; master = output; noiseBuffer = buffer;
       return true;
-    } catch { try { ctx?.close(); } catch {} return false; }
+    } catch { return false; }
   }
 
   function unlock() {
@@ -107,7 +105,7 @@ export function createAudio() {
       finishSource(v, src, t, t + duration + 0.035); return true;
     } catch { releaseVoice(v, true); return false; }
   }
-  function formant(f0, duration, profile, vowel, delay = 0, vol = 0.045) {
+  function formant(f0, duration, profile, vowel, delay = 0, vol = 0.045, bus = comp) {
     if (!ready()) return false;
     const v = reserveVoice(); if (!v) return false;
     const t = ac.currentTime + Math.max(0, delay), end = t + duration;
@@ -118,8 +116,8 @@ export function createAudio() {
       osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f0 * 0.78, t); osc.frequency.exponentialRampToValueAtTime(f0 * 1.08, end);
       f1.type = f2.type = 'bandpass'; f1.frequency.value = profile.f1 * a; f2.frequency.value = profile.f2 * b;
       f1.Q.value = 2.4; f2.Q.value = 3.1; g1.gain.value = 0.72; g2.gain.value = 0.48;
-      envelope(env, t, vol, 0.006, duration);
-      osc.connect(f1); osc.connect(f2); f1.connect(g1); f2.connect(g2); g1.connect(env); g2.connect(env); env.connect(comp);
+      envelope(env, t, vol*7, 0.006, duration);
+      osc.connect(f1); osc.connect(f2); f1.connect(g1); f2.connect(g2); g1.connect(env); g2.connect(env); env.connect(bus);
       finishSource(v, osc, t, end + 0.04); return true;
     } catch { releaseVoice(v, true); return false; }
   }
@@ -129,7 +127,7 @@ export function createAudio() {
     const length = (opts.hurt ? 0.072 : 0.105) * p.rate, gap = 0.085 * p.rate;
     for (let i = 0; i < n; i++) {
       const vowel = VOWELS[Math.floor(Math.random() * VOWELS.length)];
-      formant(p.base * (0.88 + Math.random() * 0.24), length, p, vowel, i * gap, opts.hurt ? 0.055 : 0.045);
+      formant(p.base * (0.88 + Math.random() * 0.24), length, p, vowel, i * gap, opts.hurt ? 0.055 : 0.045, inputBus('voice'));
     }
     return true;
   }
@@ -144,7 +142,7 @@ export function createAudio() {
     const p = Math.max(0, Math.min(1, Number(progress) || 0)), count = Math.round(3 + p * 4);
     let delay = 0;
     for (let i = 0; i < count; i++) {
-      tone(1050 + p * 260, 1050 + p * 260, 0.035, {type:'square',filter:'bandpass',cutoff:1800 + p * 900,q:2.5,vol:0.045 + p * 0.025,delay});
+      tone(1050 + p * 260, 1050 + p * 260, 0.035, {type:'square',filter:'bandpass',cutoff:1800 + p * 900,q:2.5,vol:0.24 + p * 0.06,delay});
       delay += (0.16 - p * 0.105) * (1 - i / (count + 2));
     }
   }
@@ -163,13 +161,13 @@ export function createAudio() {
     if (name === 'fuse') { playFuse(opts.progress); return true; }
     if (name === 'harp') { playHarp(opts.progress); return true; }
     if (name === 'victory') {
-      [523.25,659.25,783.99].forEach((f,i) => tone(f,f,0.42,{type:'triangle',filter:'lowpass',cutoff:2600,vol:0.095,delay:i*0.055})); return true;
+      [523.25,659.25,783.99].forEach((f,i) => tone(f,f,0.42,{type:'triangle',filter:'lowpass',cutoff:2600,vol:0.062,delay:i*0.055})); return true;
     }
     if (name === 'defeat') {
       [392,370,349.23,311.13].forEach((f,i) => tone(f,f*0.985,0.24,{type:'triangle',filter:'lowpass',cutoff:1250,q:1.2,vol:0.11,delay:i*0.205})); return true;
     }
     if (name === 'anvil100t') {
-      [[720,0,0.15],[1438,0.01,0.12],[2175,0.025,0.1]].forEach(([f,d,v]) => tone(f,f*0.72,0.36,{type:'triangle',filter:'bandpass',cutoff:f*2,q:5,vol:v,delay:d})); return true;
+      [[720,0,0.38],[1438,0.01,0.3],[2175,0.025,0.25]].forEach(([f,d,v]) => tone(f,f*0.72,0.36,{type:'triangle',filter:'bandpass',cutoff:f*2,q:5,vol:v,delay:d})); return true;
     }
     if (name === 'baa') {
       const big = !!opts.big, p = VOICES.sheep, v = big ? 0.078 : 0.056;
@@ -182,17 +180,18 @@ export function createAudio() {
     const [a,b] = PRESETS[name] || [280,120];
     const duration = name === 'whistle' ? 0.5 : name === 'laser' ? 0.13 : name === 'portal' ? 0.52 : name === 'overload' ? 0.42 : 0.2;
     const type = ['ice','zap','clang','ding','boing','charge','portal','overload'].includes(name) ? 'triangle' : ['boom','anvil','thud','splat'].includes(name) ? 'sine' : 'sawtooth';
-    const volume = opts.small ? 0.052 : ['boom','anvil','victory','defeat','overload'].includes(name) ? 0.15 : 0.09;
+    const volume = opts.small ? 0.052 : ['boom','anvil'].includes(name) ? 0.11 : 0.09;
     tone(a,b,duration,{type,vol:volume,cutoff:name === 'whistle' ? 5200 : 3000,q:name === 'clang' ? 3 : 0.8});
     if (['fire','fireball','water','steam','whoosh','splat','burn'].includes(name)) hiss(duration*0.9,{cutoff:name === 'fire' || name === 'burn' ? 520 : 900,vol:0.04});
     if (name === 'whistle') tone(850,180,0.5,{type:'sine',filter:'bandpass',cutoff:2400,q:1.2,vol:0.12});
     if (name === 'boing') tone(320,740,0.16,{type:'triangle',vol:0.075,delay:0.1});
     if (name === 'ding') { tone(a*2,a*1.97,0.16,{type:'sine',filter:'bandpass',cutoff:4000,q:3,vol:0.045}); }
     if (name === 'portal') { tone(380,980,0.42,{type:'sine',filter:'bandpass',cutoff:1900,q:1.4,vol:0.065,delay:0.035}); hiss(0.3,{cutoff:1200,vol:0.035}); }
-    if (name === 'overload') { tone(440,110,0.36,{type:'sawtooth',filter:'lowpass',cutoff:1100,vol:0.11,delay:0.045}); tone(880,220,0.28,{type:'square',filter:'bandpass',cutoff:1600,q:2.4,vol:0.045,delay:0.02}); hiss(0.26,{cutoff:1400,vol:0.035}); }
+    if (name === 'overload') { tone(440,110,0.36,{type:'sawtooth',filter:'lowpass',cutoff:1100,vol:0.055,delay:0.045}); tone(880,220,0.28,{type:'square',filter:'bandpass',cutoff:1600,q:2.4,vol:0.024,delay:0.02}); hiss(0.26,{cutoff:1400,vol:0.022}); }
     return true;
   }
   function stopAll() {
+    stopSpeech?.();
     for (const v of [...active]) { releaseVoice(v,true); stats.stopped++; }
   }
   function setMuted(value) {

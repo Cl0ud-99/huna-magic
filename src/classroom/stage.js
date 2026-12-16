@@ -5,28 +5,30 @@ import { buildRoom } from './room.js';
 import { daylight } from './light.js';
 import { createRegister } from './register.js';
 import { createMagic } from './magic.js';
-import { seats, chatter } from './seats.js';
+import { restingPoses, seats, studentSizes } from './seats.js';
+import { caught, createConversations, facePartner, lineExpressions, mouthLevel } from './interactions.js';
+import { clips, performVoice } from '../studio/voices.js';
+import { moodFace } from '../ui/moodFace.js';
 
-function paperPlane() {
-  const plane = new THREE.Group();
-  for (const side of [-1,1]) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute([
-      .43,0,0, -.3,.06,.33*side, -.21,0,.04*side,
-      .43,0,0, -.21,0,.04*side, -.22,-.15,0,
-    ],3));
-    geometry.addGroup(0,3,0);
-    geometry.addGroup(3,3,1);
-    plane.add(new THREE.Mesh(geometry,[side===1?'#fffbe0':'#bce0ff','#6b97c3'].map(color=>new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}))));
-  }
-  return plane;
-}
-
-const rear = ['nailong_baby','spring','laoda'];
-const front = ['taffy','anon_school'];
-const sizes = {maodie:1,taffy:.87,anon_school:.9,xuewang:.98,lubi:.91,gugugaga:1,doubao:1.05,zhuzhuxia:.97,dario:1.27,nailong_baby:1.38,spring:1.08,laoda:1.15};
-const caught = {taffy:'老师，我俩在对口型。',anon_school:'……我在听！',nailong_baby:'我没扔！',spring:'他扔的。',laoda:'我只负责接。'};
+const seatLift = {maodie:.045,nailong:.09,zhuzhuxia:.03,laoda:-.11};
 const clamp = THREE.MathUtils.clamp;
+
+function classroomFace(head) {
+  if (!head?.children.length) return;
+  const poses = new Map(head.children.map(mesh=>[mesh.userData.mood,mesh]));
+  for (const mesh of poses.values()) mesh.visible = false;
+  let shown = poses.get('neutral');
+  shown.visible = true;
+  return {get mode() { return shown.userData.mood; }, voice(mode,amount=0) {
+    const next = poses.get(mode) ?? poses.get('neutral');
+    if (next!==shown) {
+      shown.visible = false;
+      shown = next;
+      shown.visible = true;
+    }
+    if (shown.morphTargetInfluences) shown.morphTargetInfluences[0] = amount/1.31;
+  }};
+}
 
 export async function createStage(canvas, bubble, onPick, onLook) {
   const renderer = new THREE.WebGLRenderer({canvas,antialias:true});
@@ -35,12 +37,10 @@ export async function createStage(canvas, bubble, onPick, onLook) {
   camera.position.y = 1.7;
   buildRoom(scene);
   const register = createRegister(scene);
-  const plane = paperPlane();
-  scene.add(plane);
   const cast = await new GLTFLoader().loadAsync(modelUrl);
   const cloth = daylight(new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:'#28212a',shininess:22}));
   let gaze = '', target = 0, limit = 0, time = 0, team = [], quietUntil = 0, caughtUntil = 0;
-  let frontTime = 0, rearTime = 0, beat = 0, episode = 0, line = 0;
+  let beat = 0, line = 0;
   const students = new Map();
   function look(id) {
     if (id === gaze) return;
@@ -52,7 +52,8 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     const {id,level,x,z} = seat;
     if (!id) continue;
     const model = cast.scene.getObjectByName(id);
-    for (const mesh of model.children) mesh.material = cloth;
+    model.traverse(node=>{ if (node.isMesh) node.material = cloth; });
+    const face = classroomFace(model.children.at(-1));
     scene.add(model);
     const button = document.createElement('button');
     button.className = 'student';
@@ -63,11 +64,18 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     button.onfocus = () => { if (button.matches(':focus-visible')) { center(id); look(id); } };
     button.onclick = () => onPick(id);
     document.querySelector('#students').append(button);
-    const size = sizes[id] ?? 1;
-    if (id==='laoda') model.children[1].scale.setScalar(1.79);
+    const size = studentSizes[id];
     model.scale.setScalar(size);
     const angle = Math.atan2(-x,-z);
-    students.set(id,{...seat,...model.userData,model,button,size,angle,index,stand:0,tilt:0,turn:0,nod:0});
+    const rest = restingPoses[id] ?? {lean:0,turn:0,drop:0};
+    students.set(id,{...seat,...model.userData,model,face,button,size,angle,index,rest,stand:0,tilt:rest.lean,turn:rest.turn,drop:rest.drop,nod:0});
+  }
+  const nextConversation = createConversations(students);
+  let lines = nextConversation(), rollCall;
+  function voice(actor,clip,track,partner) {
+    rollCall?.actor.face?.voice(null);
+    rollCall?.partner?.face?.voice(null);
+    rollCall = actor ? {actor,clip,track,partner} : null;
   }
   const magic = createMagic(scene,students);
   function center(id) {
@@ -107,54 +115,80 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     }
   }
   const point = new THREE.Vector3();
-  function pose(student,delta,speaker,whisper,flight) {
-    const {id,index,x,z,floor,level,model,eye,angle,size,button} = student;
-    const attention = gaze===id || team.includes(id);
-    const chat = front.includes(id) ? whisper : 0;
-    const side = id==='taffy' ? 1 : -1;
-    const live = speaker===id;
+  function pose(student,delta,speaker,partner,mood) {
+    const {id,index,x,z,floor,level,model,eye,angle,size,button,rest} = student;
+    const attention = !partner && (gaze===id || team.includes(id));
+    const chat = partner && facePartner(student,partner);
+    const live = speaker===student;
     const phase = time*(1.5+index%5*.28)+index*4;
     const peeking = Math.max(0,Math.sin(time*.55+index*1.64))**5;
-    const asleep = !attention && !live && ['maodie','lubi','gugugaga'].includes(id) ? peeking : 0;
-    const laughing = !attention && (id==='nailong_baby' || chat>0) ? Math.max(0,Math.sin(time*1.6+index))**4 : 0;
-    let turn = Math.sin(phase*.45)*.25*peeking;
-    if (chat) turn = side*chat*.8;
-    if (flight && level===2) turn = clamp((plane.position.x-x)*.26,-.51,.51);
-    const bounce = (live?.028:0)*Math.abs(Math.sin(time*12)) + laughing*.045*Math.sin(time*21);
+    const asleep = !attention && !chat && ['maodie','lubi','gugugaga'].includes(id) ? peeking : 0;
+    const laughing = mood==='laugh' ? 1 : 0;
+    const turn = attention ? 0 : chat?.turn ?? rest.turn+Math.sin(phase*.45)*.24*peeking;
+    const bounce = (live ? .028 : 0)*Math.abs(Math.sin(time*12)) + laughing*.045*Math.sin(time*21);
     student.stand = THREE.MathUtils.damp(student.stand,team.includes(id)?1:0,11,delta);
-    student.turn = THREE.MathUtils.damp(student.turn,attention?0:turn,9,delta);
-    student.tilt = THREE.MathUtils.damp(student.tilt,attention?0:chat*(-side*.115)+.065*Math.sin(phase*.72)*peeking,10,delta);
-    student.nod = THREE.MathUtils.damp(student.nod,attention?-.08:asleep*.65 + (live?.09*Math.sin(time*12):0) - (flight && level===2?.16:0),10,delta);
-    const height = floor+[1.23,1.26,1.43][level]+student.stand*.24 + .014*Math.sin(phase)+bounce-asleep*.1;
-    model.position.set(x-student.tilt*.42,height-eye*size-(id==='laoda'?.145:0),z);
+    student.turn = THREE.MathUtils.damp(student.turn,turn,9,delta);
+    const tilt = attention ? 0 : chat ? -turn*.15 : rest.lean+.07*Math.sin(phase*.72)*peeking;
+    student.tilt = THREE.MathUtils.damp(student.tilt,tilt,10,delta);
+    const drop = attention ? 0 : chat ? rest.drop*.2 : rest.drop+asleep*.055;
+    student.drop = THREE.MathUtils.damp(student.drop,drop,10,delta);
+    const reaction = mood==='shock' ? -.15 : mood==='sad' ? .13 : 0;
+    const nod = attention ? 0 : (chat?.nod ?? asleep*.22+rest.drop*.55) + (live ? .09*Math.sin(time*12) : 0) + reaction;
+    student.nod = THREE.MathUtils.damp(student.nod,[-.055,.045,.18][level]+nod,10,delta);
+    const height = floor+[1.23,1.27,1.5][level]+(seatLift[id]??0)+student.stand*.16 + .014*Math.sin(phase)+bounce-student.drop;
     const head = model.children[1];
-    model.rotation.set(head?0:student.nod*.48,angle+student.turn*(head?.28:1),student.tilt*.6,'YXZ');
+    model.rotation.set(head?0:student.nod*.48,angle+student.turn*(head ? .28 : 1),student.tilt*(head ? .48 : 1),'YXZ');
     if (head) head.rotation.set(student.nod,student.turn*.72,student.tilt,'YXZ');
-    point.set(x-student.tilt*.61,height,z).applyMatrix4(camera.matrixWorldInverse);
+    const eyeX = x-student.tilt*.76;
+    point.set(0,eye*size,0).applyQuaternion(model.quaternion);
+    model.position.set(eyeX-point.x,height-point.y,z-point.z);
+    point.set(eyeX,height,z).applyMatrix4(camera.matrixWorldInverse);
     const unit = innerHeight*camera.projectionMatrix.elements[5]/(-2*point.z);
     point.applyMatrix4(camera.projectionMatrix);
     student.screenX = Math.round((1+point.x)*innerWidth/2);
     student.screenY = Math.round((1-point.y)*innerHeight/2);
-    const width = Math.max(34,Math.round(unit*Math.min(size*1.09,1.26)));
-    const boxHeight = Math.max(34,Math.round(unit*size*.86));
+    const width = Math.max(34,Math.round(unit*[.92,.95,1.07][level]));
+    const boxHeight = Math.max(34,Math.round(unit*[.83,.84,.95][level]));
     student.radius = boxHeight/2;
     button.style.width = `${width}px`;
     button.style.height = `${boxHeight}px`;
     button.style.transform = `translate(${student.screenX-width/2}px,${student.screenY-boxHeight/2}px)`;
   }
-  function speak(id,text) {
-    const actor = students.get(id);
-    bubble.hidden = !actor || actor.screenX<0 || actor.screenX>innerWidth;
+  const faceIcon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  faceIcon.setAttribute('viewBox','0 0 32 32');
+  faceIcon.setAttribute('aria-hidden','true');
+  const message = document.createElement('span');
+  bubble.append(faceIcon,message);
+  function speak(actor,text) {
+    bubble.hidden = !actor;
     if (bubble.hidden) return;
-    if (bubble.textContent!==text) bubble.textContent = text;
-    const below = actor.level===0;
+    const outside = actor.screenX<0 || actor.screenX>innerWidth;
+    bubble.classList.toggle('outside',outside);
+    if (outside) {
+      text = actor.screenX<0 ? `◀ ${actor.name}　${text}` : `${actor.name}　${text} ▶`;
+    }
+    if (message.textContent!==text || bubble.dataset.speaker!==actor.id) {
+      message.textContent = text;
+      bubble.dataset.speaker = actor.id;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        bubble.animate([{scale:'.82',opacity:0},{scale:'1.04',opacity:1},{scale:'1'}],{duration:190,easing:'ease-out'});
+      }
+    }
+    const mood = actor.face?.mode ?? 'neutral';
+    if (bubble.dataset.mood!==mood) {
+      bubble.dataset.mood = mood;
+      faceIcon.innerHTML = moodFace(mood);
+    }
+    const below = !outside && actor.level===0;
     bubble.classList.toggle('below',below);
     const half = bubble.offsetWidth/2;
     const left = clamp(actor.screenX,half+6,innerWidth-half-6);
-    const top = actor.screenY+(below?1:-1)*(actor.radius*.92+10);
+    const distance = ['spring','nailong'].includes(actor.id) ? 2.65 : 1.05;
+    const offset = actor.level===1 ? actor.radius*.73 : actor.radius*distance+10;
+    const top = outside ? innerHeight*.18 : actor.screenY+(below?offset:-offset);
     bubble.style.left = `${left}px`;
-    bubble.style.top = `${top}px`;
-    bubble.style.setProperty('--tip',`${actor.screenX-left}px`);
+    bubble.style.top = `${Math.max(top,bubble.offsetHeight+5)}px`;
+    bubble.style.setProperty('--tip',`${clamp(actor.screenX-left,16-half,half-16)}px`);
   }
   let previous = 0, view = null, frameId;
   function frame(now) {
@@ -169,31 +203,53 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     time += delta;
     camera.rotation.y = THREE.MathUtils.damp(camera.rotation.y,target,12,delta);
     camera.updateMatrixWorld();
-    const frontPaused = front.includes(gaze);
-    const rearPaused = rear.includes(gaze);
-    if (!frontPaused) frontTime += delta;
-    if (!rearPaused) rearTime += delta;
-    if (!frontPaused && !rearPaused && time>quietUntil) beat += delta;
-    const lines = chatter[episode];
-    if (beat>2.55) {
-      beat = 0;
-      if (++line===lines.length) { line=0; episode=(episode+1)%chatter.length; beat=-3; }
-    }
-    const [speaker,text] = chatter[episode][line];
-    const talking = beat>=0 && beat<2.35 && time>quietUntil;
-    const whisper = !frontPaused && !front.some(id=>team.includes(id)) && (front.includes(speaker) || frontTime%10<4.3) ? 1 : 0;
-    const arc = (rearTime+.42)%9 / 3.2;
-    const reverse = Math.floor((rearTime+.42)/9)%2;
-    plane.visible = !rearPaused && arc<=1;
     register.update(time);
-    magic.update(time,team,plane,arc,reverse);
-    for (const student of students.values()) pose(student,delta,talking?speaker:'',whisper,plane.visible);
-    if (frontPaused || rearPaused) speak(time<caughtUntil && time>quietUntil?gaze:null,caught[gaze]);
-    else speak(talking?speaker:null,text);
+    if (rollCall && (rollCall.track.paused || rollCall.track.ended)) voice();
+    const quiet = rollCall || time<quietUntil;
+    const interrupted = !quiet && beat>=0 && time<caughtUntil && (lines?.[line]?.[0]===gaze || (lines?.[line+1] ?? lines?.[line-1])?.[0]===gaze);
+    if (lines && !quiet && !interrupted) {
+      beat += delta;
+      if (beat>=2.55) {
+        beat = 0;
+        if (++line===lines.length) { line=0; lines=nextConversation(); beat=-2.5; }
+      }
+    }
+    const [id,text,pass] = lines?.[line] ?? [];
+    const chatting = !quiet && !interrupted && beat>=0 && !!lines;
+    const speaker = rollCall?.actor ?? (interrupted ? students.get(gaze) : chatting && students.get(id));
+    const partner = rollCall?.partner ?? (chatting && students.get((lines[line+1] ?? lines[line-1])?.[0]));
+    const previousSpeaker = chatting && students.get(lines[line-1]?.[0]);
+    const faces = chatting && lineExpressions(lines,line);
+    const caughtTime = 1.65-(caughtUntil-time);
+    magic.update(time,team,chatting && pass,beat,speaker,partner);
+    for (const student of students.values()) {
+      const involved = speaker && (student===speaker || student===partner || student===previousSpeaker);
+      let mood = null, amount = 0;
+      if (interrupted && student===speaker) {
+        mood = caughtTime<.35 ? 'shock' : caught[gaze].includes('！') ? 'sad' : 'deadpan';
+        amount = mouthLevel(caught[gaze],caughtTime,1.65);
+      } else if (rollCall && student===partner && rollCall.track.currentTime>.25) {
+        mood = rollCall.clip==='snapAntWhere' ? 'smirk' : 'shock';
+      } else if (chatting && student===speaker) {
+        mood = faces.speaking;
+        amount = mouthLevel(text,beat);
+      } else if (chatting && student===partner && beat>.36) {
+        mood = faces.listening;
+      } else if (chatting && student===previousSpeaker && beat>.65) {
+        mood = faces.speaking==='shock' ? 'smirk' : 'laugh';
+      }
+      if (student===rollCall?.actor) performVoice(student.face,rollCall.clip,rollCall.track.currentTime);
+      else student.face.voice(mood,amount);
+      pose(student,delta,speaker,involved && (speaker===student ? partner : speaker),mood);
+    }
+    if (rollCall?.partner) speak(speaker,clips[rollCall.clip].title);
+    else if (interrupted) speak(speaker,caught[gaze]);
+    else speak(chatting && beat<2.35 && speaker,text);
     renderer.render(scene,camera);
   }
   frame(performance.now());
-  return {renderer,students,select,turn,center,show(next) {
+  return {renderer,students,select,turn,center,voice,show(next) {
+    voice();
     look('');
     cancelAnimationFrame(frameId);
     if (next === 'battle' || next === 'menu') return;

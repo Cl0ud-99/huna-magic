@@ -1,8 +1,36 @@
+import { isStudentLook } from '../cast.js';
+import { voiceChoices } from '../studio/voices.js';
+
 export const rows = [
-  ['berry', 'maodie', 'taffy', 'anon_school', 'xuewang', 'chili'],
-  ['fizz', 'lubi', null, 'gugugaga', 'leopard', 'doubao', null, 'zhuzhuxia', 'melon'],
-  [null, 'dario', null, 'nailong_baby', null, 'spring', 'postcoon', null, 'laoda', 'digger'],
-];
+  ['berry', 'maodie', 'taffy', null, 'xuewang_ball', 'chili'],
+  ['lubi', 'anon_school', 'fizz', 'gugugaga', null, 'doubao', 'leopard', 'melon', 'zhuzhuxia'],
+  [null, 'postcoon', 'dario', 'nailong', 'laoda', 'nailong_baby', 'spring', null, 'digger', null],
+].map(row => row.map(look => isStudentLook(look) ? look : null));
+
+export const studentSizes = {
+  berry:.86, maodie:1.04, taffy:.81, anon_school:.78, xuewang_ball:.87, chili:.84,
+  fizz:.91, lubi:.82, gugugaga:.90, leopard:1.34, doubao:.94, nailong:1.22, zhuzhuxia:.78, melon:1.16,
+  dario:1.12, nailong_baby:1.45, spring:.94, postcoon:1.13, laoda:1.23, digger:1.04,
+};
+
+export const restingPoses = {
+  berry:       {lean:-.10, turn:.31, drop:.03},
+  maodie:      {lean:.24, turn:-.14, drop:.17},
+  taffy:       {lean:-.18, turn:-.26, drop:-.025},
+  xuewang_ball:{lean:.14, turn:.27, drop:.045},
+  chili:       {lean:.06, turn:-.28, drop:.09},
+  lubi:        {lean:.18, turn:.09, drop:.12},
+  anon_school: {lean:-.15, turn:.33, drop:-.045},
+  gugugaga:    {lean:.18, turn:-.25, drop:.09},
+  doubao:      {lean:.09, turn:-.21, drop:-.025},
+  leopard:     {lean:-.08, turn:-.39, drop:.05},
+  zhuzhuxia:   {lean:.19, turn:-.17, drop:.03},
+  postcoon:    {lean:-.16, turn:.42, drop:.06},
+  nailong:     {lean:.14, turn:.18, drop:.02},
+  laoda:       {lean:-.11, turn:-.28, drop:.01},
+  spring:      {lean:-.085, turn:-.26, drop:.04},
+  digger:      {lean:.22, turn:.19, drop:.08},
+};
 
 export const seats = rows.flatMap((row, level) => row.map((id, column) => ({
   id, level, column,
@@ -11,31 +39,8 @@ export const seats = rows.flatMap((row, level) => row.map((id, column) => ({
   z: -[4.5, 6.35, 8.25][level],
 })));
 
-export const chatter = [
-  [['taffy','嘘……你看后排。'], ['anon_school','谁把作业折成飞机了？'], ['nailong_baby','它自己学会飞的。'], ['laoda','那你让它自己飞回来啊。']],
-  [['anon_school','塔菲，你嘴别动。'], ['taffy','我没动。'], ['anon_school','那怎么有人一直在笑？'], ['maodie','哈。']],
-  [['spring','老师问起来就说是风。'], ['dario','窗户关着呢。'], ['spring','……那就是魔法。']],
-  [['anon_school','帮我往后传一下。'], ['doubao','好的，要传给哪位同学？'], ['anon_school','……别念出来啊！']],
-  [['maodie','哈——'], ['taffy','老师，它替我答过到了。']],
-  [['zhuzhuxia','我书包怎么轻了？'], ['nailong_baby','午饭太重，我帮你吃了。']],
-  [['gugugaga','咕咕？'], ['lubi','还没。'], ['gugugaga','嘎？'], ['lubi','下课我会叫你的。']],
-  [['xuewang','冰系魔法，谁要试试？'], ['zhuzhuxia','我！少冰，三分糖。']],
-  [['spring','我打个响指，作业就能少一半。'], ['doubao','上次没的是写完的那半。']],
-  [['dario','谁又在传纸条？'], ['taffy','我在递申诉书。'], ['dario','驳回。']],
-  [['taffy','后排在看什么？'], ['laoda','还差一秒。'], ['lubi','他在等铃响。']],
-  [['anon_school','新歌想好名字了！'], ['xuewang','唱两句？'], ['anon_school','目前只想好了名字。']],
-  [['nailong_baby','谁把飞机展开了？'], ['laoda','看看谁写的。'], ['nailong_baby','别看！我还没写呢！']],
-  [['taffy','爱音，老师好像听见了。'], ['anon_school','不可能，我说得可小声了。'], ['doubao','需要我再复述一遍吗？']],
-  [['melon','同桌，这瓜保熟吗？'], ['zhuzhuxia','那是我的午饭！'], ['melon','那我先尝一口。']],
-  [['fizz','谁要跟我连麦？'], ['gugugaga','咕咕？'], ['fizz','这位观众，您配吗？']],
-  [['postcoon','灭建国，签收！'], ['spring','我没点外卖。'], ['postcoon','是扎啤，嗝。']],
-  [['leopard','雪豹，闭嘴！'], ['dario','它刚才什么都没说。'], ['leopard','它在心里说了。']],
-  [['digger','下课开挖掘机！'], ['laoda','带我一个。'], ['digger','挖机只坐得下一个。']],
-  [['berry','今天中午吃什么？'], ['chili','麻婆豆腐，加辣！'], ['maodie','哈。']],
-];
-
 export function chooseVoice(voices, previous, roll = Math.random) {
-  const choices = voices.length > 1 ? voices.filter(clip => clip !== previous) : voices;
+  const choices = voiceChoices(voices,previous);
   return choices[Math.floor(roll() * choices.length)];
 }
 

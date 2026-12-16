@@ -28,7 +28,7 @@ export function hintPosition(hero, pointer, followCursor, width, height) {
 }
 
 function slot(element) {
-  if (!element) return '<span class="hm-rune empty">+</span>';
+  if (!element) return '<span class="hm-rune empty">＋</span>';
   return `<span class="hm-rune" style="--element:${element.color}">${spellIcon(element.id)}<b data-bind="${element.id}"></b></span>`;
 }
 
@@ -40,19 +40,29 @@ export function createCastHint(root) {
   hint.hidden = true;
   root.appendChild(hint);
   const position = new Vector3();
-  let spell, title;
+  const sparks = document.createElement('div');
+  sparks.className = 'hm-cast-sparks';
+  sparks.setAttribute('aria-hidden','true');
+  sparks.innerHTML = '<i>✦</i>'.repeat(5);
+  root.appendChild(sparks);
+  let spell;
 
   function setSlots(list = []) {
     const key = comboKey(list);
     spell = SPELL_BOOK[key];
     if (!spell) {
+      if (!hint.hidden) {
+        sparks.style.translate = hint.style.translate;
+        for (const particle of sparks.children) {
+          particle.animate([{transform:'translate(0,0) scale(.4)'},{opacity:1,offset:.3},{transform:'translate(var(--dx),var(--dy)) scale(1.25) rotate(75deg)',opacity:0}],{duration:340,easing:'ease-out'});
+        }
+      }
       hint.hidden = true;
       hint.replaceChildren();
       return;
     }
-    hint.innerHTML = `<div class="hm-cast-face" style="--spell:${spell.color}">${spellIcon(key)}</div>
-      <div class="hm-cast-copy"><strong>${spell.name}</strong><div aria-hidden="true">${slot(list[0])}${slot(list[1])}</div></div>`;
-    title = hint.querySelector('strong');
+    const result = list.length===2 ? `<div class="hm-cast-face" style="--element:${spell.color}">${spellIcon(key)}</div>` : '';
+    hint.innerHTML = `${slot(list[0])}${result}${slot(list[1])}<strong>炸膛！</strong>`;
     for (const binding of hint.querySelectorAll('[data-bind]')) text(binding, label(binding.dataset.bind));
     attr(hint, 'aria-label', `${list.map(element => element.name).join('加')}，${spell.name}，已装填${list.length}颗`);
     flag(hint, 'overload', false);
@@ -69,7 +79,6 @@ export function createCastHint(root) {
     if (hint.style.translate !== translate) hint.style.translate = translate;
     if (player.slots.locked && !hint.classList.contains('overload')) {
       flag(hint, 'overload', true);
-      text(title, '炸膛！');
       attr(hint, 'aria-label', '炸膛！');
     }
     visible(hint, true);

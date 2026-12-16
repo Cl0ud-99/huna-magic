@@ -3,7 +3,7 @@
 // 有韧性的头目 / 老院长粘不住：被球撞到吃 1 伤害、打湿，并被向外 5、向上 4 击退（再按各自的击退抗性缩放）
 import * as THREE from 'three';
 import { ctx, hit } from './core.js';
-import { originOf } from './aim.js';
+import { projectileOrigin } from './aim.js';
 import { Projectile } from './projectile.js';
 import { mudMesh } from './models.js';
 
@@ -18,7 +18,11 @@ export function mudBall(caster, dir, mode) {
   const LIFE = MUD.life;
   const mesh = mudMesh();
   const stuck = [];
-  const start = self ? V().set(b.pos.x, b.pos.y + 0.6, b.pos.z) : originOf(caster, V()).addScaledVector(dir, 0.6);
+  const keepAboveGround = ({ pos }) => {
+    const ground = physics.groundAt(pos.x, pos.z);
+    if (Number.isFinite(ground) && pos.y < ground) pos.y = ground;
+  };
+  const start = self ? V().set(b.pos.x, b.pos.y + 0.6, b.pos.z) : projectileOrigin(caster).addScaledVector(dir, 0.6);
   // 向外 MUD.out、向上 MUD.up 的速度（冲量乘质量，applyImpulse 再除回去，并按击退抗性缩放）
   const knock = (body, p) => {
     let dx = body.pos.x - p.pos.x, dz = body.pos.z - p.pos.z, d = Math.hypot(dx, dz);
@@ -62,6 +66,7 @@ export function mudBall(caster, dir, mode) {
       for (const s of stuck) {
         const r = s.off.lengthSq() > 0 ? p.radius + s.body.radius * 0.4 : 0;
         s.body.pos.set(p.pos.x + s.off.x * r, p.pos.y + s.off.y * r - s.body.height * 0.5, p.pos.z + s.off.z * r);
+        keepAboveGround(s.body);
         s.body.vel.copy(p.vel);
         s.body.stun = Math.max(s.body.stun, 0.25);
         s.body.grounded = false;
@@ -74,6 +79,7 @@ export function mudBall(caster, dir, mode) {
     },
     onEnd(p) {
       for (const s of stuck) {
+        keepAboveGround(s.body);
         s.body.statuses.wet = Math.max(s.body.statuses.wet, 3);
         s.body.vel.set(0, 0, 0); // 去掉球的前冲速度，只剩炸开的那一下
         hit(s.body, { by: b, dmg: 1, water: true, impulse: knock(s.body, p), stun: 0.8, spell: 'water+rock' });

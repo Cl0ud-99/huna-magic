@@ -59,6 +59,13 @@ export function addZone(type, x, z, by = null, extra = {}) {
     edge.renderOrder=3;
     g.add(edge);
     v.mats.push([rim,1]);
+  } else if (type === 'chili') {
+    const sauce = glowMaterial('#ff5025',{transparent:true,depthWrite:false});
+    const disc = new THREE.Mesh(DISC,sauce);
+    disc.scale.setScalar(zone.radius);
+    disc.position.y=.06;
+    g.add(disc);
+    v.mats.push([sauce,.38]);
   } else if (type === 'fog') {
     const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#eef2ff', emissiveIntensity: 0.35, roughness: 1, transparent: true, opacity: 0.88, depthWrite: false });
     for (let i = 0; i < 11; i++) {

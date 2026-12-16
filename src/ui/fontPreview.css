@@ -1,0 +1,91 @@
+@font-face{font-family:'Fit Round';src:url('../assets/hm-book.woff2') format('woff2')}
+@font-face{font-family:'Fit Doodle';src:url('../assets/hm-doodle.woff2') format('woff2')}
+@font-face{font-family:'Fit Sprint';src:url('../assets/hm-sprint.woff2') format('woff2')}
+[data-try-font="1"],[data-face="1"]{--type:'Fit Round','Microsoft YaHei',sans-serif;--candy:#ffcf4d;--shade:#dd8527;--paper:#fff3bb;--weight:700}
+[data-try-font="2"],[data-face="2"]{--type:'Fit Doodle','Microsoft YaHei',sans-serif;--candy:#ff9baf;--shade:#e16b7e;--paper:#ffe3eb;--weight:400}
+[data-try-font="3"],[data-face="3"]{--type:'Fit Sprint','Microsoft YaHei',sans-serif;--candy:#75e3ce;--shade:#3ea99c;--paper:#d3fff0;--weight:400}
+html[data-try-font] .hm-ui{--hm-body:var(--type);--hm-hand:var(--type);--hm-title-font:var(--type);font-synthesis:weight}
+html[data-try-font] :is(#school,.hm-ui,.hm-player,.hm-kb),
+html[data-try-font] :is(#school,.hm-ui,.hm-player,.hm-kb) :is(button:not(.close,.sugar-close),input,h1,h2,h3,article,p,small,summary,strong,b,em,label,output,.sugar-book,.sugar-title,.hm-banter [data-seat],.hm-drop-copy text):not(.wordmark *){font-family:var(--type)!important;font-weight:var(--weight)!important}
+html[data-try-font] #foyer :is(#one,#four) span{font:inherit;letter-spacing:.09em}
+html[data-try-font] :is(.hm-ui,.hm-player) :is(kbd,[data-bind],.player-buttons button){font-family:system-ui,sans-serif!important}
+html[data-try-font="1"] :is(.hm-ui,#school) :is(p,small,.sugar-tip){font-weight:400!important}
+#font-fit,#font-bar,#fit-licenses{--jam:#30213f;--sugar:#fff8dc;box-sizing:border-box;color:var(--jam);font:700 16px/1.18 'Fit Round',sans-serif}
+:is(#font-fit,#font-bar,#fit-licenses) *{box-sizing:border-box}
+:is(#font-fit,#font-bar,#fit-licenses) button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;transition:translate .15s,rotate .15s,scale .15s}
+:is(#font-fit,#font-bar,#fit-licenses) button:focus-visible{outline:3px solid #8c41c4;outline-offset:4px}
+:is(#font-fit,#fit-licenses)::backdrop{background:#34224488;backdrop-filter:blur(4px)}
+#font-fit{border:none;margin:auto;padding:1em 1.3em 1.4em;background:none;width:min(99vw,1280px,184vh);max-width:100vw;max-height:100dvh;overflow:auto;scrollbar-width:thin;font-size:clamp(13px,min(1.38vw,2.55vh),18px)}
+#font-fit .fit-sheet{position:relative;padding:1.07em 1.4em 1.16em;border:4px solid var(--jam);border-radius:2.4em;box-shadow:inset 0 .25em white,inset 0 -.45em #e8b276,0 .42em var(--jam),0 .85em 1em #1c11365e;background:radial-gradient(#facd91 1.25px,transparent 1.55px) 0 0/1.1em 1.1em,#fff4d5}
+#font-fit :is(header,footer),#fit-licenses form{display:flex;align-items:center;justify-content:space-between;gap:1em}
+#font-fit h1{margin:0;display:flex;align-items:center;gap:.32em;rotate:-3deg;font:400 2.65em/1.2 'Fit Doodle',sans-serif;letter-spacing:.04em;color:#fff8c6;-webkit-text-stroke:.16em var(--jam);paint-order:stroke fill;text-shadow:0 .11em var(--jam);filter:drop-shadow(0 .09em white)}
+#font-fit .hm-sticker{width:1.38em;height:1.38em;flex:none;filter:drop-shadow(0 .09em var(--jam))}
+#font-fit h1 svg:first-child{rotate:-14deg}
+#font-fit h1 svg:last-child{width:.84em;rotate:15deg}
+#font-fit :is(.fit-next,.fit-info),#font-fit footer button,#fit-licenses form button{display:flex;justify-content:center;align-items:center;gap:.35em;border:2.5px solid var(--jam);border-radius:3em;box-shadow:inset 0 .12em #ffffff97,inset 0 -.18em #86395b36,0 .15em var(--jam);background:#fffdf0}
+#font-fit :is(.fit-next,.fit-info){height:1.65em;aspect-ratio:1;font:900 1.45em/1 system-ui;background:#ff9a92}
+#font-fit .fit-info{background:#c3effc;font:900 1.45em/1 Georgia,serif}
+#font-fit .fit-comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3em;margin:1.86em .1em 1.56em}
+#font-fit .fit-card{padding:1.7em .85em .84em;position:relative;display:flex;flex-direction:column;align-items:center;gap:.66em;border:3px solid var(--jam);border-radius:1.52em;box-shadow:inset 0 0 0 .24em #fffef5,inset 0 -.47em var(--candy),0 .28em var(--jam),0 .48em .26em #30213f24;background:linear-gradient(166deg,var(--paper) 0 35%,#fffdf4 35.3%);font-family:var(--type);font-weight:var(--weight)}
+#font-fit .fit-card[aria-pressed=true]{outline:.22em solid var(--shade);outline-offset:.2em;translate:0 -.24em}
+#font-fit .fit-card:focus-visible{outline-color:#7643c2}
+#font-fit .fit-label{position:absolute;top:-.85em;padding:.22em .88em .27em .35em;display:flex;align-items:center;gap:.48em;border:2.5px solid var(--jam);border-radius:2em;box-shadow:0 .14em var(--jam),inset 0 .15em #ffffff75;background:var(--candy);rotate:-4deg;font-size:1.12em}
+#font-fit .fit-label i{display:grid;place-items:center;border-radius:50%;background:var(--jam);color:white;width:1.48em;aspect-ratio:1;font:900 .95em/1 system-ui}
+#font-fit .fit-card:nth-child(2) .fit-label{rotate:3deg}
+#font-fit .fit-card strong{font:inherit;font-size:2.36em;letter-spacing:.035em;paint-order:stroke fill;-webkit-text-stroke:.12em var(--jam);color:#fffbea;text-shadow:0 .105em var(--jam);filter:drop-shadow(.05em .08em var(--candy));rotate:-2deg;margin:.13em 0}
+#font-fit .fit-buttons,#font-fit .fit-fight{display:flex;align-items:center;justify-content:center;gap:.53em;width:100%}
+#font-fit .fit-buttons>span,#font-fit .fit-level,#font-fit .fit-user{display:flex;align-items:center;justify-content:center;gap:.31em;white-space:nowrap;font-size:1.12em;background:linear-gradient(#ffea93,#ffc944);border-radius:3em;padding:.35em .56em .4em .44em;border:2px solid var(--jam);box-shadow:inset 0 .14em #fff9dd,inset 0 -.19em #dd893658,0 .15em var(--jam)}
+#font-fit .fit-buttons>span+span{background:linear-gradient(#fffefa,#ffefc2)}
+#font-fit .fit-bubble{display:flex;justify-content:center;width:100%;height:4em;align-items:center;background:repeating-linear-gradient(0deg,#efeae2 0 1px,transparent 1px 1.36em);border-block:1px dashed #d7c3a5;margin-top:.36em}
+#font-fit .fit-bubble svg{width:auto;max-width:98%;height:3.7em;filter:drop-shadow(0 .17em 0 #51255b3b)}
+#font-fit .fit-bubble text{font-family:var(--type);font-size:20.5px;font-weight:var(--weight)}
+#font-fit .fit-level,#font-fit .fit-user{height:3.14em;font-size:.98em;line-height:1.08;background:linear-gradient(#fffdf7,#ffefc4);border-radius:1.4em;gap:.22em;padding-inline:.6em}
+#font-fit .fit-user{background:linear-gradient(#fff6c3,#ffdf67);text-align:left;padding-left:.25em}
+#font-fit .fit-user .hm-badge{width:2.3em;height:2.3em}
+#font-fit .fit-user .hm-sticker{width:.95em;height:.95em;filter:none}
+#font-fit .fit-user span span{display:flex;gap:.05em;margin-top:.16em}
+#font-fit .fit-fight small{font-size:.72em;color:#854352}
+#font-fit .fit-level{flex-direction:column}
+#font-fit .fit-choose{display:flex;gap:.45em;align-items:center;justify-content:center;padding:.26em 1.1em .29em;margin:.43em 0 .12em;border-radius:2em;color:#755c74}
+#font-fit .fit-card[aria-pressed=true] .fit-choose{background:var(--jam);color:#fffbed}
+#font-fit .fit-card[aria-pressed=false] .fit-choose svg{filter:grayscale(1);opacity:.65}
+#font-fit footer{justify-content:center;gap:1.56em}
+#font-fit footer button,#fit-licenses form button{padding:.45em 1em .55em;font-size:1.1em}
+#font-fit footer .fit-go{background:linear-gradient(#ffed88,#ffb530);font-size:1.44em;gap:.7em;padding:.43em 1.48em .55em;rotate:-2deg}
+#font-fit .fit-go b{font:900 1.42em/.6 system-ui}
+#font-fit button:hover,#font-bar button:hover{translate:0 -.14em;scale:1.018}
+#font-fit button:active,#font-bar button:active{scale:.96}
+#fit-licenses{width:min(94vw,680px);padding:1.3em;background:#fffbea;border:3px solid var(--jam);border-radius:1.6em;box-shadow:0 .4em var(--jam);user-select:text;overflow-wrap:anywhere}
+#fit-licenses details{padding-top:1em}#fit-licenses summary{cursor:pointer}#fit-licenses pre{font:400 14px/1.44 sans-serif;white-space:pre-wrap}
+#font-bar{position:fixed;z-index:180;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:.25em;padding:.24em;border:2px solid var(--jam);border-radius:2em;background:#fffadf;box-shadow:0 .2em var(--jam);font-size:clamp(13px,1.2vw,19px);user-select:none}
+#font-bar button{display:flex;align-items:center;justify-content:center;gap:.26em;font-family:var(--type);font-weight:var(--weight);border-radius:2em;min-width:2em;height:2em;padding:0 .5em}
+#font-bar .fit-fold{background:#30213f;color:white;font:700 1em 'Fit Round',sans-serif}
+#font-bar [data-face]{background:var(--paper)}
+#font-bar [aria-pressed=true]{background:var(--candy);box-shadow:inset 0 0 0 2px var(--jam);padding-inline:.78em}
+#font-bar [aria-pressed=false] span,#font-bar.folded button:not(.fit-fold),body:has(#font-fit[open]) #font-bar{display:none}
+body:has(#school:not([hidden]) :is(#foyer,#classroom):not([hidden])) #font-bar{top:2.65vh;left:50%;bottom:auto;right:auto;translate:-50% 0;width:max-content}
+body:has(#app:not([hidden])) #font-bar .fit-back{display:none}
+body:has(#school:not([hidden]) #atlas:not([hidden])) #font-bar{top:12vh;bottom:auto;left:1vw;right:auto}
+body:has(#school,.hm-ui):has(.hm-book.open) #font-bar{top:6px;left:auto;bottom:auto;right:6px;translate:none}
+@media(max-width:1090px){body:has(#school:not([hidden]) #classroom:not([hidden])) #font-bar{top:calc(2.2vh + 44px)}}
+@media(max-width:950px){body:has(#app:not([hidden])) #font-bar{bottom:124px}}
+@media(max-width:970px){#font-fit{padding-inline:.8em}#font-fit .fit-sheet{padding-inline:.94em}#font-fit .fit-comparison{gap:1em}#font-fit .fit-card{padding-inline:.38em}#font-fit .fit-fight{font-size:.91em}}
+@media(max-width:795px),(max-height:470px){
+ #font-fit{font-size:clamp(14px,3.95vw,17px);width:min(99vw,460px);padding:.65em}
+ #font-fit .fit-sheet{border-radius:1.6em;border-width:3px;padding:.72em .88em 1em}
+ #font-fit h1{font-size:1.7em;gap:.13em}#font-fit :is(.fit-next,.fit-info){font-size:1.1em}
+ #font-fit .fit-comparison{grid-template-columns:1fr;gap:1.95em;margin:2em 0 1.35em}
+ #font-fit .fit-card{padding:.82em .66em .5em;gap:.26em;display:grid;grid-template-columns:1fr auto}
+ #font-fit .fit-label{font-size:.95em;top:-1.1em;left:.7em}#font-fit .fit-card strong{font-size:1.73em;justify-self:start;padding-left:.3em}
+ #font-fit .fit-choose{grid-area:1/2;font-size:.93em;padding:.31em .48em}
+ #font-fit .fit-buttons,#font-fit .fit-bubble,#font-fit .fit-fight{grid-column:1/-1;font-size:.86em}
+ #font-fit .fit-bubble{height:3.4em;margin-top:.12em}#font-fit .fit-bubble svg{height:3.2em}
+ #font-fit .fit-fight{margin-bottom:.21em}#font-fit footer{position:sticky;bottom:.22em;gap:.7em}
+ #font-fit footer button{font-size:.92em;padding:.45em .7em}#font-fit footer .fit-go{font-size:1.1em;padding:.5em .78em;gap:.2em}
+ #font-bar{font-size:12px;bottom:6px;right:5px}#font-bar button span{display:none}
+ body:has(#school:not([hidden]) #foyer:not([hidden])) #font-bar{top:calc(3vh + 48px)}
+ body:has(#school:not([hidden]) #atlas:not([hidden])) #font-bar{top:auto;bottom:17vh}
+ body:has(#school,.hm-ui):has(.hm-book.open) #font-bar{top:3px;bottom:auto;right:3px;left:auto}
+}
+@media(max-width:380px){#font-fit h1{font-size:1.44em}#font-fit .fit-card{padding-inline:.31em}#font-fit .fit-fight{font-size:.8em}#font-fit footer{gap:.2em}#font-fit footer .fit-go{font-size:1em}}
+@media(prefers-reduced-motion:reduce){:is(#font-fit,#font-bar) button{transition:none}}

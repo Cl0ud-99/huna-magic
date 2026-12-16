@@ -53,7 +53,7 @@ test('回菜单按有效档显示继续关卡和原角色，失效后隐藏', t=
   screens.state('PLAYING'); setPoint({run,playerRole:'ayan'}); screens.state('MENU');
   assert.equal(button.hidden,false);
   assert.match(button.textContent,/1-2/); assert.match(button.textContent,/耄耋/);
-  setPoint({run,playerRole:'ayan',looks:['taffy','maodie','xuewang','anon_school']});
+  setPoint({run,playerRole:'ayan',looks:['taffy','maodie','xuewang_ball','anon_school']});
   screens.state('PLAYING'); screens.state('MENU');
   assert.match(button.textContent,/雪王/);
   button.click(); assert.deepEqual(calls,['resume']);
@@ -77,4 +77,18 @@ test('仅完整战役失败提供本关重试，完整重开与演练仍各走�
   for(const mode of ['exam','trial']) {
     stats.mode=mode; stats.practice=false; screens.showAwards('DEFEAT',stats); assert.ok(!retry());
   }
+});
+
+test('学院失败可重试与回教室，演练和通关不显示重试',task=>{
+  const {screens,calls,card}=setup(task);
+  const stats=Object.assign(createGameStats(),{mode:'campaign',tripTotal:36,station:2,floor:4,localWave:1,practice:false});
+  screens.showAwards('DEFEAT',stats);
+  card.querySelector('[data-act="retry"]').click();
+  card.querySelector('[data-act="restart"]').click();
+  assert.deepEqual(calls,['retry','restart']);
+  assert.equal(card.querySelector('[data-act="retry-floor"]'),undefined);
+  screens.showAwards('VICTORY',stats);
+  assert.equal(card.querySelector('[data-act="retry"]'),undefined);
+  screens.showAwards('DEFEAT',{...stats,practice:true,tripTotal:6});
+  assert.equal(card.querySelector('[data-act="retry"]'),undefined);
 });

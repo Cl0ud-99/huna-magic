@@ -2,7 +2,7 @@
 // 面板打开时在 window 捕获阶段拦下所有 keydown，游戏输入、菜单缩放、图鉴快捷键都收不到。
 import { ACTIONS, ACTION_NAMES, getBinds, keyLabel, setBinding, resetBinds, onBindsChange } from '../keybinds.js';
 
-const FONT = `'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
+const FONT = `'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const KEYBIND_CSS = `
 .hm-menu-options { display: flex; gap: 8px; }
@@ -32,7 +32,7 @@ export const KEYBIND_CSS = `
 @media (prefers-reduced-motion: reduce) { .hm-kb-row button.listening { animation: none; } }
 `;
 
-export function createKeybindPanel(root) {
+export function createKeybindPanel(root, options={}) {
   const el = document.createElement('div');
   el.className = 'hm-kb';
   el.hidden = true;
@@ -92,6 +92,7 @@ export function createKeybindPanel(root) {
     say('');
     render();
     el.hidden = false;
+    options.onChange?.(true);
     window.addEventListener('keydown', onKey, true);
     btns[0]?.focus();
   }
@@ -99,6 +100,7 @@ export function createKeybindPanel(root) {
     if (el.hidden) return;
     capturing = null;
     el.hidden = true;
+    options.onChange?.(false);
     window.removeEventListener('keydown', onKey, true);
     if (opener?.isConnected) opener.focus?.({ preventScroll: true });
     opener = null;

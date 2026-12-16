@@ -1,11 +1,14 @@
 import './style.css';
 import { GAME_TITLE } from '../../config.js';
-import { morning } from './morning.js';
+import { morning, morningMotion } from './morning.js';
 import { journal } from './journal.js';
 import { midnight } from './midnight.js';
 import { emblem, icon } from './ornaments.js';
-import { createMenuMusic } from '../audio.js';
-import theme from './assembly.mp3';
+import { createSchoolMusic } from '../audio.js';
+import { sticker } from '../../ui/stickers.js';
+import { menuTrack } from '../musicBox.js';
+import { defaults, mixLevels, setLevel, routeMedia } from '../../audioMix.js';
+import { clips } from '../../studio/voices.js';
 
 const versions = {
   A: {name:'晨光云海', symbol:'sun', draw:morning, object:'纸飞机', lines:['后排传来的纸条，上面只写了一个「到」。','这架飞机已经迟到三圈了。','快藏好，老师在往这边看。']},
@@ -13,6 +16,7 @@ const versions = {
   C: {name:'夜间星盘', symbol:'moon', draw:midnight, object:'月亮', lines:['今晚的流星，是谁的作业？','星星都到齐了。还差后排那位。','月亮替你请过假了。老师没批。']},
 };
 const keys = Object.keys(versions);
+const channels = {master:'总音量',music:'音乐',effects:'音效',voice:'语音'};
 const arrow = '<svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8"/></svg>';
 
 export function createMenu(school,initial,setMuted,enter) {
@@ -24,14 +28,28 @@ export function createMenu(school,initial,setMuted,enter) {
       ${keys.map(key=>`<button data-version="${key}" aria-label="${versions[key].name}" aria-keyshortcuts="${key}" title="${versions[key].name}  ·  ${key}">${icon(versions[key].symbol)}</button>`).join('')}
     </div>
     <button id="foyer-sound">${school.querySelector('#sound').innerHTML}</button>
+    <button id="foyer-mix" aria-label="音量设置" title="音量设置" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+    </button>
+    <dialog id="mixer" aria-labelledby="mixer-title">
+      <button class="close" aria-label="关闭">×</button>
+      <h2 id="mixer-title">音量设置</h2>
+      ${Object.entries(channels).map(([channel,label])=>`<label><span>${label}</span><input type="range" min="0" max="100" name="${channel}" aria-label="${label}"><output></output></label>`).join('')}
+      <div><button id="reset-mix">恢复默认</button><button id="sample-voice">试听语音</button></div>
+    </dialog>
     <div class="spread">
       <div class="scenery" aria-hidden="true"></div>
       <div class="wordmark" role="heading" aria-level="1" aria-label="${GAME_TITLE}"></div>
       <button id="secret" tabindex="-1"></button>
       <div class="options">
-        <button id="one">${icon('hat')}<span>单人模式<em>独自上课，可选普通或加强</em></span>${arrow}</button>
-        <button id="four">${icon('group')}<span>四人模式<em>带上三位人机同学</em></span>${arrow}</button>
-        <button id="guide">${icon('book')}入学指南</button>
+        <button id="one">${sticker('hat')}<span>单人上课</span>${arrow}</button>
+        <button id="four" title="带上三位人机同学">${sticker('group')}<span>四人组队</span>${arrow}</button>
+        <div class="school-tools">
+          <button data-tool="book">${sticker('book')}图鉴</button>
+          <button data-tool="music">${sticker('music')}音乐盒</button>
+          <button data-tool="settings" title="按键设置">${sticker('settings')}设置</button>
+          <button id="guide">${sticker('guide')}指南</button>
+        </div>
       </div>
     </div>
     <div id="note" role="status" hidden></div>
@@ -44,15 +62,46 @@ export function createMenu(school,initial,setMuted,enter) {
     <dialog id="handbook" aria-labelledby="guide-title">
       <button class="close" aria-label="关闭">×</button>
       <h2 id="guide-title">入学指南</h2>
-      <p><b>点名</b>点击同学或翻开点名册选角。四人模式先选自己，再选三位人机队友。</p>
-      <p><b>摇铃</b>六张地图任选首站，从简单开始。每过一站，从剩下的地图里选下一站，难度升一级。</p>
-      <p><b>实习</b>每站六关，每三关选一次成长。全队带着成长卡连闯六站，共三十六关。</p>
-      <p class="controls">方向键移动　鼠标瞄准　左键施法<br>Tab 查法术　Esc 暂停</p>
+      <p>${sticker('group')}先点自己，再挑三位人机同桌。</p>
+      <p>${sticker('bell')}摇铃出发，六站各六关。每三关抽卡。</p>
+      <p>${sticker('book')}按元素键搓招，左键打出去，右键对自己。</p>
+      <p>${sticker('trophy')}摇铃可续玩。毕业后开放自由挑战。</p>
+      <p class="controls">方向键移动　Tab 查招　Esc 暂停</p>
     </dialog>`;
   school.append(menu);
+  morningMotion(menu);
   const find = selector=>menu.querySelector(selector);
   const sound = find('#foyer-sound');
-  const music = createMenuMusic(theme);
+  const music = createSchoolMusic(menuTrack().url,.36,menuTrack().id);
+  const mixer = find('#mixer');
+  const sample = new Audio();
+  const refreshMixer = ()=>{
+    const levels = mixLevels();
+    for (const slider of mixer.querySelectorAll('input')) {
+      slider.value = levels[slider.name];
+      slider.nextElementSibling.value = slider.value+'%';
+    }
+  };
+  find('#foyer-mix').onclick = ()=>{ refreshMixer(); mixer.showModal(); };
+  mixer.oninput = event=>{
+    const slider = event.target;
+    setLevel(slider.name,slider.valueAsNumber);
+    slider.nextElementSibling.value = slider.value+'%';
+  };
+  find('#reset-mix').onclick = ()=>{
+    for (const [channel,value] of Object.entries(defaults)) setLevel(channel,value);
+    refreshMixer();
+  };
+  find('#sample-voice').onclick = ()=>{
+    if (sound.getAttribute('aria-pressed')==='true') updateSound(false);
+    sample.src = clips.heartSugar.url;
+    sample.volume = .64;
+    routeMedia(sample,'heartSugar');
+    sample.play().catch(()=>music.setDucked(false));
+  };
+  sample.onplaying = ()=>music.setDucked(true);
+  sample.onended = sample.onpause = sample.onerror = ()=>music.setDucked(false);
+  mixer.onclose = ()=>sample.pause();
   const note = find('#note');
   const solo = find('#solo-options');
   let active = keys.includes(initial) ? initial : 'A';
@@ -105,9 +154,10 @@ export function createMenu(school,initial,setMuted,enter) {
     noticeTimer = setTimeout(()=>{ note.hidden = true; },3000);
   };
   window.addEventListener('keydown',event=>{
-    if (menu.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (menu.hidden || school.inert || school.querySelector('.hm-book.open') || event.altKey || event.ctrlKey || event.metaKey) return;
     void music.play();
     const opened = find('dialog[open]');
+    if (opened===mixer) return;
     const key = event.key;
     if (key==='ArrowUp' || key==='ArrowDown') {
       const choices = [...(opened || find('.options')).querySelectorAll('button')];
@@ -123,9 +173,10 @@ export function createMenu(school,initial,setMuted,enter) {
       event.preventDefault();
     }
   });
-  return {close() { menu.hidden = true; },open(muted) {
+  return {music,updateSound,close() { menu.hidden = true; },open(muted) {
     menu.hidden = false;
     updateSound(muted);
+    music.open();
     select(active);
   }};
 }

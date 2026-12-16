@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CampaignRun } from '../src/campaign/run.js';
 import { createGameStats } from '../src/stats.js';
-import { ROLES } from '../src/roles.js';
+import { ROLES, ROLE_ORDER } from '../src/roles.js';
 
-import { createCheckpoints } from '../src/campaign/checkpoint.js';
+import { createCheckpoints, createProgress } from '../src/campaign/checkpoint.js';
 
 function fixture() {
   assert.equal(typeof createCheckpoints, 'function');
@@ -50,6 +50,33 @@ test('重试与刷新独立还原四人入场值和累计统计，忽略局内�
     point.stats.ayuan.revives = 99;
   }
   assert.equal(refresh.retry().stats.ayuan.revives, 2);
+});
+
+test('旧存档里的守关造型恢复为对应同学，双奶龙保留经典款原位及进度', () => {
+  const { storage, store, stats, heroes } = fixture();
+  store.save(reach(7), heroes, stats);
+  const data = JSON.parse(storage.value);
+  data.looks = ['taffy_cat','nailong_baby','nailong','xuewang'];
+  storage.value = JSON.stringify(data);
+  const point = createCheckpoints(() => storage).resume();
+  assert.deepEqual(point.looks,['taffy','maodie','nailong','xuewang_ball']);
+  assert.equal(point.run.index,6);
+});
+
+test('旧队伍同时有守关和教室造型时只补空位，原本重复或未知的造型仍无效', () => {
+  const { storage, store, stats, heroes } = fixture();
+  store.save(reach(7), heroes, stats);
+  const data = JSON.parse(storage.value);
+  const resume = looks => {
+    storage.value = JSON.stringify({...data,looks});
+    return createCheckpoints(() => storage).resume();
+  };
+  const point = resume(['taffy_cat','taffy','xuewang','xuewang_ball']);
+  assert.deepEqual(point.looks,['maodie','taffy','anon_school','xuewang_ball']);
+  assert.deepEqual(resume(['fizz','doubao','melon','dario']).looks,['taffy','doubao','xuewang_ball','maodie']);
+  assert.equal(point.run.index,6);
+  assert.equal(resume(['taffy_cat','taffy_cat','taffy','nailong']),null);
+  assert.equal(resume(['taffy_cat','taffy','unknown','nailong']),null);
 });
 
 test('演练、清场、待选和已选未推进均不改写检查点', () => {
@@ -165,4 +192,79 @@ test('恢复拒绝演练、越界、错关、待选、已结束和违背当次�
       .map(patch => ({...data, ...patch})),
     {...reach(16).snapshot(), build:['vitality','fire','vitality','rescue','vitality']},
   ]) assert.equal(CampaignRun.fromSnapshot(bad), null);
+});
+
+test('学院进度只在主线首领领奖后增加，重开、演练、自由挑战和清档均保留解锁',()=>{
+  const values=new Map();
+  const getStorage=()=>({getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)});
+  const progress=createProgress(getStorage);
+  const story=createCheckpoints(getStorage,'story');
+  const free=createCheckpoints(getStorage,'free');
+  const {stats}=fixture();
+  const team=ROLE_ORDER.map(id=>({role:ROLES[id],hp:ROLES[id].hp,energy:2}));
+  const run=new CampaignRun({linear:true,monsterSeed:42});
+  const practice=new CampaignRun({linear:true,firstMap:3,practice:true});
+  const challenge=new CampaignRun({firstMap:5});
+  for (const other of [practice,challenge]) {
+    for (let wave=1;wave<=6;wave++) {
+      const result=other.clearWave(wave);
+      if (result.options) other.choose(result.options[0].id);
+      if (wave<6) other.advance();
+    }
+    progress.record(other);
+    assert.equal(progress.read(),0);
+  }
+  challenge.advance(3);
+  assert.ok(free.save(challenge,team,stats));
+  for (let wave=1;wave<=36;wave++) {
+    assert.ok(story.save(run,team,stats));
+    assert.equal(story.save(practice,team,stats),false);
+    assert.equal(story.save(challenge,team,stats),false);
+    const point=createCheckpoints(getStorage,'story').resume();
+    assert.deepEqual(point.run.snapshot(),run.snapshot());
+    assert.deepEqual(point.looks,team.map(hero=>hero.role.look));
+    assert.equal(point.solo,false);
+    const result=run.clearWave(wave);
+    progress.record(run);
+    assert.equal(progress.read(),Math.floor((wave-1)/6));
+    if (result.options) run.choose(result.options[0].id);
+    progress.record(run);
+    assert.equal(createProgress(getStorage).read(),Math.floor(wave/6));
+    if (wave<36) run.advance();
+  }
+  story.clear();
+  assert.equal(story.peek(),null);
+  assert.deepEqual(free.resume().run.route,[5,3]);
+  story.save(new CampaignRun({linear:true}),team,stats);
+  assert.equal(createProgress(getStorage).read(),6);
+  assert.equal(story.peek().run.build.length,0);
+});
+
+test('主线拒绝改道和无标志的自由存档，单人加强只多一心，存储不可用时可在本页继续',()=>{
+  const {storage,stats}=fixture();
+  const story=createCheckpoints(()=>storage,'story');
+  const run=new CampaignRun({linear:true});
+  const solo=[{role:{...ROLES.master,hp:7},hp:7,energy:2}];
+  const denied=()=>{throw new Error('denied');};
+  const local=createCheckpoints(denied,'story'), progress=createProgress(denied);
+  for (let wave=1;wave<=6;wave++) {
+    const result=run.clearWave(wave);
+    if (result.options) run.choose(result.options[0].id);
+    progress.record(run);
+    assert.ok(run.advance());
+  }
+  assert.equal(progress.read(),1);
+  assert.equal(local.save(run,solo,stats),false);
+  assert.ok(local.peek().localOnly);
+  assert.equal(local.resume().run.current.floor,4);
+  assert.ok(story.save(run,solo,stats));
+  assert.ok(story.retry().solo && story.retry().boost);
+  const saved=storage.value;
+  for (const change of [data=>{data.run.route=[1,6];data.run.floor=6;},data=>delete data.run.linear,
+    data=>data.heroes.master.hp=9,data=>data.playerRole='ayan',data=>delete data.looks]) {
+    const data=JSON.parse(saved);
+    change(data);
+    storage.value=JSON.stringify(data);
+    assert.equal(createCheckpoints(()=>storage,'story').peek(),null);
+  }
 });

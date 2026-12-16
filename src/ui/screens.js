@@ -6,6 +6,7 @@ import { ROLES, ROLE_ORDER, MENU_ORDER, setLineup, studioRole } from '../roles.j
 import { editLineup } from './lineup.js';
 import { ROLE_CSS } from './roleStyle.js';
 import { GAME_TITLE, COMBAT, ENEMIES, ULT } from '../config.js';
+import { CAMPAIGN_ORDER } from '../campaign/route.js';
 import { label } from '../keybinds.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
@@ -71,15 +72,15 @@ export function createScreens(root, callbacks) {
         <p>六站三十六关　✦　每三关一张成长卡</p>
         <div class="hm-menu-buttons">
           <button type="button" class="hm-resume" data-act="resume" hidden>继续战役</button>
-          <button type="button" data-act="campaign">选图出发</button>
+          <button type="button" data-act="campaign">主线出发</button>
           <button type="button" data-act="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15 12 3l3 4-2 1 4 7M2 18q10-6 20 0-1 4-10 4T2 18Z M9 12h6"/></svg>六波考核</button>
           <button type="button" data-act="book"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M6 9l2 .5M6 13l2 .5M16 9.5l2-.5M16 13.5l2-.5"/></svg>法术图鉴</button>
           <button type="button" data-act="trial" title="三波短战斗，对战${['goblin','thrower','priest'].map(kind => ENEMIES[kind].floorNames[1]).join('、')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0M10 8v1m5 0v1"/></svg>敌人试玩</button>
         </div>
         <div class="hm-campaign-menu" role="group" aria-label="分层演练与战役手册">
           <button type="button" data-act="lineup" title="挑选人物、法杖和专属大招">小队换人</button>
-          <button type="button" data-floor="2" aria-label="第二层演练 · 双桥工坊"><b>2</b>双桥工坊</button>
-          <button type="button" data-floor="3" aria-label="第三层演练 · 星轨观测台"><b>3</b>星轨观测台</button>
+          <button type="button" data-floor="2" aria-label="第四站演练 · 双桥工坊"><b>4</b>双桥工坊</button>
+          <button type="button" data-floor="3" aria-label="第六站演练 · 星轨观测台"><b>6</b>星轨观测台</button>
           <a href="./campaign.html" target="_blank" rel="noopener">战役手册</a>
         </div>
       </div>
@@ -117,7 +118,13 @@ export function createScreens(root, callbacks) {
       const saved = point.looks ? studioRole(point.playerRole,point.looks[ROLE_ORDER.indexOf(point.playerRole)]) : ROLES[point.playerRole];
       text(resume, `继续战役 ${station??floor}-${stage} · ${saved.shortName}${point.localOnly ? '（仅本页）' : ''}`);
     }
-    text(campaign, point ? '重新选图' : '选图出发');
+    text(campaign, point ? '从头开始' : '主线出发');
+    const completed = callbacks.getCompleted?.() ?? 0;
+    for (const button of layer.querySelectorAll('[data-floor]')) {
+      const station = CAMPAIGN_ORDER.indexOf(Number(button.dataset.floor))+1;
+      button.disabled = station>completed;
+      button.title = button.disabled ? `通过第 ${station} 站后开放` : '单层演练';
+    }
   }
   resume.addEventListener('click', () => {
     if (!resume.hidden && callbacks.onResume?.() === false) refreshResume();

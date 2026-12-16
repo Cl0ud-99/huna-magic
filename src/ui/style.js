@@ -5,9 +5,8 @@ import { COMBAT_CSS } from './combatStyle.js';
 import { RESPONSIVE_CSS } from './responsiveStyle.js';
 import { MENU_CSS } from './menuStyle.js';
 import { THEME_CSS } from './themeStyle.js';
-import { BOOK_CSS } from './bookStyle.js';
 
-const FONT = `'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
+const FONT = `'HM Doodle', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`;
 
 export const CSS = `
 .hm-ui { --hm-robe: #24348c; --hm-ink: #191530; --hm-paper: #fff6e3; --hm-glass: #fff6e3; --hm-gold: #f2c14e; --hm-stone: #d3c6ae;
@@ -94,5 +93,4 @@ ${COMBAT_CSS}
 ${RESPONSIVE_CSS}
 ${MENU_CSS}
 ${THEME_CSS}
-${BOOK_CSS}
 `;

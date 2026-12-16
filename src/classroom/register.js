@@ -54,7 +54,7 @@ export function createRegister(scene) {
     surface.rotation.z=-side*.077;
     surface.position.set(-1.294+side*.19,1.158,pageZ); scene.add(surface);
   }
-  const quill = new THREE.Mesh(new THREE.PlaneGeometry(.274,.68).translate(0,.34,0),new THREE.MeshBasicMaterial({map:feather(),transparent:true,depthWrite:false}));
+  const quill = new THREE.Mesh(new THREE.PlaneGeometry(.23,.58).translate(0,.29,0),new THREE.MeshBasicMaterial({map:feather(),transparent:true,depthWrite:false}));
   const glint = new THREE.Sprite(new THREE.SpriteMaterial({
     map:texture(128,128,pen=>{
       pen.fillStyle=gradient(pen.createRadialGradient(64,64,0,64,64,64),'#ffec78','#ffb52952','#ffbb2200');
@@ -66,9 +66,9 @@ export function createRegister(scene) {
   let names=[], row=-1, start=0, last=1;
   function draw(progress) {
     page(pen);
-    pen.fillStyle='#873922'; pen.font='bold 38px KaiTi,serif'; pen.textAlign='center';
+    pen.fillStyle='#873922'; pen.font='bold 38px Hand,serif'; pen.textAlign='center';
     pen.fillText('点 名 册',160,68);
-    pen.textAlign='left'; pen.font='bold 46px KaiTi,serif'; pen.fillStyle='#482b32';
+    pen.textAlign='left'; pen.font='bold 46px Hand,serif'; pen.fillStyle='#482b32';
     names.forEach((name,index)=>{
       if (!name) return;
       pen.save(); pen.beginPath(); pen.rect(64,0,index===row?progress*202:202,448); pen.clip();
@@ -88,13 +88,13 @@ export function createRegister(scene) {
     const writing=progress>0 && progress<1 && row>=0;
     const offset=(68+progress*198-160)*pageWidth/320;
     const depth=(116+row*76-224)*pageHeight/448;
-    const lift=travel*(1-travel)*.68;
+    const lift=travel*(1-travel)*.27;
     quill.position.set(
       THREE.MathUtils.lerp(-1.57,pageX+offset,travel),
       THREE.MathUtils.lerp(1.255,1.166-offset*.077,travel)+lift,
       THREE.MathUtils.lerp(-2.228,pageZ+depth,travel)+(writing?.016*Math.sin(elapsed*61):0),
     );
-    quill.rotation.z=.32+.052*Math.sin(time*2.5)+travel*.14+(writing?.044*Math.cos(elapsed*32):0);
+    quill.rotation.z=.82+.03*Math.sin(time*2.5)+travel*.31+(writing?.044*Math.cos(elapsed*32):0);
     glint.position.copy(quill.position); glint.position.z+=.008;
     glint.scale.setScalar(.091+.025*Math.sin(elapsed*21)); glint.visible=travel>.05;
   }

@@ -103,27 +103,48 @@ export function buildRoom(scene) {
     box(walnut,[0,floor-1.15,center],[14.1,2.25,depth]);
     box('#845140',[0,floor-.025,center],[14.1,.05,depth]);
   }
-  for (const [index, {x,floor,z,level,id}] of seats.entries()) {
-    const top = floor+.84, front = z+.53;
+  const wad = new THREE.IcosahedronGeometry(1,0);
+  const books = {maodie:1,anon_school:2,zhuzhuxia:1,gugugaga:1,postcoon:2,digger:1};
+  for (const [index, {x,floor,z,level,column,id}] of seats.entries()) {
+    const top = floor+.84, front = z+.53+.046*Math.sin(index*3.9);
     const width = [1.215,1.165,1.285][level];
-    round(walnut,[x,floor+.59,z-.31],[.86,.72,.12],.06);
-    round('#8885b6',[x,floor+.66,z-.232],[.72,.51,.076]);
-    round(walnut,[x,floor+.4,z],[.9,.15,.72]);
+    const chair = x+(id ? .06 : .17)*Math.sin(index*2.7);
+    round(walnut,[chair,floor+.59,z-.31],[.86,.72,.12],.06);
+    round('#8885b6',[chair,floor+.66,z-.232],[.72,.51,.076]);
+    round(walnut,[chair,floor+.4,z],[.9,.15,.72]);
     box(walnut,[x,top-.47,front+.25],[width+.036,.83,.08]);
     panels.push(new THREE.PlaneGeometry(width+.035,.83).translate(x,top-.47,front+.293));
     box(walnut,[x,top-.133,front+.29],[width+.034,.07,.034]);
     round(honey,[x,top-.042,front],[width,.105,.76]);
     tops.push(new THREE.PlaneGeometry(width-.047,.71).rotateX(-Math.PI/2).translate(x,top+.011,front));
-    if (!id) continue;
-    shade(x,top+.013,front-.24,1.45,.62);
-    if (!['maodie','anon_school','zhuzhuxia','gugugaga'].includes(id)) continue;
+    if (id) shade(x,top+.013,front-.24,1.45,.62);
+    const spare = !id && level===0;
     const side = index%2 ? 1 : -1;
-    const book = x + side*.284;
-    shade(book,top+.014,front+.036,.7,.51);
-    round(covers[index%6],[book,top+.026,front+.036],[.38,.048,.285],.017);
-    box(parchment,[book,top+.063,front+.036],[.354,.041,.274]);
-    box(covers[index%6],[book,top+.09,front+.036],[.382,.019,.289]);
-    box(brass,[book,top+.101,front+.036],[.093,.008,.093],[0,.785,0]);
+    const stack = spare ? 3 : books[id] ?? (!id && column===2 ? 2 : 0);
+    const book = x+(spare ? .17 : side*.29);
+    if (stack) shade(book,top+.014,front+.036,.75,.56);
+    for (let layer=0;layer<stack;layer++) {
+      const cover = covers[(index+2*layer)%covers.length];
+      const angle = .43*Math.sin(index*2.1+layer*2.5);
+      const axis = book+layer*.036*side, base = top+.012+layer*.086, depth = front+.03-layer*.04;
+      for (const offset of [.008,.078]) box(cover,[axis,base+offset,depth],[.403,.016,.31],[0,angle,0]);
+      box(parchment,[axis,base+.043,depth],[.38,.054,.293],[0,angle,0]);
+      box(brass,[axis,base+.088,depth],[.093,.007,.093],[0,angle+.785,0]);
+    }
+    if (spare || id==='taffy' || id==='doubao' || id==='chili') {
+      const center = x+(spare ? -.23 : side*.25);
+      const angle = side*.38;
+      shade(center,top+.014,front+.127,.63,.47);
+      box('#fff2cd',[center,top+.021,front+.127],[.35,.009,.33],[0,angle,0]);
+      for (const line of [-.06,0,.06]) box('#887aa5',[center+line*Math.sin(angle),top+.027,front+.127+line*Math.cos(angle)],[.215,.003,.011],[0,angle,0]);
+      box('#ffa443',[center+.062,top+.042,front+.206],[.34,.029,.029],[0,-angle*1.6,0]);
+    }
+    if (spare || id==='xuewang_ball' || id==='laoda' || (!id && column===7)) {
+      const center = x+(spare ? -.43 : side*.32);
+      shade(center,top+.014,front,.34,.31);
+      put(wad,'#fff4d9',[center,top+.081,front],[.078,.073,.088],[.27,index,.38]);
+      put(wad,'#f2dbb5',[center+.11,top+.058,front+.073],[.057,.052,.063],[.08,1,.19]);
+    }
     if (id==='gugugaga') {
       const bottle=x-side*.39;
       put(sphere, '#228690',[bottle,top+.101,front],[.098,.106,.098]);

@@ -12,6 +12,8 @@ import { Battle } from './battle.js';
 import { createGameStats } from './stats.js';
 import { Input } from './input.js';
 import { createAudio } from './audio.js';
+import { createCharacterVoice } from './characterVoice.js';
+import { createBattleBanter } from './battleBanter.js';
 import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx, STONE_POWER } from './spells.js';
 import { createUI } from './ui.js';
 import { createMenuCast } from './menuCast.js';
@@ -22,7 +24,8 @@ import { glowMaterial, glowTexture } from './util.js';
 import { createFpsPanel } from './ui/fpsPanel.js';
 import { CampaignRun } from './campaign/run.js';
 import { chooseMap } from './ui/mapChoice.js';
-import { createCheckpoints } from './campaign/checkpoint.js';
+import { campaignProgress, createCheckpoints } from './campaign/checkpoint.js';
+import { CAMPAIGN_ORDER } from './campaign/route.js';
 import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 
 const app = document.getElementById('app');
@@ -72,7 +75,13 @@ scene.traverse((o) => {
 });
 const input = new Input(renderer.domElement, camera);
 input.setEnabled(false);
-const audio = createAudio();
+const banter = createBattleBanter((line,previous)=>{
+  ui.showBanter(line,previous);
+  if (line && !audio.muted) audio.play('gibberish',line.actor.body.pos,{voice:line.actor.voice ?? 'dean',n:4});
+});
+const speech = createCharacterVoice(new Audio(),()=>battle?.boss ? [...battleHeroes,battle.boss] : battleHeroes,
+  banter.stop,line=>ui.showBanter(line));
+const audio = createAudio(speech.stop);
 
 let shakeAmt = 0;
 let hitStopT = 0;
@@ -106,11 +115,17 @@ const inGame = (phase = state) => phase === 'PLAYING' || phase === 'WAVE_CLEAR';
 
 // 图鉴或暂停窗打开时停用游戏输入
 function syncInput() {
+  if (ui?.modalOpen) {
+    banter.stop();
+    speech.stop();
+  }
   input.setEnabled(inGame() && !(ui?.modalOpen ?? false));
   if (!input.enabled) player?.moveDir.set(0, 0, 0);
 }
 
 function setGameState(next) {
+  if (next!=='PLAYING') banter.stop();
+  if (!inGame(next)) speech.stop();
   const keepInput = input.enabled && inGame() && inGame(next);
   state = next;
   if (!keepInput) {
@@ -172,30 +187,29 @@ function resetSandbox() {
 
 function resumeCampaign(retry) {
   if (retry ? state !== 'DEFEAT' || !campaign || campaign.practice : state !== 'MENU') return false;
-  const point = retry ? checkpoints.retry() : checkpoints.resume();
+  const point = retry ? (trip?.store ?? checkpoints).retry() : checkpoints.resume();
   if (!point) return false;
-  if (point.looks) ui.restoreLineup?.(point.looks);
-  beginMatch('campaign', {}, point);
+  if (!trip && point.looks) ui.restoreLineup?.(point.looks);
+  beginMatch('campaign', {trip}, point);
   startFx();
   return true;
 }
 
 function openCampaign(options) {
   if (options?.practice) {
-    startMatch('campaign',options.floor>=4 ? {firstMap:options.floor,practice:true} : options);
-    startFx();
-    return;
+    const index=CAMPAIGN_ORDER.indexOf(options.floor);
+    if (index<0 || index>=campaignProgress.read()) return;
+    startMatch('campaign',{linear:true,firstMap:options.floor,practice:true});
+  } else {
+    startMatch('campaign',{linear:true});
   }
-  setGameState('MAP_CHOICE');
-  chooseMap(renderer,[],firstMap=>{
-    startMatch('campaign',{firstMap});
-    startFx();
-  },()=>setGameState('MENU'));
+  startFx();
 }
 
 ui = createUI({
   cursor: input.ndc,
   getCheckpoint: checkpoints.peek,
+  getCompleted: campaignProgress.read,
   onResume: () => resumeCampaign(false),
   onRetry: () => resumeCampaign(true),
   onReset: resetSandbox,
@@ -265,11 +279,35 @@ window.addEventListener('keydown', (e) => {
 initSpells({ scene, physics, particles, world, shake, say: ui.say, sfx: audio.play, hitStop });
 initUltimates();
 // 掉血反馈：受击角色头顶飘伤害数字（误伤 / 自伤 / 敌伤分色），玩家受伤时屏幕边缘泛红
-spellCtx.events.on('damage', (e) => { if (inGame()) ui.onDamage(e, e.victim === player); });
+spellCtx.events.on('damage', (event) => {
+  const {victim,by,spell} = event;
+  if (inGame()) ui.onDamage(event, victim === player);
+  if (state!=='PLAYING' || !battleHeroes.includes(victim) || victim.hp<=0 || spell==='backfire') return;
+  const caster = by?.userData?.actor;
+  if (caster!==victim && battleHeroes.includes(caster)) banter.trigger('friendly',victim,caster);
+  else if (victim.hp===1) banter.trigger('low',victim);
+});
 spellCtx.events.on('cast', ({ caster, name, backfire, shots, channel }) => {
   if (inGame()) ui.onCast(caster, backfire ? '反噬' : shots ? '' : name, channel);
+  if (state==='PLAYING' && backfire) banter.trigger('backfire',caster);
 });
-spellCtx.events.on('ult', ({ hero }) => { if (inGame()) ui.onCast(hero, '大招'); });
+spellCtx.events.on('overload', ({caster})=>{
+  if (state==='PLAYING') banter.trigger('overload',caster?.userData?.actor);
+});
+spellCtx.events.on('revive', ({hero,by})=>{
+  if (state==='PLAYING') banter.trigger('revive',hero,by);
+});
+function speak(actor,event) {
+  if (inGame() && !ui.modalOpen && !audio.muted) speech.play(actor,event,player);
+}
+spellCtx.events.on('ult', ({ hero }) => {
+  if (inGame()) ui.onCast(hero, '大招');
+  speak(hero,'ult');
+});
+spellCtx.events.on('bossCast', ({boss,result})=>{ if (result) speak(boss,'ult'); });
+spellCtx.events.on('enemyKilled', ({by})=>speak(by,'kill'));
+spellCtx.events.on('bossKilled', ({by})=>speak(by,'kill'));
+spellCtx.events.on('downed', ({by})=>{ if (by===battle?.boss) speak(by,'kill'); });
 stats = createGameStats(() => inGame() && !ui.modalOpen);
 input.slots.on('change', (list) => ui.setSlots(list));
 input.on('reset', resetSandbox);
@@ -339,15 +377,19 @@ function makeBattle() {
         ui.campaign.showReward(event.options, (id) => {
           if (battle !== activeBattle || state !== 'CAMP_REWARD' || campaign.index + 1 !== wave || !campaign.choose(id)) return;
           for (const hero of battleHeroes) applyBuild(hero, campaign.build, campaign.route);
+          if (campaign.linear && event.floorEnd) campaignProgress.record(campaign);
           if (campaign.finished) { finishMatch('VICTORY'); return; }
           if (campaign.awaitingMap) {
             setGameState('MAP_CHOICE');
             const advance = nextMap=>{
-              if (battle!==activeBattle || state!=='MAP_CHOICE' || !campaign.advance(nextMap)) return;
-              enterWave(campaign.index+1);
+              if (battle!==activeBattle || state!=='MAP_CHOICE' || !campaign.advance(nextMap)) return false;
+              enterWave(campaign.index+1,false,!!trip);
               if (state!=='ARRIVING') announceWave(true);
+              return true;
             };
-            if (trip) trip.chooseStation(campaign.route,advance);
+            if (campaign.linear) {
+              if (advance() && trip) trip.chooseStation(campaign);
+            } else if (trip) trip.chooseStation(campaign,advance);
             else chooseMap(renderer,campaign.route,advance);
             return;
           }
@@ -355,7 +397,7 @@ function makeBattle() {
           setGameState('WAVE_CLEAR');
           ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；三秒后继续，期间可以施法');
           renderer.domElement.focus({preventScroll:true});
-        }, {floor:campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build});
+        }, {floor:campaign.current.station??campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build});
       } else {
         waveBreakT = COMBAT.waveBreak;
         setGameState('WAVE_CLEAR');
@@ -376,11 +418,11 @@ function makeBattle() {
   return battle;
 }
 
-function startMatch(mode = 'exam', options = {}) {
-  beginMatch(mode, options);
+function startMatch(mode = 'exam', options = {}, point = null) {
+  beginMatch(mode, options, point, !!options.trip);
 }
 
-function enterWave(wave, restored = false) {
+function enterWave(wave, restored = false, arriving = false) {
   const oldFloor = world.arena?.floor;
   battle.startWave(wave);
   const workshop=world.arena?.floor===2;
@@ -408,11 +450,11 @@ function enterWave(wave, restored = false) {
   stats.wave = wave;
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? wave;
-  if (campaign && !campaign.practice && !restored && !trip) checkpoints.save(campaign, battleHeroes, stats);
-  setGameState(trip && campaign.current.stage === 1 ? 'ARRIVING' : 'PLAYING');
+  if (campaign && !campaign.practice && !restored) (trip?.store ?? checkpoints).save(campaign, battleHeroes, stats);
+  setGameState(arriving ? 'ARRIVING' : 'PLAYING');
 }
 
-function beginMatch(mode, options, point = null) {
+function beginMatch(mode, options, point = null, arriving = false) {
   matchMode = mode === 'campaign' ? 'campaign' : mode === 'trial' ? 'trial' : 'exam';
   trip = options?.trip ?? null;
   campaign = matchMode === 'campaign' ? (point?.run ?? trip?.run ?? new CampaignRun(options)) : null;
@@ -464,7 +506,7 @@ function beginMatch(mode, options, point = null) {
   stats.practice = campaign?.practice ?? false;
   stats.playerRole = role.id;
   stats.build = campaign ? [...campaign.build] : [];
-  enterWave((campaign?.index ?? 0) + 1, !!point);
+  enterWave((campaign?.index ?? 0) + 1, !!point, arriving);
   if (state !== 'ARRIVING') announceWave();
 }
 
@@ -505,9 +547,15 @@ function finishMatch(result) {
   stats.localWave = campaign?.current.stage ?? stats.wave;
   stats.station = campaign?.current.station;
   stats.build = campaign ? [...campaign.build] : [];
-  if (result === 'VICTORY' && campaign?.finished && !campaign.practice && !trip) checkpoints.clear();
+  if (result === 'VICTORY' && campaign?.finished && !campaign.practice) (trip?.store ?? checkpoints).clear();
+  stats.linear = !!campaign?.linear;
+  stats.canPractice = campaign && CAMPAIGN_ORDER.indexOf(stats.floor)+1 <= campaignProgress.read();
   ui.showAwards(result, trip ? {...stats,tripTotal:campaign.total,solo:trip.roles.length===1} : stats);
   audio.play(result === 'VICTORY' ? 'victory' : 'defeat');
+  if (!audio.muted) {
+    const winners = result==='VICTORY' ? battleHeroes.filter(hero=>hero.state==='alive') : [battle?.boss];
+    speech.play(winners[Math.floor(Math.random()*winners.length)],'victory',player);
+  }
 }
 
 const camTarget = new THREE.Vector3().copy(player.body.pos);
@@ -627,6 +675,7 @@ function tick(dt) {
   const h = Math.min(Math.max(dt, 0), 0.1);
   // 图鉴和 Esc 暂停窗都是真正的模态暂停：先返回，连 simTime / hitStop / 波间计时也不推进。
   if (ui.modalOpen || state==='MAP_CHOICE' || state==='ARRIVING') return;
+  speech.update();
   simTime += h;
   if (state === 'MENU') {
     world.update(h, simTime);
@@ -683,6 +732,7 @@ function tick(dt) {
   if (!inGame()) return; // 奖励/结算在本帧生效，不能再推进法术或让状态伤害越过模态边界。
   world.update(h, simTime);
   updateSpells(h);
+  if (state==='PLAYING') banter.update(h,battle,battleHeroes,speech.active);
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);

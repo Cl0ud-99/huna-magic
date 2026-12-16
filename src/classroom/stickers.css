@@ -1,0 +1,92 @@
+@keyframes sugar-pop{0%{scale:.68 1.18}60%{scale:1.08 .94}100%{scale:1}}
+@keyframes record-spin{to{transform:rotate(1turn)}}
+@keyframes music-float{0%{opacity:0;translate:0 12px}35%{opacity:1}100%{opacity:0;translate:15px -45px;rotate:20deg}}
+:where(#school,.hm-player,.hm-ui) svg:is(.hm-sticker,.hm-badge){flex:none;width:1.6em;height:1.6em;stroke:#30213f;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .09em 0 #39204135)}
+#school svg.hm-badge,.hm-ui svg.hm-badge{stroke-width:2.2}
+#school #foyer .options :is(#one,#four),#school #foyer .school-tools button,#classroom header [data-tool],#classroom .prop span,#atlas #depart,.hm-player button,.sugar-close{
+  display:inline-flex;align-items:center;justify-content:center;gap:.35em;background:linear-gradient(#fffef5 10%,#fff4d5 80%);color:#30213f;text-shadow:none;
+  border:max(2px,.12em) solid #30213f;border-radius:2em;box-shadow:inset 0 .1em #fffef7,inset 0 -.18em #d8914c42,0 .14em #30213f,0 .28em .48em #40213532;
+  letter-spacing:.02em;font-weight:800;cursor:pointer;white-space:nowrap;transition:translate .15s,scale .15s;
+}
+#school #foyer .options #one,#classroom #bell.ready span,#atlas #depart,.hm-player button[data-play=play]{background:linear-gradient(#ffeb96 3%,#ffcc45 60%,#ffb937);box-shadow:inset 0 .1em #fff8c9,inset 0 -.19em #e69135,0 .14em #30213f,0 .28em .48em #41213b3b}
+#school #foyer .options #four{background:linear-gradient(#bbfff1,#7ee8dd 72%,#56ccb7);box-shadow:inset 0 .1em #eaffff,inset 0 -.19em #55b8b4,0 .14em #30213f,0 .28em .48em #41213b3b}
+#school #foyer .options :is(#one,#four){padding:.18em .4em;gap:.56em;min-height:2.65em}
+#school #foyer .options :is(#one,#four) .hm-sticker{width:1.7em;height:1.7em;stroke-width:3}
+#school #foyer .options button:before,#school #foyer .options button:after{display:none}
+#school #foyer .school-tools{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:.7em;flex:none;width:100%;font-size:clamp(12px,1.06em,23px);margin-top:.24em}
+#school #foyer .options .school-tools button:is([data-tool],#guide){width:auto;min-height:0;padding:.34em .78em .4em .5em;font-size:1em;line-height:1.1;backdrop-filter:none;transform:none;grid-column:auto;border-radius:2em;background:linear-gradient(#fffefa,#fff1c2);border:2px solid #30213f;box-shadow:0 .16em #30213f,inset 0 -.18em #f7ce8b;color:#30213f;text-shadow:none;gap:.32em;letter-spacing:0}
+#school #foyer .school-tools .hm-sticker{width:1.65em;height:1.65em;stroke-width:3.2}
+#school #foyer[data-scene=B] .school-tools{display:grid;grid-template-columns:1fr 1fr;font-size:1.06em}
+#school #foyer[data-scene=C] .options{row-gap:.8em}
+#school #foyer[data-scene=B] .options button span{flex:none}
+#school #handbook p:not(.controls){display:flex;gap:.72em;align-items:center}
+#school :is([data-tool],.prop,#guide,#one,#four):hover .hm-sticker,.hm-player button:hover .hm-sticker{animation:sugar-pop .32s;rotate:-9deg}
+#classroom header [data-tool]{width:2.6em;aspect-ratio:1;padding:.2em}
+#classroom :is(nav,#sound,#home){border-color:#30213f;box-shadow:0 .15em #30213f,inset 0 2px #fffef8;background:#fff9de;color:#30213f}
+#classroom .prop span{padding:.38em 1em .45em .66em;font-size:1.1em}
+#classroom #team{gap:clamp(10px,1.5vw,24px)}
+#classroom #team button{position:relative;overflow:visible;display:grid;place-items:center;width:clamp(36px,min(6.3vw,7.4vh),84px);aspect-ratio:1;padding:0;border:2.5px solid #30213f;border-radius:50%;background:#fff3d9;color:#84607a;font:bold clamp(21px,3.9vh,40px)/1 sans-serif;box-shadow:0 3px #30213f,inset 0 -4px #edcfb0,0 6px 9px #30213f59}
+#classroom #team button:first-child{background:#ffd149;box-shadow:0 3px #30213f,inset 0 2px #fff9bc,inset 0 -4px #f39a28,0 0 9px #ffdb6d}
+#classroom #team button[aria-pressed=true]{translate:0 -2px;transform:none;outline:3px solid #fff5aa;outline-offset:1px}
+#classroom #team button small{position:absolute;bottom:-.44em;right:-.4em;min-width:1.65em;line-height:1.45;border-radius:1em;background:#5a476d;color:#fff7dc;border:2px solid #30213f;font-size:clamp(10px,1.5vh,16px)}
+#classroom #team button:first-child small{background:#ffdb54;color:#30213f}
+#classroom #team .hm-badge{width:90%;height:90%;animation:sugar-pop .32s}
+#classroom #hint{font-size:.92em;margin-bottom:.66em}
+#classroom #list button{border:2px solid #9d604b;border-radius:1.2em;background:#fff9df;text-align:left;font-weight:700}
+#classroom #list button[aria-pressed=true]{background:#ffdc75}
+#classroom #list .hm-badge{float:left;width:2.4em;height:2.4em;margin-right:.45em}
+#school #atlas :is(#trip,#back-class,#journey-modes){border-color:#30213f;border-radius:2em;background:#fff9de;box-shadow:0 3px #30213f,inset 0 -4px #f7dfbb}
+#school #atlas #depart{padding:.48em 1.25em}
+#school #atlas .map-tag{border-radius:2em;border-color:#30213f}
+#school #atlas #journey-modes [aria-pressed=true]{background:#ffda5b;color:#30213f;border-radius:2em}
+body>.hm-kb .hm-kb-card{background:#fff9de;--hm-text:#30213f;--hm-gold-hi:#88492b;--hm-muted:#705971;--hm-panel:#fff9de;color:#30213f;box-sizing:border-box}
+body>.hm-kb .hm-kb-card button{color:#30213f;background:#ffe9ba;border:2px solid #30213f;border-radius:2em;box-shadow:0 2px #30213f}
+body>.hm-kb .hm-kb-card :is(button:hover,.primary,.listening){background:#ffd458}
+.hm-player{width:min(86vw,820px);max-width:96vw;max-height:94dvh;box-sizing:border-box;border:4px solid #30213f;border-radius:2.3em;padding:1.4em;color:#30213f;background:radial-gradient(#ffe9bc 1.5px,transparent 2px) 0 0/18px 18px,#fff8db;box-shadow:0 6px #30213f,inset 0 -7px #f1c891;font:700 clamp(13px,1.45vw,18px)/1.3 Hand,'Microsoft YaHei',sans-serif}
+.hm-player[open]{display:grid;grid-template-columns:1.06fr 1fr;align-items:center;gap:1.5em;animation:sugar-pop .28s}
+.hm-player::backdrop{background:#23172e9c;backdrop-filter:blur(5px)}
+.hm-player button{font:inherit;outline-offset:4px;padding:.34em .7em}
+.hm-player button:active,#school #foyer .school-tools button:active{scale:.95;translate:0 2px}
+.hm-player button.sugar-close,.sugar-close{position:absolute;z-index:3;right:.55em;top:.55em;width:1.65em;height:1.65em;font:bold 1.35em/1 sans-serif;padding:0;background:#ff9689}
+.player-deck{width:100%;aspect-ratio:1;position:relative;border:3px solid #30213f;box-shadow:0 .35em #30213f,inset 0 5px #ffffff87,inset 0 -9px #73354c44;background:var(--tint);border-radius:1.6em;rotate:-3deg}
+.player-disc{width:81%;aspect-ratio:1;position:absolute;top:9%;left:7%;border-radius:50%;border:3px solid #30213f;box-shadow:0 6px #30213f80;background:conic-gradient(#ffffff03,#ffffff42 12%,transparent 20% 48%,#ffffff45 59%,transparent 69%),repeating-radial-gradient(#342944 0 3px,#524465 4px 5px);display:grid;place-items:center;animation:record-spin 7s linear infinite paused}
+.player-disc div{width:39%;aspect-ratio:1;border:3px solid #30213f;border-radius:50%;display:grid;place-items:center;background:var(--tint)}
+.hm-player .player-disc svg.hm-sticker{width:78%;height:78%;max-width:none;max-height:none}
+.player-arm{position:absolute;right:7%;top:9%;width:4%;height:48%;border-radius:1em;transform-origin:top center;rotate:3deg;transition:rotate .5s;background:#fff4ca;border:3px solid #30213f}
+.player-arm:before,.player-arm:after{content:'';position:absolute;width:220%;left:50%;translate:-50%;aspect-ratio:1;top:-6%;border:3px solid #30213f;background:#fffcef;border-radius:50%}
+.player-arm:after{top:85%;width:160%;aspect-ratio:.6;border-radius:.34em;rotate:15deg;background:#f78083}
+.player-deck span{position:absolute;left:10%;top:16%;font-size:2.25em;color:#fff6ba;-webkit-text-stroke:1px #30213f;opacity:0;animation:music-float 2.2s infinite paused}
+.player-deck span+span{left:72%;top:25%;animation-delay:1s}
+.playing .player-arm{rotate:24deg}.playing :is(.player-disc,.player-deck span){animation-play-state:running}
+.player-side{text-align:center;padding-top:1.4em}
+.player-side h2{font-size:1.8em;margin:.55em 0}
+.player-slider,.player-buttons,.player-covers{display:flex;align-items:center;justify-content:center;gap:.5em}
+.player-slider{font:600 .84em system-ui;color:#695579}.player-slider input{accent-color:#a14a60;min-width:0;flex:1}
+.player-buttons{margin:1.15em 0;gap:.6em}.hm-player .player-buttons button{padding:0;width:2.32em;aspect-ratio:1;font-family:system-ui}
+.hm-player .player-buttons [data-play=play]{font-size:1.4em}
+.hm-player .player-covers button{padding:.26em;border-radius:.6em;background:var(--tint);margin:0 .25em}
+.hm-player .player-covers button[aria-pressed=true]{rotate:-9deg;scale:1.12;outline:2px solid #ffad36;outline-offset:3px}
+.hm-player .player-covers svg.hm-sticker{width:2.24em;height:2.24em}
+.hm-player [data-play=like][aria-pressed=false] svg{filter:grayscale(1)}
+.hm-player [data-play=loop][aria-pressed=true],.hm-player [data-play=menu]:disabled{background:#9ce3c5}
+@media(max-width:700px),(max-aspect-ratio:1/1){
+  #classroom header{gap:.3em}#classroom h1{display:none}#classroom #sound{margin-left:auto}#classroom header [data-tool]{width:2.3em}
+  #school #foyer .school-tools{font-size:clamp(11px,3.2vw,16px);gap:.42em}
+  #school #foyer .options .school-tools button:is([data-tool],#guide){padding:.3em .5em;gap:.2em}
+  #school #foyer[data-scene=B] .school-tools{font-size:.9em}
+  #classroom .prop span{font-size:.96em}
+}
+@media(max-aspect-ratio:1/1){
+  #school #foyer[data-scene=A] .options{top:68%;gap:min(1.55vh,1em);grid-template-columns:minmax(0,1fr)}
+  #school #foyer .school-tools{min-width:0}
+  #school #foyer[data-scene=A] .options button:is(#one,#four){font-size:clamp(14px,min(2.6vh,5vw),24px)}
+  .hm-player[open]{grid-template-columns:1fr;width:min(90vw,400px);gap:.6em}
+  .player-deck{width:min(57vw,30vh);margin:auto}.player-side{padding-top:.6em}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #school #foyer[data-scene=A] .options{top:72%;gap:1.4vh 1em}
+  #school #foyer .school-tools{font-size:11px}
+  #classroom #team button{width:34px}#classroom #hint{font-size:11px}
+  .hm-player[open]{width:min(90vw,142vh);padding:1em;gap:1em}
+}
+@media(prefers-reduced-motion:reduce){.hm-player *:is(.player-disc,.player-deck span),#school #team svg{animation:none}}

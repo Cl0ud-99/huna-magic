@@ -1,7 +1,7 @@
 // 单元素法术：Q 喷火术 / F 高压水枪 / E 折线闪电 / R 扔大石头（左键 'bolt' 朝鼠标，右键 'nova' 对自己）
 import * as THREE from 'three';
 import { ctx, hit, flash, chest, conduct, grabLight, releaseLight } from './core.js';
-import { originOf, cone, sweep, nearest } from './aim.js';
+import { originOf, projectileOrigin, cone, sweep, nearest } from './aim.js';
 import { Projectile } from './projectile.js';
 import { rockMesh, waterSlug, pillarMesh } from './models.js';
 import { COMBAT as COMBAT_CFG } from '../config.js';
@@ -151,7 +151,7 @@ export function rock(caster, dir, mode) {
   const { particles, physics } = ctx;
   physics.applyImpulse(b, V().set(-dir.x * 1.5, 0, -dir.z * 1.5), 0.1);
   new Projectile({
-    pos: originOf(caster, V()), vel: V().set(dir.x * 13, 5.5 + dir.y * 13, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
+    pos: projectileOrigin(caster), vel: V().set(dir.x * 13, 5.5 + dir.y * 13, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
     object: rockMesh(0.4), ground: 'bounce', maxBounces: 1, groundE: 0.45,
     buildingHit: { dmg: 2, heavy: true },
     onStep(p, dt) { p.object.rotation.x += dt * 8; p.object.rotation.z += dt * 5; },

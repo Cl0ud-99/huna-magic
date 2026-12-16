@@ -1,7 +1,7 @@
 // 双元素组合（下）：QR 弹跳保龄火球 / FE 漏电洗脚盆 / ER 磁力乱吸怪
 import * as THREE from 'three';
 import { ctx, hit, explode, flash, chest } from './core.js';
-import { originOf, freeTarget } from './aim.js';
+import { originOf, projectileOrigin, freeTarget } from './aim.js';
 import { Projectile, projectiles } from './projectile.js';
 import { glowBall, rockMesh, GEO } from './models.js';
 import { addZone, castZone } from './zoneFx.js';
@@ -32,7 +32,7 @@ export function bowling(caster, dir, mode) {
   physics.applyImpulse(b, V().set(-dir.x * 2.5, 0, -dir.z * 2.5), 0.15);
   ctx.sfx('throw', b.pos);
   new Projectile({
-    pos: originOf(caster, V()), vel: V().set(dir.x * 12, 2 + dir.y * 12, dir.z * 12), radius: 0.5, gravity: -26, life: 4.5,
+    pos: projectileOrigin(caster), vel: V().set(dir.x * 12, 2 + dir.y * 12, dir.z * 12), radius: 0.5, gravity: -26, life: 4.5,
     caster: b, immune: 0.35, object: g, light: '#ff7a2a', lightPower: 7,
     ground: 'roll', groundE: 0.55, wall: 'bounce', wallE: 0.95, pierce: true,
     buildingHit: { dmg: 2, heavy: true, fire: true },

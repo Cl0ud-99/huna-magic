@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PLAYER, ISLAND, COMBAT } from '../config.js';
 import { createBody } from '../physics.js';
 import { WizardVisual } from './wizard.js';
+import { fitBattleModel } from './battleSize.js';
 import { LightPillar } from './pillar.js';
 import { DownedFx } from './downedFx.js';
 import { sheepDrive } from './sheep.js';
@@ -15,11 +16,10 @@ export class Hero {
   static rules = 'sandbox'; // sandbox：坠崖原地光柱重生；combat：坠崖后在中央倒地等队友拉
 
   constructor({ scene, physics, particles, slots, name, voice, team = 'player', kind = 'player', visual = {}, visualKey = null, spawn = ISLAND.spawn }) {
-    Object.assign(this, { scene, physics, particles, slots, name, voice, team, spawn, visualKey, perks: {}, role: null });
+    Object.assign(this, { scene, physics, particles, slots, name, voice, team, spawn, perks: {}, role: null });
     this.body = createBody({ type: kind, x: spawn.x, y: 0, z: spawn.z, radius: PLAYER.radius, height: PLAYER.height, mass: PLAYER.mass, restitution: 0, userData: { actor: this } });
     physics.add(this.body);
-    this.visual = new WizardVisual(scene, particles, visual);
-    this.visualRoot = this.visual.m.root;
+    this.setVisual(visualKey, visual);
     this.ownFx = true;
     this.pillar = new LightPillar(scene);
     this.downFx = new DownedFx(scene);
@@ -71,10 +71,11 @@ export class Hero {
   }
 
   setVisual(key, opts = {}) {
-    this.visual.dispose();
+    this.visual?.dispose();
     this.visualKey = key;
     this.visual = new WizardVisual(this.scene, this.particles, opts);
     this.visualRoot = this.visual.m.root;
+    this.labelAnchor = fitBattleModel(this.visual.m);
     this.visual.setSlots(this.slots.list);
   }
 
@@ -90,7 +91,12 @@ export class Hero {
     return this.aimDir.normalize();
   }
 
-  castOrigin(out) { return this.visual.m.crystal.getWorldPosition(out); }
+  castOrigin(out) {
+    const { crystal, yaw } = this.visual.m;
+    crystal.getWorldPosition(out);
+    yaw.worldToLocal(out);
+    return out.divide(yaw.scale).applyMatrix4(yaw.matrixWorld);
+  }
 
   tryCast(mode) {
     if (!this.canAct()) return false;
@@ -149,10 +155,10 @@ export class Hero {
     this.invuln = protection;
     ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg: dealt, spell: h.spell });
     ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 2, hurt: true });
-    if (this.hp <= 0) this.goDown();
+    if (this.hp <= 0) this.goDown(from);
   }
 
-  goDown() {
+  goDown(by) {
     this.state = 'downed';
     this.hp = 0;
     this.shield = 0;
@@ -161,7 +167,7 @@ export class Hero {
     this.reviveProgress = 0;
     ctx.say(this.body, '呃啊……', '#ffd0d0');
     this.downedAt = ctx.physics?.time ?? 0; // AI 队友据此判断倒地多久了，久了就不再先打怪
-    ctx.events.emit('downed', { hero: this });
+    ctx.events.emit('downed', { hero: this, by });
   }
 
   fall() {
@@ -315,7 +321,8 @@ export class Hero {
       statuses: b.statuses, falling: this.state === 'falling', inWater: b.inWater, downed: this.state === 'downed',
     });
     const stars = this.state === 'downed' || b.statuses.squashed > 0;
-    const headY = this.state === 'downed' ? 0.55 : b.statuses.squashed > 0 ? 0.35 : 1.6;
+    const scale = this.visual.m.yaw.scale;
+    const headY = this.downed ? 0.55 * scale.z : 0.35 * scale.y;
     this.downFx.update(dt, this.renderPos, stars, headY, this.state === 'downed' ? this.reviveProgress : 0);
     if (this.invuln > 0 && this.state === 'alive') this.visualRoot.visible = b.statuses.sheep > 0 ? false : Math.sin(t * 40) > -0.3;
     else if (b.statuses.sheep <= 0) this.visualRoot.visible = true;

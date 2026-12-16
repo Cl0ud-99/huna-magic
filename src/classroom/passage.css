@@ -18,8 +18,8 @@
 #passage svg{display:block;width:100%;color:#ffdf8d;filter:drop-shadow(0 3px 3px #52427b40)}
 #passage .orbit{transform-box:fill-box;transform-origin:center}
 #passage strong,#passage span{position:absolute;display:block;left:50%;translate:-50%;width:94vw;letter-spacing:.1em}
-#passage strong{top:105%;font:700 clamp(20px,5vmin,46px) Hand,'KaiTi',serif;text-shadow:0 2px 1px #fff}
-#passage span{top:calc(105% + clamp(32px,8vmin,68px));font:clamp(13px,2.5vmin,22px) Book,'Microsoft YaHei',sans-serif}
+#passage strong{top:105%;font:700 clamp(20px,5vmin,46px) Hand,serif;text-shadow:0 2px 1px #fff}
+#passage span{top:calc(105% + clamp(32px,8vmin,68px));font:clamp(13px,2.5vmin,22px) Book,sans-serif}
 #app .hm-warp.go{display:none}
 @media(prefers-reduced-motion:no-preference){
   #passage .orbit{animation:schoolOrbit 6s linear infinite}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 106" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#fff9ea"/><stop offset=".45" stop-color="#ecf7ff"/><stop offset="1" stop-color="#b5bef0"/>
+    </linearGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff5aa"/><stop offset=".58" stop-color="#ffcb57"/><stop offset="1" stop-color="#ee8844"/>
+    </linearGradient>
+    <path id="spark" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
+    <path id="bank" d="M11 55Q22 57 32 52C25 44 33 35 42 39C47 20 75 19 80 41C92 33 107 42 108 54C120 49 130 53 134 60L181 62Q189 48 205 52C207 31 227 25 239 36C248 15 276 22 277 44C287 40 292 49 288 55Q298 59 311 53Q302 67 281 65Q272 79 252 74Q237 92 212 82Q194 97 174 88Q159 99 141 89Q120 96 102 82Q80 89 68 75Q49 80 40 66Q21 68 11 55Z"/>
+  </defs>
+  <use href="#bank" fill="#6b77b5" opacity=".32" transform="translate(0 3)"/>
+  <use href="#bank" fill="url(#mist)" stroke="#fcfaff" stroke-width="1.8" opacity=".94"/>
+  <path d="M24 58Q44 65 54 50Q66 59 76 52Q84 43 96 52Q105 60 91 65Q110 60 125 75M295 60Q272 66 265 49Q249 60 237 50Q226 40 217 52Q210 60 225 63Q201 61 193 76" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".79"/>
+  <path d="M62 65Q73 59 83 65Q91 51 105 60Q119 43 137 64Q164 74 181 64Q196 46 213 60Q227 55 235 67Q252 58 262 65Q245 68 238 75Q221 83 210 77Q189 94 167 85Q155 92 141 84Q120 90 105 77Q80 82 62 65Z" fill="url(#mist)"/>
+  <g fill="#fff2ac">
+    <use href="#spark" transform="translate(34 23) scale(.78)"/><use href="#spark" transform="translate(288 18)"/>
+    <use href="#spark" transform="translate(122 37) scale(.73)"/><use href="#spark" transform="translate(197 25) scale(.55)"/>
+  </g>
+  <g fill="#fff"><circle cx="17" cy="39" r="2"/><circle cx="92" cy="25" r="2.5"/><circle cx="267" cy="10" r="2"/><circle cx="299" cy="34" r="2.5"/></g>
+  <g stroke="#494169" stroke-linejoin="round" stroke-width="3.5">
+    <path d="M145 54V39a15 15 0 0 1 30 0v15h-8V39a7 7 0 0 0-14 0v15Z" fill="#e9edff"/>
+    <rect x="138" y="45" width="44" height="34" rx="9" fill="#76507b"/>
+    <rect x="138" y="42" width="44" height="33" rx="9" fill="url(#brass)"/>
+  </g>
+  <path d="M143 55v-4q0-4 5-4h23" stroke="#fffbd4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M160 49c0 0 3 6 8 8l-5 4 1 6h-8l1-6-5-4q5-2 8-8Z" fill="#534267"/>
+  <g fill="#fff6c9"><use href="#spark" transform="translate(128 61) scale(.62)"/><use href="#spark" transform="translate(193 56) scale(.78)"/></g>
+</svg>

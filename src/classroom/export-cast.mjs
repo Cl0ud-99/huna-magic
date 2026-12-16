@@ -3,8 +3,9 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { rows } from './seats.js';
+import { studentName } from '../cast.js';
 
 const studio = pathToFileURL(resolve(process.argv[2], 'src') + '/');
 const { buildWizard, animateWizardRig } = await import(new URL('entities/wizardModel.js', studio));
@@ -23,13 +24,27 @@ const material = new THREE.MeshStandardMaterial({ vertexColors:true, side:THREE.
 const voices = new URL('./voices/', import.meta.url);
 await mkdir(voices, {recursive:true});
 
-function bake(parts, pivot) {
+function fitDragon(point) {
+  const stretch = THREE.MathUtils.smoothstep(point.y,.88,1.13)*1.7;
+  point.x *= 1+stretch;
+  point.z += (point.z-.09)*stretch;
+  point.y += Math.max(0,point.y-1.13)*stretch;
+}
+
+function bake(parts, pivot, reshape) {
   const positions = [], normals = [], colors = [], triangles = [];
   for (const part of parts) {
     const geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
     const {position, normal, color} = geometry.attributes;
+    if (reshape) {
+      const point = new THREE.Vector3();
+      for (let index=0; index<position.count; index++) {
+        reshape(point.fromBufferAttribute(position,index));
+        position.setXYZ(index,point.x,point.y,point.z);
+      }
+    }
     let indices = geometry.index?.array ?? Uint32Array.from({length:position.count}, (_, index) => index);
-    if (indices.length > 120) {
+    if (indices.length > 120 && part.parent.name!=='dialogueMouth') {
       geometry.computeBoundingSphere();
       const radius = geometry.boundingSphere.radius;
       const detail = THREE.MathUtils.smoothstep(radius,.045,.32);
@@ -60,38 +75,90 @@ function bake(parts, pivot) {
   return mesh;
 }
 
+function visibleParts(root) {
+  const meshes = [];
+  root.traverseVisible(node=>{ if (node.isMesh && !node.material.map) meshes.push(node); });
+  return meshes;
+}
+
+const expressions = {
+  anon_school:['sob'], spring:['sus','sob','rage'], postcoon:['sly','silly'],
+  maodie:['silly','sly'], leopard:['sly'],
+};
+
+function bakeHead(model, parts, body, reshape) {
+  const {look} = model.face;
+  const pivot = body ? new THREE.Vector3() : model.rig.head.getWorldPosition(new THREE.Vector3());
+  function pose(mode,amount) {
+    model.face.voice(mode,amount);
+    model.root.updateMatrixWorld(true);
+  }
+  pose('laugh',0);
+  const shared = new Set(visibleParts(model.rig.head).filter(part=>parts.has(part)));
+  const head = bake([...(body ?? []),...shared],pivot,reshape);
+  const add = (meshes,mode) => {
+    const face = bake(meshes,pivot,reshape);
+    face.position.setScalar(0);
+    face.name = `${look}_${mode}`;
+    face.userData.mood = mode;
+    head.add(face);
+    return face;
+  };
+  pose('neutral',0);
+  add([...parts].filter(part=>!shared.has(part)),'neutral');
+  for (const mood of ['talk','laugh','smirk','shock','deadpan','angry','sad',...expressions[look] ?? []]) {
+    pose(mood,0);
+    const features = visibleParts(model.rig.head).filter(part=>!shared.has(part));
+    const face = add(features,mood);
+    if (!features.some(part=>part.parent.name==='dialogueMouth')) continue;
+    pose(mood,1.31);
+    const open = bake(features,pivot,reshape);
+    if (face.geometry.attributes.position.count!==open.geometry.attributes.position.count) throw Error(face.name);
+    face.geometry.morphAttributes.position = [open.geometry.attributes.position];
+    face.updateMorphTargets();
+  }
+  return head;
+}
+
 const enrolled = rows.flat().filter(Boolean);
 for (const look of enrolled) {
   const [,label] = roster.find(([id])=>id===look);
-  const name = label.split('·')[0];
-  const model = buildWizard({look, accessories:false});
-  model.crystalHalo.visible = model.pointer.visible = false;
+  const name = studentName(look,label);
+  const model = buildWizard({look, accessories:look==='nailong'});
+  model.staff.visible = model.crystalHalo.visible = model.pointer.visible = false;
   animateWizardRig(model,0,{action:'idle',progress:0,blink:false});
   if (look==='laoda') {
     model.rig.armL.rotation.set(-.29,0,1.37);
     model.rig.armR.rotation.set(-.36,0,-1.31);
+    model.rig.head.scale.multiplyScalar(2.12);
   }
+  if (look==='spring') model.rig.head.scale.multiplyScalar(1.24);
   model.root.updateMatrixWorld(true);
   const student = new THREE.Group();
   student.name = look;
-  const body = [], head = [], face = new Set();
-  model.rig.head.traverseVisible(node => face.add(node));
-  model.yaw.traverseVisible(node => {
-    if (node.isMesh && !node.material.map) (face.has(node) ? head : body).push(node);
-  });
+  const head = new Set(visibleParts(model.rig.head));
+  const body = visibleParts(model.yaw).filter(part=>!head.has(part));
   const eyes = model.eyes[0].group.getWorldPosition(new THREE.Vector3());
-  student.add(bake(body, new THREE.Vector3()));
-  if (head.length) student.add(bake(head, model.rig.head.getWorldPosition(new THREE.Vector3())));
+  const reshape = look==='nailong' ? fitDragon : null;
+  if (reshape) reshape(eyes);
+  if (model.rig.bendNeck) student.add(bakeHead(model,head,body,reshape));
+  else {
+    student.add(bake(body,new THREE.Vector3()));
+    student.add(bakeHead(model,head));
+  }
   const [,item,skill] = signatures[look];
   student.userData = {name, item, skill, eye:eyes.y, voices:voicePool(look)};
   scene.add(student);
 }
 const names = new Set(scene.children.map(student=>student.userData.name));
-if (names.size !== enrolled.length || enrolled.some(id=>!voicePool(id).length)) throw Error('名册里有重复角色或缺少语音');
-const pool = new Set(enrolled.flatMap(voicePool));
-for (const clip of pool) {
+if (names.size !== enrolled.length || scene.children.some(student=>!student.userData.voices.length)) throw Error('名册里有重复角色或缺少语音');
+const pool = new Set(scene.children.flatMap(student=>student.userData.voices));
+for (const clip of Object.keys(clips)) {
   await copyFile(new URL(clips[clip].url), new URL(`${clip}.mp3`, voices));
 }
+const manifest = await readFile(new URL('clips.js',studio),'utf8');
+await writeFile(new URL('../studio/clips.js',import.meta.url),manifest.replaceAll("'./voice/","'../classroom/voices/"));
+await copyFile(new URL('voices.js',studio),new URL('../studio/voices.js',import.meta.url));
 const data = await new GLTFExporter().parseAsync(scene,{binary:true});
 await writeFile(new URL('students.glb',import.meta.url), new Uint8Array(data));
 console.log(scene.children.length, 'students', pool.size, 'clips', data.byteLength, 'bytes');

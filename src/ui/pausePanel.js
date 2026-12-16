@@ -1,5 +1,7 @@
 // 战斗中按 Esc（或点右上角「⏸ 暂停」）：弹出纸面小窗「继续考核 / 回主菜单」。
 // 打开期间 main 的 tick 直接返回（和图鉴一样真暂停）；按键在 window 捕获阶段拦下，游戏输入收不到。
+import { sticker } from './stickers.js';
+
 export function createPausePanel(root, { onChange, onExit } = {}) {
   const exitLabel = document.getElementById('school') ? '回教室' : '回主菜单';
   const store = 'huna-magic.cast-hint';
@@ -12,15 +14,15 @@ export function createPausePanel(root, { onChange, onExit } = {}) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-labelledby', 'hm-pause-title');
   el.innerHTML = `<div class="hm-pause-card">
-    <h2 id="hm-pause-title">暂停一下</h2>
-    <p>敌人和队友都在原地等你。</p>
+    <h2 id="hm-pause-title">${sticker('bell')}停课通知</h2>
+    <p>全班罚站，老师也一样。</p>
     <div class="hm-follow" role="group" aria-label="搓招提示">
-      <span>搓招提示</span>
-      <button type="button" data-follow="hero">跟随人物</button>
-      <button type="button" data-follow="cursor">跟随光标</button>
+      <span>搓招</span>
+      <button type="button" data-follow="hero">跟人物</button>
+      <button type="button" data-follow="cursor">跟光标</button>
     </div>
     <div class="hm-pause-btns">
-      <button type="button" class="primary" data-pause="resume">继续考核 <kbd>Esc</kbd></button>
+      <button type="button" class="primary" data-pause="resume">${sticker('hat')}继续上课 <kbd>Esc</kbd></button>
       <button type="button" data-pause="exit">${exitLabel}</button>
     </div>
     <small>${exitLabel}会结束这一局</small>
