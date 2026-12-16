@@ -109,14 +109,14 @@
 /* Portrait keeps the buttons stacked. */
 @media(max-aspect-ratio:1/1){#foyer[data-scene=A] .options{grid-template-columns:1fr}}
 #foyer[data-scene=B]{
-  --tool:#fffdf5f2;--trim:linear-gradient(135deg,#ffe266,#ff8248);--line:#180b2d;
+  --tool:#fffdf5f2;--trim:linear-gradient(135deg,#ffe266,#ff8248);--line:#22103d;
   .spread{width:max(177.78vh,min(100vw,200vh));font-size:min(2.22vh,1.26vw)}
-  .wordmark{left:33.5%;width:33%;top:53.5%;filter:drop-shadow(0 5px 10px rgba(20,10,48,.22))}
-  .options{display:grid;grid-template-columns:1fr 1fr;width:46%;left:27%;top:76.8%;gap:.85em 1.15em;justify-items:stretch}
+  .wordmark{left:32.5%;width:35%;top:50.8%;filter:drop-shadow(0 0 18px rgba(255,248,225,.48)) drop-shadow(0 6px 12px rgba(24,11,45,.34))}
+  .options{display:grid;grid-template-columns:1fr 1fr;width:46%;left:27%;top:76.5%;gap:.85em 1.15em;justify-items:stretch}
   .options button:not(#guide){width:100%;font-size:1.45em;padding:0 1em;min-height:2.7em;justify-content:space-between;border-radius:.62em;
-    border:3px solid #180b2d;box-shadow:3px 3px 0 #18e6ff,-2px -2px 0 #ff2a8d,0 .18em #180b2d}
+    border:3px solid #22103d;box-shadow:3px 3px 0 #24e8ff,-2px -2px 0 #ff3898,0 .2em #22103d}
   .options span{margin-right:.32em;letter-spacing:.15em}
-  .options #guide{grid-column:1/-1;justify-self:center;font-size:max(14px,1.02em);min-height:40px;color:#180b2d;background:#fffaf0;border:2px solid #180b2d;box-shadow:2px 2px 0 #18e6ff,0 .16em #180b2d}
+  .options #guide{grid-column:1/-1;justify-self:center;font-size:max(14px,1.02em);min-height:40px;color:#22103d;background:#fffaf0;border:2px solid #22103d;box-shadow:2px 2px 0 #24e8ff,0 .16em #22103d}
   #secret{left:43%;top:0%;width:14%;height:14%;border-radius:1em}
 }
 @media(min-aspect-ratio:201/100){

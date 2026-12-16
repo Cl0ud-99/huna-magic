@@ -1,12 +1,10 @@
 export const RESPONSIVE_CSS = `
 @media (max-width: 1100px) {
   .hm-ui.hm-has-boss .hm-debug { top: 86px; }
-  .hm-wave { top: 124px; }
 }
 @media (max-width: 820px) {
   .hm-debug, .hm-ui.hm-has-boss .hm-debug { top: 88px; right: 12px; max-width: calc(100% - 196px); flex-wrap: wrap; justify-content: flex-end; }
-  .hm-bossbar { left: calc(50% + 84px); width: min(360px, calc(100% - 196px)); padding-inline: 8px; }
-  .hm-wave { top: 184px; }
+  .hm-bossbar { left: calc(50% + 76px); width: min(440px, calc(100% - 168px)); padding-inline: 0; }
 }
 @media (max-width: 620px) {
   .hm-menu-card { padding: 22px 14px; border-radius: 24px; }
@@ -31,9 +29,7 @@ export const RESPONSIVE_CSS = `
   .hm-debug, .hm-ui.hm-has-boss .hm-debug { right: 10px; max-width: calc(100% - 190px); gap: 4px; }
   .hm-debug button { min-height: 24px; padding: 4px 7px; }
   .hm-debug button kbd { display: none; }
-  .hm-bossbar { left: calc(50% + 82px); width: min(340px, calc(100% - 184px)); top: 10px; }
-  .hm-wave { max-width: calc(100% - 20px); padding: 9px 14px; }
-  .hm-wave b { font-size: 18px; letter-spacing: 1px; }
+  .hm-bossbar { left: calc(50% + 76px); width: min(360px, calc(100% - 168px)); top: 10px; }
   .hm-keys { padding: 6px 8px; gap: 5px; max-width: calc(100% - 16px); font-size: 11px; }
   .hm-keys span { margin-right: 5px; margin-left: 1px; }
   .hm-ui kbd { min-width: 17px; padding-inline: 3px; }
@@ -47,7 +43,8 @@ export const RESPONSIVE_CSS = `
   .hm-menu-buttons button { padding-block: 10px; }
   .hm-menu-island { margin-top: 8px; }
   .hm-award-card { padding: 14px; }
-  .hm-keys, .hm-revive { bottom: 10px; }
+  .hm-keys { bottom: 72px; }
+  .hm-revive { bottom: 74px; }
 }
 @media (max-height: 460px) and (min-width: 480px) {
   .hm-vitals { top: 10px; left: 10px; width: 132px; }
@@ -56,11 +53,9 @@ export const RESPONSIVE_CSS = `
   .hm-debug, .hm-ui.hm-has-boss .hm-debug { top: auto; right: auto; bottom: 8px; left: 10px; max-width: 154px;
     flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
   .hm-debug button kbd { display: none; }
-  .hm-wave { top: 82px; left: calc(50% + 84px); max-width: calc(100% - 196px); padding: 7px 10px; }
-  .hm-wave b { font-size: 16px; letter-spacing: 1px; }
-  .hm-keys { left: calc(50% + 84px); max-width: calc(100% - 196px); }
+  .hm-keys { left: 50%; max-width: calc(100% - 24px); bottom: 72px; }
   /* 横屏矮视口：左上已被血量 + 波次占满，救援卡片放左下、声音按钮上方 */
-  .hm-revive, .hm-revive.progressing { left: 10px; top: auto; bottom: 42px; max-width: 154px; padding: 7px 8px; transform: none; animation: none; }
+  .hm-revive, .hm-revive.progressing { left: 10px; top: auto; bottom: 68px; max-width: 154px; padding: 7px 8px; transform: none; animation: none; }
 }
 .hm-ui button:focus-visible, .hm-ui [tabindex]:focus-visible { outline: 3px solid var(--hm-robe); outline-offset: 3px; }
 .hm-ui [hidden] { display: none !important; }

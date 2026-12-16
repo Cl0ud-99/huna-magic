@@ -5,6 +5,7 @@ import { ULT } from '../config.js';
 import { badgeIcon } from './playerMarker.js';
 import { moodFace } from './moodFace.js';
 import { sticker } from './stickers.js';
+import { getBossPortrait, bossPortraitKey } from './bossPortrait.js';
 
 // 四人队伍栏：圆章（外圈是大招能量环）+ 名字 + 一排心形血格。玩家操控的那位排第一并高亮（.me），其余按角色表顺序
 const heartRow = (id) => {
@@ -17,7 +18,7 @@ const heartRow = (id) => {
 export const COMBAT_HUD = `
   <div class="hm-vitals">
     <div class="hm-hearts">${ROLE_ORDER.map(heartRow).join('')}</div>
-    <div class="hm-wave-status"><b></b><span class="hm-stages" aria-hidden="true">${sticker('star').repeat(5)}${sticker('enemy')}</span><small role="status" aria-live="polite"></small><div class="hm-campaign-status" hidden></div></div>
+    <div class="hm-wave-status"><b></b><div class="hm-wave-meta"><span class="hm-stages" aria-hidden="true">${sticker('star').repeat(5)}${sticker('enemy')}</span><small role="status" aria-live="polite"></small><div class="hm-campaign-status" hidden></div></div></div>
   </div>
   <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><span class="hm-wave-kicker"></span><b></b><small></small><div class="hm-wave-next" hidden><span class="hm-wave-next-tag"></span><span class="hm-wave-count" aria-hidden="true"></span></div><div class="hm-wave-bar" hidden><i></i></div></div>
   <div class="hm-bossbar" hidden>
@@ -48,6 +49,37 @@ function health(row, hero) {
   attr(row, 'aria-valuemax', max);
   attr(row, 'aria-valuenow', hp);
   attr(row, 'aria-valuetext', `${hp} / ${max}${sh ? '，石甲护盾 1 格' : ''}${hero.downed ? '，倒地，等待救援' : ''}`);
+}
+
+export function compactArenaStatus(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (!s) return '';
+  if (s === '双桥蒸汽 · 引敌入圈' || s === '星印 · 亮起后站稳 1 秒' || s === '星印 · 顺青色箭头占点') return '';
+  if (s.startsWith('蒸汽 · ')) return s.slice(5).replace(/ 秒/g, 's');
+  const supply = s.match(/^补给炉 · 上 (\d+%)[　\s]+下 (\d+%)$/);
+  if (supply) return `补给炉 ${supply[1]}/${supply[2]}`;
+  if (s.startsWith('双炉补给')) return '双炉补给!';
+  if (s.startsWith('星印换位')) return '星印换位';
+  if (s.startsWith('星印激活')) return '星印激活!';
+  const starHold = s.match(/^星印蓄能 (\d+%)$/);
+  if (starHold) return `星印 ${starHold[1]}`;
+  const starLeft = s.match(/^星印 · 站稳 1 秒（余 (\d+) 秒）$/);
+  if (starLeft) return `星印 ${starLeft[1]}s`;
+  const pinBoost = s.match(/^幸运星 · 击退 \+50% (\d+) 秒$/);
+  if (pinBoost) return `幸运星 ${pinBoost[1]}s`;
+  if (s.startsWith('幸运星 ')) return s.replace(/ · 引敌撞菇$/, '');
+  if (s.startsWith('顺风铃 · 冲刺刷新')) return '顺风铃激活!';
+  if (s.startsWith('顺风铃 ')) {
+    return s
+      .replace(/ · 顺箭头穿过金铃$/, '')
+      .replace(/ · 风旗闪动，即将换向$/, ' · 即将换向');
+  }
+  if (s.startsWith('翻页 · ')) return s.replace('翻页 · ', '翻页 ').replace(/ 秒/g, 's');
+  if (s.startsWith('复写笔 ')) {
+    return s.replace(/ · 亮圈内施法$/, '').replace(/ · 书脊安全$/, '');
+  }
+  return s.replace(/ 秒/g, 's');
 }
 
 export function createCombatHUD(hud, root) {
@@ -84,6 +116,8 @@ export function createCombatHUD(hud, root) {
     const inBreak = next === 'WAVE_CLEAR' || next === 'CAMP_REWARD';
     flag(badge, 'is-break', inBreak);
     if (!inBreak) {
+      flag(wave, 'has-next', false);
+      flag(wave, 'is-boss-next', false);
       lastCount = null;
       visible(waveNext, false);
       visible(waveBar, false);
@@ -95,7 +129,7 @@ export function createCombatHUD(hud, root) {
       const stageIdx = Number(stages.dataset.wave) - 1;
       clearStageStars();
       if (stageIdx >= 0 && stages.children[stageIdx]) flag(stages.children[stageIdx], 'just-cleared', true);
-      text(badgeSub, '清场庆祝 · 即将抽卡');
+      text(badgeSub, '即将抽卡');
     }
     if (next !== 'PLAYING' && next !== 'WAVE_CLEAR') {
       show(boss, false);
@@ -108,6 +142,7 @@ export function createCombatHUD(hud, root) {
       text(waveKicker, ''); text(waveTitle, ''); text(waveSub, '');
       text(waveNextTag, ''); text(waveCount, '');
       text(badgeTitle, ''); text(badgeSub, ''); text(reviveText, '');
+      delete bossFace.dataset.key; delete bossFace.dataset.mood;
       attr(progress, 'aria-valuenow', 0); width(progressFill, 0);
       flag(revive, 'progressing', false);
     }
@@ -135,19 +170,22 @@ export function createCombatHUD(hud, root) {
     flag(wave, 'is-start', kind === 'start');
     flag(wave, 'is-boss', kind === 'boss');
     flag(wave, 'is-reinforce', kind === 'reinforce');
+    flag(wave, 'has-next', kind === 'clear');
+    flag(wave, 'is-boss-next', kind === 'clear' && !!opts.bossNext);
     flag(wave, 'leaving', false);
     enterParity = !enterParity;
     flag(wave, 'enter-a', enterParity);
     flag(wave, 'enter-b', !enterParity);
-    const kicker = opts.kicker ?? (kind === 'clear' || kind === 'celebrate' ? '✦ 本关清场' : kind === 'boss' ? '👑 首领战' : kind === 'reinforce' ? '🌀 增援入场' : '⚔ 战斗开始');
-    text(waveKicker, kicker);
-    text(waveTitle, title); text(waveSub, sub);
+    const fitText = (s) => String(s ?? '').replace(/！$/u, '!');
+    const kicker = opts.kicker ?? (kind === 'clear' ? '下一关' : kind === 'celebrate' ? '阶段清场' : kind === 'boss' ? '首领来袭' : kind === 'reinforce' ? '援军' : '开打!');
+    text(waveKicker, fitText(kicker));
+    text(waveTitle, fitText(title)); text(waveSub, fitText(sub));
     if (kind === 'clear') {
       breakTotal = Number.isFinite(opts.breakTotal) && opts.breakTotal > 0 ? opts.breakTotal : 3;
       visible(waveNext, true);
       visible(waveBar, true);
       width(waveBarFill, 100);
-      const nextText = opts.nextTitle ? (opts.bossNext ? `⚠️ 下一关首领 · ${opts.nextTitle}` : `下一关 · ${opts.nextTitle}`) : '即将进入下一关';
+      const nextText = opts.nextTitle ? (opts.bossNext ? `👑 ${opts.nextTitle}` : `⚡ ${opts.nextTitle}`) : '下一关即将开始';
       text(waveNextTag, nextText);
       flag(waveNextTag, 'boss-next', !!opts.bossNext);
       lastCount = null;
@@ -202,12 +240,15 @@ export function createCombatHUD(hud, root) {
         flag(icon,'just-cleared',phase==='WAVE_CLEAR'&&index===stage-1);
       });
     }
-    text(badgeTitle, d.campaign ? `${d.waveDef?.station??d.campaign.floor}-${stage} ${d.waveDef?.arena ?? ''}${d.campaign.practice?' · 演练':''}` : `第 ${d.wave ?? 1} 波`);
-    const detail=badge.querySelector('.hm-campaign-status');
-    visible(detail,!!d.arenaStatus);
-    if(d.arenaStatus){
-      text(detail,d.arenaStatus);
-      flag(detail,'warning',/离开[红紫]圈|星轨/.test(d.arenaStatus));
+    text(badgeTitle, d.campaign ? `${d.waveDef?.station ?? d.campaign.floor}-${stage}${d.waveDef?.arena ? ' ' + d.waveDef.arena : ''}` : `第 ${d.wave ?? 1} 波`);
+    const detail = badge.querySelector('.hm-campaign-status');
+    const compact = compactArenaStatus(d.arenaStatus);
+    visible(detail, !!compact);
+    if (compact) {
+      text(detail, compact);
+      flag(detail, 'warning', /离开[红紫]圈|星轨|翻页|即将换向/.test(compact));
+    } else {
+      flag(detail, 'warning', false);
     }
     flag(badge, 'is-break', phase === 'WAVE_CLEAR');
     const rem = Math.max(0, d.waveBreakT ?? 0);
@@ -218,9 +259,10 @@ export function createCombatHUD(hud, root) {
       width(waveBarFill, pct);
       setCountdown(step);
     }
+    const leftCount = Math.max(0, Math.trunc(d.enemyCount ?? 0)) + Math.max(0, Math.trunc(d.pendingCount ?? 0));
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? (rem > 0 ? `${step} 秒后下一关` : '即将开战')
-      : `剩 ${Math.max(0, Math.trunc(d.enemyCount ?? 0))} 只${d.pendingCount ? ` · 待入场 ${d.pendingCount}` : ''}${d.waveDef?.difficulty ? ' · '+d.waveDef.difficulty : ''}`);
+      : `剩 ${leftCount} 只`);
     const hasBoss = !!d.boss;
     show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);
     if (hasBoss) {
@@ -230,11 +272,19 @@ export function createCombatHUD(hud, root) {
       else if (hp<previousHp) hurtUntil = now+380;
       previousBoss = d.boss;
       previousHp = hp;
-      const mood = now<hurtUntil ? 'shock' : d.boss.enraged ? 'rage' : d.boss.m?.studio?.face?.mode || 'angry';
-      if (bossFace.dataset.mood!==mood) {
-        bossFace.dataset.mood = mood;
-        bossFace.innerHTML = `<svg viewBox="0 0 32 32">${moodFace(mood)}</svg>`;
+      const hurt = now < hurtUntil;
+      const mood = hurt ? 'shock' : d.boss.enraged ? 'rage' : d.boss.m?.studio?.face?.mode || 'angry';
+      flag(boss, 'is-hurt', hurt);
+      flag(boss, 'is-rage', !!d.boss.enraged);
+      const pKey = bossPortraitKey(d.boss, mood) ?? `mood:${mood}`;
+      if (bossFace.dataset.key !== pKey) {
+        bossFace.dataset.key = pKey;
+        const portrait = getBossPortrait(d.boss, mood);
+        bossFace.innerHTML = portrait
+          ? `<img class="hm-boss-portrait" src="${portrait}" alt="">`
+          : `<svg viewBox="0 0 32 32">${moodFace(mood)}</svg>`;
       }
+      bossFace.dataset.mood = mood;
       const name = (d.boss.name ?? '老院长') + (d.boss.enraged ? ' · 狂怒' : ''); // 精英怪也用这条大血条
       text(bossName, name); attr(bossMeter, 'aria-label', `${name}生命值`);
       width(bossFill, max > 0 ? Math.round(hp / max * 10000) / 100 : 0);

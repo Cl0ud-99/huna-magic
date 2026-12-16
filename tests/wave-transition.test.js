@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { COMBAT } from '../src/config.js';
-import { createCombatHUD } from '../src/ui/combatHud.js';
+import { createCombatHUD, compactArenaStatus } from '../src/ui/combatHud.js';
 import { createCampaignPanel } from '../src/ui/campaignPanel.js';
 
 class MockElement extends EventTarget {
@@ -368,4 +368,69 @@ test('第四站（双桥工坊 floor=2）仅初次切入地图时落位，同图
   assert.equal(camSnaps, 1);
   assert.equal(spellClears, 1);
   assert.deepEqual(hero.body.pos, { x: 16.2, y: 0, z: 3.1 });
+});
+
+test('顶部关卡状态条精简演练/难度/静态引导并合并剩余敌数', () => {
+  assert.equal(compactArenaStatus('双桥蒸汽 · 引敌入圈'), '');
+  assert.equal(compactArenaStatus('星印 · 亮起后站稳 1 秒'), '');
+  assert.equal(compactArenaStatus('星印 · 顺青色箭头占点'), '');
+  assert.equal(compactArenaStatus('幸运星 0/6 · 引敌撞菇'), '幸运星 0/6');
+  assert.equal(compactArenaStatus('幸运星 3/6 · 撞亮菇 1/2'), '幸运星 3/6 · 撞亮菇 1/2');
+  assert.equal(compactArenaStatus('幸运星 · 击退 +50% 6 秒'), '幸运星 6s');
+  assert.equal(compactArenaStatus('顺风铃 0/3 · 顺箭头穿过金铃'), '顺风铃 0/3');
+  assert.equal(compactArenaStatus('顺风铃 2/3 · 风旗闪动，即将换向'), '顺风铃 2/3 · 即将换向');
+  assert.equal(compactArenaStatus('复写笔 1/4 · 亮圈内施法'), '复写笔 1/4');
+  assert.equal(compactArenaStatus('复写笔 2/4 · 左页火 · 书脊安全'), '复写笔 2/4 · 左页火');
+  assert.equal(compactArenaStatus('翻页 · 右页冰 2 秒'), '翻页 右页冰 2s');
+  assert.equal(compactArenaStatus('蒸汽 · 离开红圈 1.2 秒'), '离开红圈 1.2s');
+  assert.equal(compactArenaStatus('补给炉 · 上 100%　下 80%'), '补给炉 100%/80%');
+  assert.equal(compactArenaStatus('星印蓄能 66%'), '星印 66%');
+  assert.equal(compactArenaStatus('离开紫圈 1.5 秒'), '离开紫圈 1.5s');
+
+  const hud = new MockElement();
+  const root = new MockElement();
+  const badge = hud.querySelector('.hm-wave-status');
+  const stages = badge.querySelector('.hm-stages');
+  stages.children = Array.from({ length: 6 }, () => new MockElement('svg'));
+  const combat = createCombatHUD(hud, root);
+  combat.state('PLAYING');
+
+  combat.updateHUD({
+    allies: [],
+    enemyCount: 6,
+    pendingCount: 3,
+    arenaStatus: '幸运星 0/6 · 引敌撞菇',
+    waveDef: { station: 2, arena: '疯狂弹球乐园', difficulty: '普通' },
+    campaign: { floor: 4, localWave: 1, practice: true },
+  });
+
+  assert.equal(badge.querySelector('b').textContent, '2-1 疯狂弹球乐园');
+  assert.equal(badge.querySelector('small').textContent, '剩 9 只');
+  const detail = badge.querySelector('.hm-campaign-status');
+  assert.equal(detail.hidden, false);
+  assert.equal(detail.textContent, '幸运星 0/6');
+  assert.equal(detail.classes.has('warning'), false);
+
+  combat.updateHUD({
+    allies: [],
+    enemyCount: 2,
+    pendingCount: 0,
+    arenaStatus: '蒸汽 · 离开红圈 1.2 秒',
+    waveDef: { station: 2, arena: '双桥工坊', difficulty: '普通' },
+    campaign: { floor: 2, localWave: 2, practice: false },
+  });
+  assert.equal(badge.querySelector('small').textContent, '剩 2 只');
+  assert.equal(detail.textContent, '离开红圈 1.2s');
+  assert.equal(detail.classes.has('warning'), true);
+
+  combat.updateHUD({
+    allies: [],
+    enemyCount: 1,
+    pendingCount: 0,
+    arenaStatus: '双桥蒸汽 · 引敌入圈',
+    waveDef: { station: 2, arena: '双桥工坊' },
+    campaign: { floor: 2, localWave: 2, practice: false },
+  });
+  assert.equal(detail.hidden, true);
+  assert.equal(detail.classes.has('warning'), false);
 });

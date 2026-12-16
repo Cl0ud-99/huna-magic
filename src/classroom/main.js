@@ -47,7 +47,8 @@ let bellTimer, entryIntent = null, activeContinue = null, activeMode = null;
 let menu, handbook, settings;
 
 for (const button of school.querySelectorAll('[data-tool]:empty')) button.innerHTML = sticker(button.dataset.tool);
-for (const id of ['bell','book']) get(`#${id} span`).insertAdjacentHTML('afterbegin',sticker(id));
+get('#book span').insertAdjacentHTML('afterbegin',sticker('book'));
+get('#bell span').insertAdjacentHTML('afterbegin',sticker('plane'));
 const urlFps = new URLSearchParams(location.search).has('fps');
 const shellFps = createShellFps(() => {
   if (!app.hidden) return { active: false };
@@ -102,7 +103,7 @@ function hint(message) {
   clearTimeout(noticeTimer);
   const ready = !team.includes(null);
   get('#hint').textContent = message || (looking ? `${looking.name}  ·  ${looking.skill}` :
-    ready ? '人齐啦，摇铃！' : slot===0 ? '点一下，选自己' : `再挑 ${team.filter(id=>!id).length} 位同桌`);
+    ready ? '人齐啦，准备出发！' : slot===0 ? '点一下，选自己' : `再挑 ${team.filter(id=>!id).length} 位同桌`);
   if (message) noticeTimer = setTimeout(()=>hint(),2200);
 }
 
@@ -373,7 +374,7 @@ async function depart(mapId,station,{run,advance,mode,party,point}) {
   playUiSound('mapGo', muted);
   try {
     await travel('battle',async motion=>{
-      get('#destination span').textContent = '正在前往' + map.arena + '…';
+      atlas?.setStatus?.('正在前往' + map.arena + '…');
       await loadGame();
       stage.show('battle');
       app.inert = true;
@@ -406,7 +407,7 @@ async function depart(mapId,station,{run,advance,mode,party,point}) {
       return;
     }
     showSchool(atlas);
-    get('#destination span').textContent = '传送门未打开，请重试或回教室';
+    atlas?.setStatus?.('传送门未打开，请重试或回教室');
   }
 }
 
@@ -504,7 +505,16 @@ async function continueRun(single, mode) {
 async function start() {
   const [room,mapsModule] = await Promise.all([import('./stage.js'),import('./atlas.js')]);
   createAtlas = mapsModule.createAtlas;
-  stage = await room.createStage(get('#stage'),get('#bubble'),pick,actor=>{looking=actor; hint();});
+  stage = await room.createStage(get('#stage'),get('#bubble'),pick,actor=>{looking=actor; hint();},()=>{
+    stopVoice();
+    if (!muted) {
+      clearTimeout(bellTimer);
+      bellTimer = setTimeout(()=>{ bellTimer = null; balanceMusic(); }, 850);
+      balanceMusic();
+      playUiSound('bellCall', false, { gap: 240 });
+    }
+    hint('摇响讲台铃！全班齐刷刷看向老师');
+  });
   stage.setQuality?.(getSettings().graphicsQuality);
   onSettingsChange(s => stage?.setQuality?.(s.graphicsQuality));
   try {

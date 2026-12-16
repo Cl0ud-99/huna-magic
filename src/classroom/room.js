@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seats } from './seats.js';
-import { dial, gradient, texture, windows, mural, wood } from './paint.js';
+import { dial, gradient, texture, windowBackdrop, windowOverlay, mural, starSprite, haloDial, crescentSprite, saturnSprite, wood } from './paint.js';
 import { daylight, lightRoom } from './light.js';
 
 const walnut = '#70423b', oak = '#935e4a', honey = '#bf8763', brass = '#f2b85b', dark = '#482736';
@@ -28,7 +28,343 @@ function deskBell(scene) {
   const shape=new THREE.LatheGeometry(profile.map(pair=>new THREE.Vector2(...pair)),64);
   const crown=new THREE.SphereGeometry(.041,32,20).translate(0,.297,0);
   const bell=new THREE.Mesh(mergeGeometries([shape,crown]),new THREE.MeshMatcapMaterial({matcap:metal}));
-  bell.position.set(1.22,1.078,-1.8); scene.add(bell);
+  const group=new THREE.Group();
+  group.position.set(1.22,1.078,-1.8);
+  group.add(bell);
+  scene.add(group);
+  return group;
+}
+
+const TAU = Math.PI * 2;
+
+export function clockHandAngles(date = new Date()) {
+  const frac = date.getMilliseconds() / 1000;
+  const ease = frac < 0.16
+    ? Math.sin((frac / 0.16) * Math.PI * 0.5) * 1.07
+    : 1 + 0.07 * Math.exp(-(frac - 0.16) * 16) * Math.cos((frac - 0.16) * 26);
+  const tickSec = date.getSeconds() + Math.min(1.08, Math.max(0, ease));
+  const second = -(tickSec / 60) * TAU;
+  const minute = -((date.getMinutes() + (date.getSeconds() + frac) / 60) / 60) * TAU;
+  const hour = -(((date.getHours() % 12) + date.getMinutes() / 60) / 12) * TAU;
+  return { hour, minute, second };
+}
+
+function animatedWindow(backdropMap, overlayMap) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uBackdrop: { value: backdropMap },
+      uOverlay: { value: overlayMap },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uBackdrop;
+      uniform sampler2D uOverlay;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * vnoise(p);
+          p = rot * p * 2.02 + vec2(17.1, 31.7);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      float cloudSample(vec2 p, float t, float cover, float softness) {
+        vec2 q = vec2(
+          fbm(p * 0.55 + vec2(0.0, t * 0.025)),
+          fbm(p * 0.55 + vec2(4.7, -t * 0.02))
+        );
+        float n = fbm(p + q * 0.52);
+        return smoothstep(cover, cover + softness, n);
+      }
+
+      void main() {
+        vec4 mask = texture2D(uBackdrop, vUv);
+        if (mask.a < 0.45) discard;
+
+        vec3 ray = normalize(vWorldPos - cameraPosition);
+        float el = ray.y;
+
+        float skyV = clamp((el - 0.04) / 0.40, 0.02, 0.97);
+        vec3 skyCol = texture2D(uBackdrop, vec2(0.5, skyV)).rgb;
+
+        vec3 sunDir = normalize(vec3(-0.74, 0.46, -0.49));
+        float sunAmt = max(dot(ray, sunDir), 0.0);
+        skyCol += vec3(1.0, 0.905, 0.61) * pow(sunAmt, 6.0) * 0.16;
+
+        vec2 sun2D = normalize(vec2(-0.82, -0.57));
+
+        // 远景高空云层
+        float denomFar = max(el + 0.045, 0.045);
+        vec2 pFar = ray.xz * (7.8 / denomFar) + vec2(-uTime * 0.18, uTime * 0.035);
+        float dFar = cloudSample(pFar * 0.52, uTime, 0.47, 0.34);
+        float dFarSun = cloudSample(pFar * 0.52 + sun2D * 0.35, uTime, 0.47, 0.34);
+        float farLit = clamp(0.62 + (dFar - dFarSun) * 1.4, 0.0, 1.0);
+        vec3 farCol = mix(vec3(0.40, 0.60, 0.81), vec3(0.95, 0.97, 0.98), farLit);
+        float hazeFar = 1.0 - smoothstep(0.06, 0.28, el);
+        farCol = mix(farCol, skyCol, hazeFar * 0.55);
+        float farAlpha = dFar * 0.68 * smoothstep(0.03, 0.13, el);
+
+        // 近景 3D 体积感积云层
+        float denomNear = max(el + 0.065, 0.065);
+        vec2 pNear = ray.xz * (4.2 / denomNear) + vec2(-uTime * 0.42, uTime * 0.075);
+        float dNear = cloudSample(pNear * 0.55, uTime, 0.45, 0.32);
+        float dS1 = cloudSample(pNear * 0.55 + sun2D * 0.28, uTime, 0.45, 0.32);
+        float dS2 = cloudSample(pNear * 0.55 + sun2D * 0.72, uTime, 0.45, 0.32);
+        float lit = clamp(0.64 + (dNear - dS1) * 1.55 + (dNear - dS2) * 0.65 - dNear * 0.18, 0.0, 1.0);
+        vec3 shadowCol = mix(vec3(0.23, 0.42, 0.67), vec3(0.40, 0.60, 0.81), smoothstep(0.0, 0.48, lit));
+        vec3 nearCol = mix(shadowCol, vec3(1.00, 0.99, 0.87), smoothstep(0.28, 0.92, lit));
+        nearCol += vec3(1.00, 0.84, 0.44) * pow(sunAmt, 3.0) * (1.0 - dNear * 0.65) * 0.42;
+        float hazeNear = 1.0 - smoothstep(0.07, 0.24, el);
+        nearCol = mix(nearCol, skyCol, hazeNear * 0.52);
+        float nearAlpha = dNear * 0.92 * smoothstep(0.04, 0.14, el);
+
+        vec3 col = mix(skyCol, farCol, farAlpha);
+        col = mix(col, nearCol, nearAlpha);
+
+        vec4 ov = texture2D(uOverlay, vUv);
+        col = mix(col, ov.rgb, ov.a);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+function buildMuralRig(scene) {
+  const mx = px => (px / 1536) * 9.1;
+  const my = py => 4.65 + (0.5 - (168 + py) / 576) * 3.46;
+  const starMap = starSprite();
+  const haloMap = haloDial();
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.15, 2.15),
+    new THREE.MeshBasicMaterial({ map: haloMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.88 })
+  );
+  halo.position.set(0, my(0), -9.86);
+  group.add(halo);
+
+  const innerHalo = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.42, 1.42),
+    new THREE.MeshBasicMaterial({ map: haloMap, color: '#a8f0e8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.42 })
+  );
+  innerHalo.position.set(0, my(0), -9.858);
+  group.add(innerHalo);
+
+  const starGeo = new THREE.PlaneGeometry(1, 1);
+  const makeStarMat = (color = '#ffffff', opacity = 0.9) => new THREE.MeshBasicMaterial({
+    map: starMap, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+
+  const orbitSpecs = [
+    [740, 102, 0.12, 0.16, '#b7f5ef'],
+    [740, 102, 0.12, -0.14, '#fff7cc'],
+    [775, 107, -0.13, 0.19, '#ffe29c'],
+    [775, 107, -0.13, -0.15, '#ffd485'],
+    [365, 123, -0.13, 0.24, '#a6f4ea'],
+    [365, 123, -0.13, -0.21, '#fff5bf'],
+  ];
+  const orbiters = [];
+  for (let i = 0; i < 10; i++) {
+    const [wide, high, tilt, speed, color] = orbitSpecs[i % orbitSpecs.length];
+    const mesh = new THREE.Mesh(starGeo, makeStarMat(color, 0.95));
+    const trail = new THREE.Mesh(starGeo, makeStarMat(color, 0.55));
+    group.add(trail, mesh);
+    orbiters.push({
+      wide, high, tilt,
+      theta0: (i / 10) * TAU + (i % 3) * 0.7,
+      speed: speed * (0.85 + (i % 4) * 0.12),
+      size: 0.15 + (i % 3) * 0.045,
+      phase: i * 1.37,
+      mesh, trail,
+    });
+  }
+
+  const twinklers = [];
+  const majorCoords = [[186,35,18],[261,-14,7],[339,8,12],[426,-47,20],[478,-38,8],[536,108,14],[244,178,10]];
+  for (const side of [-1, 1]) {
+    for (const [idx, [left, top, size]] of majorCoords.entries()) {
+      const phase = idx * 1.15 + (side > 0 ? 0.5 : 0);
+      const mesh = new THREE.Mesh(starGeo, makeStarMat('#fff6c8', 0.9));
+      mesh.position.set(mx(side * left), my(top), -9.848);
+      group.add(mesh);
+      twinklers.push({ mesh, baseScale: size * 0.022, speed: 1.5 + (idx % 4) * 0.45, phase, spin: 0.25 * side });
+    }
+  }
+  for (let idx = 0; idx < 18; idx++) {
+    const px = ((idx * 389 + 73) % 1400) - 700;
+    const py = ((idx * 169 + 41) % 340) - 105;
+    if (Math.hypot(px, py) < 165) continue;
+    const mesh = new THREE.Mesh(starGeo, makeStarMat(idx % 3 ? '#fff7cf' : '#c7fff2', 0.85));
+    mesh.position.set(mx(px), my(py), -9.849);
+    group.add(mesh);
+    twinklers.push({ mesh, baseScale: 0.16 + (idx % 3) * 0.06, speed: 1.3 + (idx % 5) * 0.38, phase: idx * 0.92, spin: (idx % 2 ? 1 : -1) * 0.18 });
+  }
+
+  const moonBaseY = my(58);
+  const moon = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.54, 0.54),
+    new THREE.MeshBasicMaterial({ map: crescentSprite(), transparent: true, depthWrite: false })
+  );
+  moon.position.set(mx(-500), moonBaseY, -9.845);
+  group.add(moon);
+
+  const saturnBaseY = my(40);
+  const saturn = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.68, 0.48),
+    new THREE.MeshBasicMaterial({ map: saturnSprite(), transparent: true, depthWrite: false })
+  );
+  saturn.position.set(mx(493), saturnBaseY, -9.845);
+  group.add(saturn);
+
+  const moonlet = new THREE.Mesh(starGeo, makeStarMat('#ffe8a6', 0.95));
+  moonlet.scale.setScalar(0.14);
+  group.add(moonlet);
+
+  const shooting = new THREE.Group();
+  const streak = new THREE.Mesh(starGeo, makeStarMat('#fffbe8', 0));
+  streak.scale.set(0.95, 0.065, 1);
+  const meteorHead = new THREE.Mesh(starGeo, makeStarMat('#fff6b8', 0));
+  meteorHead.scale.setScalar(0.18);
+  meteorHead.position.x = 0.42;
+  shooting.add(streak, meteorHead);
+  shooting.rotation.z = -0.28;
+  shooting.position.set(0, 5.4, -9.842);
+  shooting.visible = false;
+  group.add(shooting);
+
+  function update(time) {
+    halo.rotation.z = time * 0.11;
+    innerHalo.rotation.z = -time * 0.17;
+
+    for (const o of orbiters) {
+      const place = (target, th, scaleMul) => {
+        const lx = o.wide * Math.cos(th), ly = o.high * Math.sin(th);
+        const px = Math.cos(o.tilt) * lx - Math.sin(o.tilt) * ly;
+        const py = Math.sin(o.tilt) * lx + Math.cos(o.tilt) * ly;
+        target.position.set(mx(px), my(py), -9.852);
+        const s = o.size * scaleMul * (0.85 + 0.25 * Math.sin(time * 2.2 + o.phase));
+        target.scale.setScalar(s);
+        target.rotation.z = time * 0.6 + o.phase;
+      };
+      const th = o.theta0 + time * o.speed;
+      place(o.mesh, th, 1);
+      place(o.trail, th - 0.14 * Math.sign(o.speed), 0.62);
+    }
+
+    for (const s of twinklers) {
+      const w = 0.5 + 0.5 * Math.sin(time * s.speed + s.phase);
+      s.mesh.scale.setScalar(s.baseScale * (0.72 + 0.42 * w));
+      s.mesh.material.opacity = 0.45 + 0.55 * w;
+      s.mesh.rotation.z = time * s.spin + s.phase;
+    }
+
+    moon.position.y = moonBaseY + Math.sin(time * 0.9) * 0.035;
+    moon.rotation.z = Math.sin(time * 0.7) * 0.07;
+
+    saturn.position.y = saturnBaseY + Math.sin(time * 0.8 + 1.4) * 0.03;
+    saturn.rotation.z = Math.sin(time * 0.65) * 0.08;
+    moonlet.position.set(saturn.position.x + Math.cos(time * 1.4) * 0.34, saturn.position.y + Math.sin(time * 1.4) * 0.12, -9.843);
+
+    const cycle = time % 5.5;
+    if (cycle < 0.9) {
+      const p = cycle / 0.9;
+      const alpha = Math.sin(p * Math.PI);
+      shooting.visible = true;
+      shooting.position.set(THREE.MathUtils.lerp(-3.8, 3.6, p), THREE.MathUtils.lerp(5.9, 4.6, p), -9.842);
+      streak.material.opacity = alpha * 0.85;
+      meteorHead.material.opacity = alpha;
+    } else {
+      shooting.visible = false;
+    }
+  }
+
+  return { group, halo, innerHalo, orbiters, twinklers, moon, saturn, moonlet, shooting, update };
+}
+
+function buildClockHands(scene) {
+  const root = new THREE.Group();
+  root.position.set(0, 5.25, -9.585);
+  scene.add(root);
+
+  const handMat = new THREE.MeshBasicMaterial({ color: '#361c2c' });
+  const secMat = new THREE.MeshBasicMaterial({ color: '#e53f49' });
+
+  const hourPivot = new THREE.Group();
+  const hourMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.048, 0.255), handMat);
+  hourMesh.position.y = 0.095;
+  hourPivot.add(hourMesh);
+  root.add(hourPivot);
+
+  const minutePivot = new THREE.Group();
+  minutePivot.position.z = 0.007;
+  const minuteMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.030, 0.355), handMat);
+  minuteMesh.position.y = 0.145;
+  minutePivot.add(minuteMesh);
+  root.add(minutePivot);
+
+  const secondPivot = new THREE.Group();
+  secondPivot.position.z = 0.014;
+  const secondMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.015, 0.395), secMat);
+  secondMesh.position.y = 0.1225;
+  const secondTail = new THREE.Mesh(new THREE.CircleGeometry(0.026, 16), secMat);
+  secondTail.position.y = -0.075;
+  const secondTip = new THREE.Mesh(new THREE.CircleGeometry(0.014, 12), new THREE.MeshBasicMaterial({ color: '#ffeca8' }));
+  secondTip.position.y = 0.32;
+  secondTip.position.z = 0.002;
+  secondPivot.add(secondMesh, secondTail, secondTip);
+  root.add(secondPivot);
+
+  const capOuter = new THREE.Mesh(new THREE.CircleGeometry(0.056, 20), new THREE.MeshBasicMaterial({ color: '#824130' }));
+  capOuter.position.z = 0.02;
+  const capInner = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), new THREE.MeshBasicMaterial({ color: '#ffeca8' }));
+  capInner.position.z = 0.023;
+  root.add(capOuter, capInner);
+
+  return {
+    root, hourPivot, minutePivot, secondPivot,
+    update(date = new Date()) {
+      const a = clockHandAngles(date);
+      hourPivot.rotation.z = a.hour;
+      minutePivot.rotation.z = a.minute;
+      secondPivot.rotation.z = a.second;
+    },
+  };
 }
 
 export function buildRoom(scene) {
@@ -53,18 +389,27 @@ export function buildRoom(scene) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ map, alphaTest:.45 }));
     mesh.position.set(...xyz); mesh.rotation.y=angle; scene.add(mesh);
   };
-  const panes = windows();
+  const winBackdrop = windowBackdrop();
+  const winOverlay = windowOverlay();
+  const windowMaterials = [];
+  const winPlane = (xyz, size, angle=0) => {
+    const mat = animatedWindow(winBackdrop, winOverlay);
+    windowMaterials.push(mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), mat);
+    mesh.position.set(...xyz); mesh.rotation.y=angle; scene.add(mesh);
+  };
   box('#ca9d76',[0,3.4,-10.15],[14.6,7.2,.25]);
   plane(mural(),[0,4.65,-9.88],[9.1,3.46]);
+  const muralRig = buildMuralRig(scene);
   box(walnut,[0,6.85,-5],[14.6,.3,11]);
   for (const side of [-1,1]) {
     box('#e1b17f',[7.2*side,3.4,-5],[.3,7,11]);
     for (const depth of [-2,-5,-8]) {
-      plane(panes,[7*side,3.75,depth],[2.65,4.7],-side*Math.PI/2);
+      winPlane([7*side,3.75,depth],[2.65,4.7],-side*Math.PI/2);
       box(oak,[6.95*side,1.38,depth],[.4,.19,2.9]);
       box(walnut,[6.93*side,3.4,depth-1.47],[.3,7,.25]);
     }
-    plane(panes,[5.74*side,4.4,-9.91],[2.15,3.73]);
+    winPlane([5.74*side,4.4,-9.91],[2.15,3.73]);
     for (const offset of [4.56,6.94]) box(walnut,[offset*side,3.35,-9.6],[.18,6.7,.68]);
   }
   for (const depth of [-2.6,-5.5,-8.5]) {
@@ -87,6 +432,7 @@ export function buildRoom(scene) {
   box(walnut,[0,6.39,-9.7],[14.3,.32,.6]);
   box(brass,[0,6.2,-9.53],[14.3,.052,.5]);
   plane(dial(),[0,5.25,-9.6],[1.05,1.05]);
+  const clockRig = buildClockHands(scene);
   const shadow = texture(128,128,pen=>{
     const gradient = pen.createRadialGradient(64,64,0,64,64,64);
     gradient.addColorStop(0,'#300f1bc0'); gradient.addColorStop(.56,'#390c184f'); gradient.addColorStop(1,'#3b142000');
@@ -176,11 +522,20 @@ export function buildRoom(scene) {
   put(cylinder,dark,[-1.57,1.277,-2.228],[.059,.004,.059]);
   put(sphere,'#99e2e2',[-1.57,1.19,-2.135],[.011,.025,.008],[0,0,-.42]);
   put(cylinder,walnut,[1.22,1.075,-1.8],[.172,.022,.172]);
-  deskBell(scene);
+  const bell=deskBell(scene);
   shade(1.25,1.066,-1.8,.65,.51);
   shade(-1.29,1.066,-1.91,1.4,.96);
   scene.add(new THREE.Mesh(mergeGeometries(spots),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false})));
   scene.add(new THREE.Mesh(mergeGeometries(batches[0]),daylight(new THREE.MeshLambertMaterial({vertexColors:true}))));
   scene.add(new THREE.Mesh(mergeGeometries(batches[1]),new THREE.MeshBasicMaterial({vertexColors:true})));
   lightRoom(scene);
+  const update = (time = 0, date = new Date()) => {
+    for (const mat of windowMaterials) mat.uniforms.uTime.value = time;
+    muralRig.update(time);
+    clockRig.update(date);
+  };
+  update(0);
+  const backdrop = { windowMaterials, muralRig, clockRig };
+  scene.userData.classroomBackdrop = backdrop;
+  return { bell, update, backdrop };
 }

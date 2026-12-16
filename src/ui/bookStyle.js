@@ -7,6 +7,7 @@ export const BOOK_CSS = `
 @keyframes cast-across{0%{translate:-32% 10%;scale:.12}24%{translate:-24% -5%;scale:.8}54%,72%{translate:26% 0;scale:1.06}84%,100%{translate:26% 0;scale:.58;opacity:0}}
 @keyframes cast-self{0%,100%{scale:.1;opacity:0}28%,69%{opacity:1;scale:1}84%{scale:1.5;opacity:0}}
 @keyframes hit-bump{0%,53%,100%{transform:none}65%{transform:rotate(26deg) translate(8%,-32%)}}
+@keyframes hmAvatarSway{0%,100%{transform:rotate(-3.2deg) translateY(0)}50%{transform:rotate(3.2deg) translateY(-1.5px)}}
 .hm-book.sugar-book{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:auto;background:#20133194;backdrop-filter:blur(5px);padding:0;--jam:#30213f;--page:#fff9de;--tab:#ffce59;color:var(--jam);font:700 clamp(12px,min(1.68vw,2.67vh),22px)/1.26 'HM Book','Microsoft YaHei',sans-serif;letter-spacing:0;text-shadow:none}
 .hm-book.sugar-book{font-synthesis:none}
 .hm-book.sugar-book[hidden]{display:none}
@@ -30,16 +31,19 @@ export const BOOK_CSS = `
 .sugar-paper h2 small,.sugar-title small{font:700 .49em/1.3 'HM Book',sans-serif;border-radius:1em;background:var(--tab);padding:.28em .75em;white-space:nowrap}
 .sugar-book .sugar-title{font-size:1.4em;position:relative;z-index:1;rotate:-2deg}
 .sugar-title:before{content:'';position:absolute;bottom:0;left:-.45em;right:-.45em;height:.56em;background:var(--tone);opacity:.47;z-index:-1;rotate:1.5deg}
-.sugar-book .sugar-title svg{width:1.56em;height:1.56em}
+.sugar-book .sugar-title svg,.sugar-book .sugar-title img.hm-badge{width:1.75em;height:1.75em;object-fit:contain}
 .sugar-roll,.sugar-bestiary,.sugar-spells{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;width:100%;min-height:0;justify-items:center;align-items:center}
 .sugar-roll{width:min(100%,21em);grid-template-rows:repeat(4,minmax(0,1fr));height:77%;gap:.52em .64em}
 .sugar-roll button{width:100%;height:100%;min-height:0;rotate:-5deg}
 .sugar-roll button:nth-child(3n){rotate:7deg}.sugar-roll button:nth-child(4n+2){rotate:3deg}
-:is(#school,.hm-ui) .sugar-book .sugar-roll svg.hm-badge{width:95%;height:95%;max-width:4.3em;max-height:4.3em;filter:drop-shadow(0 .14em #30213f) drop-shadow(0 0 2px white)}
+:is(#school,.hm-ui) .sugar-book .sugar-roll .hm-badge{width:95%;height:95%;max-width:4.45em;max-height:4.45em;object-fit:contain;filter:drop-shadow(0 .14em #30213f) drop-shadow(0 0 2px white)}
+:is(#school,.hm-ui) .sugar-book .sugar-roll img.hm-badge{width:100%;height:100%;max-width:4.7em;max-height:4.7em;filter:drop-shadow(0 3px 5px rgba(48,33,63,.24))}
 .sugar-book .sugar-roll button[aria-pressed=true] svg.hm-badge{filter:drop-shadow(0 0 1px #fff) drop-shadow(2px 2px #ffa319) drop-shadow(-2px -2px #ffbc24) drop-shadow(0 4px #b46342);scale:1.12}
+.sugar-book .sugar-roll button[aria-pressed=true] img.hm-badge{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #ffae20) drop-shadow(0 4px 5px rgba(180,99,66,.44));scale:1.14}
 .sugar-pals,.sugar-stations,.sugar-cast,.sugar-recipe,.sugar-elements{display:flex;gap:.55em;align-items:center;justify-content:center}
 .sugar-pals{font-size:.85em;min-height:2.42em;color:#78516a}
-.sugar-pals button svg.hm-badge{width:2.24em;height:2.24em}
+.sugar-pals button .hm-badge{width:2.45em;height:2.45em;object-fit:contain}
+.sugar-book img.hm-avatar-head{transform-origin:50% 66%;animation:hmAvatarSway var(--sway-t,2.9s) ease-in-out var(--sway-d,0s) infinite}
 .sugar-stage{width:100%;position:relative;flex:1;min-height:0;isolation:isolate;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--tone) 53%,#fff) 0 88%,transparent 89%);border-radius:1em}
 .sugar-stage:before,.sugar-stage:after{content:'✦';position:absolute;top:18%;left:8%;color:#ffcc43;font:bold 2.6em/1 sans-serif;rotate:14deg;z-index:-1;-webkit-text-stroke:1.5px #382444}
 .sugar-stage:after{top:62%;left:82%;rotate:-12deg;font-size:1.65em;color:var(--tone)}
@@ -62,7 +66,7 @@ export const BOOK_CSS = `
 .sugar-book .sugar-bestiary button{display:flex;flex-direction:column;width:100%;height:100%;border-radius:.85em;gap:0;min-height:0}
 .sugar-bestiary button[aria-pressed=true],.sugar-spells button[aria-pressed=true]{background:#ffe08b;box-shadow:0 0 0 2px var(--jam)}
 .sugar-bestiary span{height:56%;aspect-ratio:1;display:grid;place-items:center}
-:is(#school,.hm-ui) .sugar-bestiary span svg{width:100%;height:100%}
+:is(#school,.hm-ui) .sugar-bestiary span :is(svg,img.hm-badge){width:100%;height:100%;object-fit:contain}
 .sugar-bestiary small{font-size:.68em}
 .sugar-elements{gap:1em;min-height:0;width:100%;height:25%}
 .sugar-book .sugar-elements button{height:100%;width:20%;min-height:0;flex-direction:column;cursor:grab}

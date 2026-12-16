@@ -270,8 +270,11 @@ export function attachSpiderverseWallpaper(menu) {
 
   let targetX = 0;
   let targetY = 0;
+  let prevTargetX = 0;
   let curX = 0;
   let curY = 0;
+  let pendAngle = 0;
+  let pendVel = 0;
   let rafId = 0;
   let lastTime = 0;
   let simTime = 0;
@@ -298,6 +301,16 @@ export function attachSpiderverseWallpaper(menu) {
     phase: i * 1.1,
     kind: i % 3, // 0: cyan, 1: magenta, 2: gold
   }));
+  // 下半区学院星火萤火（柔和漂浮，不抢按钮风头）
+  const motes = Array.from({ length: 18 }, (_, i) => ({
+    x: ((i * 37 + 11) % 100) / 100,
+    y: 0.48 + ((i * 19) % 48) / 100,
+    vx: ((i % 3) - 1) * 0.0035,
+    vy: -(0.004 + (i % 4) * 0.002),
+    r: 1.8 + (i % 3) * 0.9,
+    phase: i * 0.85,
+    color: i % 3 === 0 ? 'rgba(255,244,174,' : i % 3 === 1 ? 'rgba(126,244,255,' : 'rgba(255,156,214,',
+  }));
   const bursts = [];
   const callouts = [];
   let nextGlitchAt = 2.4;
@@ -310,10 +323,13 @@ export function attachSpiderverseWallpaper(menu) {
   }
 
   function resetTransforms() {
+    pendAngle = 0;
+    pendVel = 0;
     if (!cached) return;
     for (const stage of [cached.land, cached.port]) {
       if (!stage) continue;
       for (const p of stage.planes) p.el.style.transform = '';
+      if (stage.pendulum) stage.pendulum.style.transform = '';
       for (const b of stage.blinks) b.el.style.opacity = '0';
     }
   }
@@ -348,7 +364,8 @@ export function attachSpiderverseWallpaper(menu) {
       closeUntil: 0,
       doublePending: false,
     }));
-    return { el: stageEl, planes, blinks };
+    const pendulum = stageEl.querySelector('.sv-pendulum');
+    return { el: stageEl, planes, blinks, pendulum };
   }
 
   function refreshDom() {
@@ -485,6 +502,20 @@ export function attachSpiderverseWallpaper(menu) {
       c.restore();
     }
 
+    // 2.5 下半区学院暖星尘萤火
+    for (const m of motes) {
+      m.x = (m.x + (m.vx + Math.sin(t * 0.7 + m.phase) * 0.003) * dt + 1) % 1;
+      m.y += m.vy * dt;
+      if (m.y < 0.46) m.y = 0.96;
+      const mx = (m.x - curX * 0.012) * w;
+      const my = (m.y - curY * 0.008) * h;
+      const a = 0.22 + 0.34 * (0.5 + 0.5 * Math.sin(t * 2.2 + m.phase));
+      c.fillStyle = `${m.color}${a.toFixed(2)})`;
+      c.beginPath();
+      c.arc(mx, my, m.r, 0, Math.PI * 2);
+      c.fill();
+    }
+
     // 3. Subtle chromatic glitch scanline flashes in upper comic sky (brief, clean, edge-accented)
     if (t >= nextGlitchAt) {
       nextGlitchAt = t + 3.2 + Math.random() * 3.8;
@@ -539,16 +570,25 @@ export function attachSpiderverseWallpaper(menu) {
       c.translate(o.x * w, (o.y - p * 0.045) * h);
       c.rotate(o.tilt);
       c.scale(sc, sc);
-      c.font = `900 ${portrait ? 22 : 24}px "HM Maiyuan", "Microsoft YaHei", sans-serif`;
+      c.font = `900 ${portrait ? 20 : 22}px "HM Maiyuan", "Microsoft YaHei", sans-serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.lineWidth = 5;
-      c.strokeStyle = '#180d2e';
-      c.strokeText(o.text, 0, 0);
-      c.fillStyle = '#1ce8ff';
-      c.fillText(o.text, -2, 1.5);
-      c.fillStyle = '#ffe55c';
-      c.fillText(o.text, 0, 0);
+      const tw = c.measureText(o.text).width + 24;
+      const th = portrait ? 32 : 34;
+      const rx = -tw / 2;
+      const ry = -th / 2;
+      const rad = th / 2;
+      const pill = (dx, dy) => {
+        c.beginPath();
+        c.roundRect(rx + dx, ry + dy, tw, th, rad);
+      };
+      pill(3, 3); c.fillStyle = '#26e8ff'; c.fill();
+      pill(-3, -2); c.fillStyle = '#ff4a9a'; c.fill();
+      pill(0, 0);
+      c.fillStyle = '#fff8e2'; c.fill();
+      c.lineWidth = 3; c.strokeStyle = '#22103d'; c.stroke();
+      c.fillStyle = '#22103d';
+      c.fillText(o.text, 0, 1);
       c.restore();
     }
     c.restore();
@@ -579,6 +619,15 @@ export function attachSpiderverseWallpaper(menu) {
         const px = (-curX * ampX * plane.depth).toFixed(2);
         const py = (-curY * ampY * plane.depth).toFixed(2);
         plane.el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+      }
+
+      if (stage.pendulum) {
+        const vx = Math.max(-12, Math.min(12, (targetX - prevTargetX) / Math.max(0.016, dt)));
+        prevTargetX = targetX;
+        const targetRest = Math.sin(simTime * 1.15) * 1.5 - curX * 1.4;
+        pendVel += (-18 * (pendAngle - targetRest) - 3.1 * pendVel - vx * 2.2) * dt;
+        pendAngle = Math.max(-10, Math.min(10, pendAngle + pendVel * dt));
+        stage.pendulum.style.transform = `rotate(${pendAngle.toFixed(2)}deg)`;
       }
 
       for (const b of stage.blinks) {
@@ -634,7 +683,7 @@ export function attachSpiderverseWallpaper(menu) {
       const r = cached.canvas.getBoundingClientRect();
       const nx = (event.clientX - r.left) / r.width;
       const ny = (event.clientY - r.top) / r.height;
-      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 0.62 && bursts.length < 72) {
+      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 0.92 && bursts.length < 72) {
         bursts.push({
           x: nx,
           y: ny,
@@ -705,13 +754,17 @@ export function attachSpiderverseWallpaper(menu) {
       { transform: 'translate3d(0,0,0) scale(1, 1)' },
     ], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     hopMap.set(animTarget, anim);
+    if (isCenter) pendVel += (Math.random() < 0.5 ? -1 : 1) * 26;
 
     if (cached?.canvas) {
       const cr = cached.canvas.getBoundingClientRect();
       const hr = hero.getBoundingClientRect();
       if (cr.width > 0 && cr.height > 0) {
-        const nx = (hr.left + hr.width * 0.5 - cr.left) / cr.width;
-        const ny = (hr.top + hr.height * (isCenter ? 0.72 : 0.35) - cr.top) / cr.height;
+        const side = (quipCount.get(key) ?? 0) % 2 === 0 ? 1 : -1;
+        const nx = isCenter
+          ? Math.max(0.14, Math.min(0.86, (hr.left + hr.width * (0.5 + side * 0.34) - cr.left) / cr.width))
+          : (hr.left + hr.width * 0.5 - cr.left) / cr.width;
+        const ny = (hr.top + hr.height * (isCenter ? 0.56 : 0.35) - cr.top) / cr.height;
         spawnComicBurst(nx, ny, info.colors, info.sfx);
       }
     }

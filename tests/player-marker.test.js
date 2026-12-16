@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELEASED } from '../src/roles.js';
-import { playerMarker } from '../src/ui/playerMarker.js';
+import { playerMarker, badgeIcon } from '../src/ui/playerMarker.js';
+import { getStudentPortrait } from '../src/ui/bossPortrait.js';
 import { moodFace } from '../src/ui/moodFace.js';
 import { expressions } from '../src/studio/entities/expressions.js';
 import { bubbleSpot } from '../src/ui/banterPanel.js';
@@ -54,4 +55,15 @@ test('水滴在边缘和其他人头顶换向，空间不足时收起，普通�
   assert.equal(find([],'left').side,'right');
   anchor.x = -1;
   assert.equal(find([]),null);
+});
+
+test('无 WebGL 环境下 getStudentPortrait 安全返回 null 且 badgeIcon 回退到矢量徽章', () => {
+  for (const bad of ['unknown', 'constructor', '', undefined]) {
+    assert.equal(getStudentPortrait(bad), null);
+    assert.match(badgeIcon(bad), /^<svg class="hm-badge"/);
+  }
+  for (const look of RELEASED) {
+    assert.equal(getStudentPortrait(look), null);
+    assert.match(badgeIcon(look), /^<svg class="hm-badge"/);
+  }
 });

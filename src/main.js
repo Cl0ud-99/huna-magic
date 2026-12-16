@@ -492,7 +492,7 @@ function prepareCampaignWave(full) {
 function makeBattle() {
   battle = new Battle({ scene, physics, particles, world, ui, player,
     trial: matchMode === 'trial', waves: campaign?.waves ?? (matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES) });
-  battle.onReinforcement = () => { ui.banner('增援入场！', '留出走位路线，先处理后排', { kind: 'reinforce', kicker: '🌀 援军入场' }); audio.play('backup'); audio.play('portal'); };
+  battle.onReinforcement = () => { ui.banner('援军来啦!', '小心后排!', { kind: 'reinforce', kicker: '援军' }); audio.play('backup'); audio.play('portal'); };
   const activeBattle = battle;
   battle.onWaveClear = (wave) => {
     if (battle !== activeBattle || state !== 'PLAYING') return;
@@ -510,9 +510,9 @@ function makeBattle() {
         setGameState('CAMP_REWARD');
         const clearNum = `${campaign.current.station ?? campaign.current.floor}-${campaign.current.stage}`;
         ui.banner(
-          event.final ? `${clearNum} 终极首领击破！` : event.floorEnd ? `${clearNum} 首领击破！` : `${clearNum} 清场过关！`,
-          event.final ? '全员凯旋，毕业礼物正在送达…' : event.floorEnd ? '首领倒下，战利品正在送达…' : '回复1心并拉起队友，课间抽卡马上开始…',
-          { kind: 'celebrate', kicker: event.final ? '🎓 毕业凯旋' : event.floorEnd ? '🏆 首领击破' : '✨ 阶段清场', duration: 1.2 },
+          event.final ? '全糖毕业!' : event.floorEnd ? '首领击破!' : `${clearNum} 过关!`,
+          event.final ? '毕业礼物送达!' : event.floorEnd ? '战利品来啦!' : '课间抽卡开始!',
+          { kind: 'celebrate', kicker: event.final ? '毕业凯旋' : event.floorEnd ? '大获全胜' : '阶段清场', duration: 1.2 },
         );
         ui.campaign.showReward(event.options, (id) => {
           if (battle !== activeBattle || state !== 'CAMP_REWARD' || campaign.index + 1 !== wave || !campaign.choose(id)) return;
@@ -542,17 +542,27 @@ function makeBattle() {
           }
           waveBreakT = COMBAT.waveBreak;
           setGameState('WAVE_CLEAR');
-          ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；倒计时后继续，期间可自由移动和施法', {
-            kind: 'clear', kicker: '✦ 成长生效', nextTitle: nextDef?.title, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
+          const nextLabel = nextDef?.title ? (nextDef.arena ? nextDef.title.replace(`${nextDef.arena} · `, '') : nextDef.title) : '';
+          ui.banner(event.floorEnd ? '前往下一站' : `第 ${campaign.current.stage + 1}/6 关`, '强化生效 · 准备开打', {
+            kind: 'clear', kicker: '强化完成', nextTitle: nextLabel, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
           });
           renderer.domElement.focus({preventScroll:true});
         }, {floor:campaign.current.station??campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build,delayMs:1250,onReveal:()=>audio.play('deal'),onTurnCard:()=>audio.play('turnCard')});
       } else {
         waveBreakT = COMBAT.waveBreak;
         setGameState('WAVE_CLEAR');
-        ui.banner(`${campaign.current.station??campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血、清除异常并刷新冷却' : '回复1心，倒地队员已拉起，全员至少3心', {
-          kind: 'clear', kicker: campaign.current.stage === 5 ? '⚡ 首领前整备' : '✦ 本关清场', nextTitle: nextDef?.title, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
-        });
+        const nextLabel = nextDef?.title ? (nextDef.arena ? nextDef.title.replace(`${nextDef.arena} · `, '') : nextDef.title) : '';
+        ui.banner(
+          `第 ${campaign.current.stage + 1}/6 关`,
+          campaign.current.stage === 5 ? '全员满血 · 技能已刷新' : '全员 +1♥ · 倒地已拉起',
+          {
+            kind: 'clear',
+            kicker: campaign.current.stage === 5 ? '首领警告' : '下一关',
+            nextTitle: nextLabel,
+            bossNext: !!nextDef?.boss,
+            breakTotal: COMBAT.waveBreak,
+          },
+        );
       }
       audio.play('clear');
       return;
@@ -569,8 +579,8 @@ function makeBattle() {
     const nextDef = battle.waves[wave];
     waveBreakT = COMBAT.waveBreak;
     setGameState('WAVE_CLEAR');
-    ui.banner(`第 ${wave} 波清场！`, '先喘口气整备一下，期间可自由施法', {
-      kind: 'clear', kicker: '✦ 本波清场', nextTitle: nextDef?.title ?? `第 ${wave + 1} 波`, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
+    ui.banner(`第 ${wave + 1}/${battle.waves.length} 波`, '喘口气 · 准备开打', {
+      kind: 'clear', kicker: '下一波', nextTitle: nextDef?.title ?? `第 ${wave + 1} 波`, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
     });
     audio.play('clear');
   };
@@ -679,9 +689,13 @@ function beginMatch(mode, options, point = null, arriving = false) {
 function announceWave(nextStation = false) {
   renderer.domElement.focus({ preventScroll: true });
   const def = battle.waves[battle.wave - 1];
-  ui.banner(campaign || matchMode === 'trial' ? def.title : '第 1 波：开始！', def.sub, {
+  const shortTitle = def?.title ? (def.arena ? def.title.replace(`${def.arena} · `, '') : def.title) : '第 1 波';
+  const shortTip = def?.boss
+    ? (def.sub?.split('。')[0] ?? '')
+    : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.stage === 3 ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
+  ui.banner(campaign || matchMode === 'trial' ? shortTitle : '第 1 波', shortTip, {
     kind: def?.boss ? 'boss' : 'start',
-    kicker: def?.boss ? '👑 首领战' : nextStation ? '✦ 新站抵达' : '⚔ 战斗开始',
+    kicker: def?.boss ? '首领来袭' : nextStation ? '新站抵达' : '开打!',
   });
   if (nextStation) startFx();
   else audio.play('go');
@@ -891,9 +905,13 @@ function tick(dt) {
       const next = (campaign?.index ?? battle?.wave ?? 0) + 1;
       enterWave(next);
       const def = battle.waves[next - 1];
-      ui.banner(def?.title ?? `第 ${next} 波`, def?.sub ?? '', {
+      const shortTitle = def?.title ? (def.arena ? def.title.replace(`${def.arena} · `, '') : def.title) : `第 ${next} 波`;
+      const shortTip = def?.boss
+        ? (def.sub?.split('。')[0] ?? '')
+        : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.stage === 3 ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
+      ui.banner(shortTitle, shortTip, {
         kind: def?.boss ? 'boss' : 'start',
-        kicker: def?.boss ? '👑 首领战' : '⚔ 下一关开始',
+        kicker: def?.boss ? '首领来袭' : '开打!',
       });
       ui.warp?.(def?.boss ? 'boss' : 'start');
       audio.play(def?.boss ? 'warn' : 'go');

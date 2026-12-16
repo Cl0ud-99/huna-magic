@@ -9,6 +9,7 @@ const icons = {
   settings:'<path fill="#a5def8" d="M19 4H29L31 10 36 12 42 12 46 21 41 25 40 29 42 35 34 42 28 39H20L14 42 6 35 8 29 7 25 2 21 6 12 12 12 17 10Z"/><circle cx="24" cy="24" r="8" fill="#fff2b8"/><path stroke="white" d="M12 20 15 16M21 9H26"/>',
   guide:'<circle fill="#9de8cd" cx="24" cy="24" r="20"/><path d="M16 18C16 6 39 10 30 21L24 26V28M24 34V35" stroke-width="5"/><path stroke="white" d="M10 16 14 11"/>',
   bell:'<circle cx="23" cy="36" r="8" fill="#ff8f53"/><circle cx="24" cy="8" r="5" fill="#ffeb93"/><path fill="#ffd040" d="M4 34Q12 27 10 21C10 4 38 4 38 21Q37 29 44 34V37H4Z"/><path d="M12 31H36"/><path stroke="white" d="M17 23Q16 17 22 15"/>',
+  plane:'<path fill="#fffdf4" d="M3 19 44 6 19 28Z"/><path fill="#8fd7ff" d="M19 28 44 6 25 32Z"/><path fill="#ffcb4b" d="M19 28 22 41 29 34Z"/><path fill="#d9f3ff" d="M25 32 44 6 37 40Z"/><path stroke="white" d="m14 19 16-5"/><path d="M4 35Q10 34 14 30"/>',
   enemy:'<path fill="#ffae53" d="M8 23Q1 15 5 5L20 15H28L43 5Q47 15 40 23Z"/><path fill="#c6a0fa" d="M5 29Q5 12 24 12T43 29Q43 42 24 42T5 29Z"/><path d="m12 22 7 3v3m17-6-7 3v3"/><path fill="white" d="M20 34H29L26 39Z"/>',
   trophy:'<path fill="#ffab4e" d="M15 11H3Q2 28 18 28H30Q46 28 45 11H33ZM21 27 18 38H12V44H36V38H30L27 27Z"/><path fill="#ffde59" d="M10 4H38Q39 32 24 32T10 4Z"/><g transform="translate(15 8) scale(.38)" stroke-width="6">'+star+'</g>',
   haste:'<path fill="#ffda45" d="M25 3H40L27 20H42L12 45 19 28H6Z"/><path stroke="white" d="M17 21 25 11"/>',

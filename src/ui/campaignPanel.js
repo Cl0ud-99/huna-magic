@@ -52,8 +52,8 @@ export function createCampaignPanel(root,{onChange}={}){
     }
     const note=document.createElement('small');note.textContent=info.final?'领完看成绩单':info.floorEnd?'下一站满血出发，保留能量和成长':'全员起立，回复 1 心，至少保留 3 心';
     if(info.stage){
-      const ribbon=document.createElement('div');ribbon.className='hm-campaign-clear-ribbon';
-      ribbon.textContent=info.final?`🎓 ${info.floor}-${info.stage} 终极首领击破！`:info.floorEnd?`🏆 ${info.floor}-${info.stage} 首领击破！`:`✨ ${info.floor}-${info.stage} 清场过关！`;
+      const ribbon=document.createElement('div');ribbon.className='hm-campaign-clear-ribbon'+(info.floorEnd||info.final?' is-boss-clear':'');
+      ribbon.textContent=info.final?`🎓 ${info.floor}-${info.stage} 终极首领击破!`:info.floorEnd?`🏆 ${info.floor}-${info.stage} 首领击破!`:`✨ ${info.floor}-${info.stage} 清场过关!`;
       card.append(ribbon,title,sub,list,note);
     }else card.append(title,sub,list,note);
     const reveal=()=>{

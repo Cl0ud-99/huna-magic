@@ -1,5 +1,6 @@
 import { moodFace } from './moodFace.js';
 import { dropShell } from './liquidBubble.js';
+import { getStudentPortrait } from './bossPortrait.js';
 
 export const MARKER_HEIGHT = 39;
 export const MARKER_GAP = 5;
@@ -75,7 +76,23 @@ const designs = {
 };
 
 const fallback = ['#ffefa0',outline('#ffab36','M16 3L20 11L29 13L22 20L24 28L16 24L8 28L10 20L3 13L12 11Z')];
+function lookHash(look) {
+  let h = 2166136261;
+  for (let i = 0; i < look.length; i += 1) {
+    h ^= look.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 export function badgeIcon(look) {
+  const portrait = look ? getStudentPortrait(look) : null;
+  if (portrait) {
+    const h = lookHash(look);
+    const swayT = (2.5 + (h % 9) * 0.1).toFixed(1);
+    const swayD = (-((h % 31) * 0.1)).toFixed(1);
+    return `<img class="hm-badge hm-avatar-head" data-look="${look}" src="${portrait}" style="--sway-t:${swayT}s;--sway-d:${swayD}s" alt="" draggable="false">`;
+  }
   const [tint,icon] = Object.hasOwn(designs,look) ? designs[look] : fallback;
   return `<svg class="hm-badge" viewBox="0 0 36 36" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="${tint}"/><g transform="translate(2 2)">${icon}</g></svg>`;
 }

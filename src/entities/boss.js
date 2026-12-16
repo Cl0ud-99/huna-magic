@@ -16,8 +16,8 @@ import { STONE_POWER, corruptStone, purifyStone } from '../spells/stonePower.js'
 import { edgeSafe } from './enemy.js';
 import { groundTarget } from '../spells/aim.js';
 import { warningRing } from '../spells/models.js';
-import { glowMaterial, haloSprite } from '../util.js';
 import { createAura, updateIntro, endIntro, hover } from './champion.js';
+import { buildBossMeteor, clearBossSkillFx, disposeFxTree, spawnBossSpellModel, spawnBossStompModel, spawnMeteorImpact } from './bossSkillModels.js';
 
 const V = () => new THREE.Vector3();
 const TAU = Math.PI * 2;
@@ -32,17 +32,10 @@ export const DEFAULT_BOSS_SPELLS = [
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const alive = (h) => h?.state === 'alive' && !h.body.fallen && !h.body.offIsland;
 const W = new THREE.Vector3(), PUSH = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
-let METEOR_GEO = null, METEOR_MAT = null;
 
-// 移出场景并释放几何体 / 材质（流星共用的几何体、材质和 Sprite 自带的共享几何体不释放）
+// 移出场景并释放几何体 / 材质
 function disposeTree(g) {
-  g.removeFromParent();
-  const mats = new Set();
-  g.traverse((o) => {
-    if (o.geometry && !o.isSprite && o.geometry !== METEOR_GEO) o.geometry.dispose();
-    if (o.material && o.material !== METEOR_MAT) mats.add(o.material);
-  });
-  for (const m of mats) m.dispose();
+  disposeFxTree(g);
 }
 
 export class Headmaster {
@@ -52,7 +45,7 @@ export class Headmaster {
     this.cfg = { ...ENEMIES.boss, ...overrides };
     for (const key of ['enrage', 'meteor', 'blink']) this.cfg[key] = { ...ENEMIES.boss[key], ...overrides[key] };
     const {mapBoss} = profile;
-    Object.assign(this, { env, name: mapBoss?.name ?? profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
+    Object.assign(this, { env, mapBoss: mapBoss ?? null, name: mapBoss?.name ?? profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
     this.spells = profile.spells?.length ? profile.spells : DEFAULT_BOSS_SPELLS;
     this.rageSpells = profile.rageSpells?.length ? profile.rageSpells : this.spells;
     this.summons = profile.summons?.length ? profile.summons : ['goblin', 'goblin', 'slime'];
@@ -296,6 +289,7 @@ export class Headmaster {
   doStomp(heroes) {
     this.cancelStomp();
     this.stompCd = this.cfg.stompCd * this.mul('stomp');
+    spawnBossStompModel(this);
     const b = this.body, R = this.cfg.stompRadius;
     for (const h of heroes) {
       if (h?.state !== 'alive' || h.body.fallen) continue;
@@ -344,6 +338,7 @@ export class Headmaster {
 
   cast(spell) {
     const chained = !!this.wind?.chain;
+    const targetPos = this.wind?.target?.clone?.() ?? (spell.range ? groundTarget(this, spell.range, V()) : this.aimPoint.clone());
     this.cancelWind();
     const s = this.body.statuses;
     if (this.downed || this.body.fallen || this.body.offIsland || s.sheep > 0 || s.shock > 0 || s.squashed > 0 || this.body.stun > 0) return false;
@@ -352,7 +347,12 @@ export class Headmaster {
     else {
       this.cooldowns = {}; // 出手节奏由 castEvery 管，不吃法术书冷却（狂怒连招会连着放）
       result = castSpell(this.spellCaster(spell), spell.el, 'bolt', this.aimDir);
-      if (result) this.channelT = spell.channel ?? 0;
+      if (result) {
+        this.channelT = spell.channel ?? 0;
+        if (!this.downed && s.shock <= 0 && s.sheep <= 0 && s.squashed <= 0 && this.body.stun <= 0) {
+          spawnBossSpellModel(this, spell, targetPos);
+        }
+      }
     }
     if (result) this.visual.kick('recoil');
     ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 4 });
@@ -370,8 +370,6 @@ export class Headmaster {
     const c = this.cfg.meteor ?? {}, n = c.count ?? 6, R = c.radius ?? 1.7, ph = this.env.physics;
     const team = this.heroes.filter(alive);
     if (!team.length) return false;
-    METEOR_GEO ??= new THREE.IcosahedronGeometry(0.45, 1);
-    METEOR_MAT ??= glowMaterial('#ff7a2a');
     const pts = [];
     for (let i = 0; i < n * 8 && pts.length < n; i++) {
       const h = team[pts.length % team.length].body.pos;
@@ -388,8 +386,7 @@ export class Headmaster {
       const ring = warningRing(R);
       ring.position.set(p.x, gy + 0.06, p.z);
       this.env.scene.add(ring);
-      const rock = new THREE.Group();
-      rock.add(new THREE.Mesh(METEOR_GEO, METEOR_MAT), haloSprite('#ff8a3a', 2.4, 0.85));
+      const rock = buildBossMeteor(this);
       rock.visible = false;
       this.env.scene.add(rock);
       this.meteors.push({ x: p.x, z: p.z, gy, t: 0, at: (c.warn ?? 0.9) + i * (c.gap ?? 0.28), R, ring, rock });
@@ -414,11 +411,13 @@ export class Headmaster {
       if (k > 0) {
         m.rock.visible = true;
         m.rock.position.set(m.x + (1 - k) * 2.5, m.gy + 0.3 + 13 * (1 - k), m.z - (1 - k) * 1.5);
-        m.rock.rotation.x += dt * 9;
+        if (m.rock.userData.spin) m.rock.userData.spin(dt, k);
+        else m.rock.rotation.x += dt * 9;
       }
       if (m.t < m.at) continue;
       this.meteors.splice(i, 1);
       disposeTree(m.ring); disposeTree(m.rock);
+      spawnMeteorImpact(this, m.x, m.gy, m.z, m.R);
       explode(A.set(m.x, m.gy + 0.4, m.z), { by: this.body, radius: m.R, dmg: c.dmg ?? 2, exclude: this.body, shake: 0.22, smoke: 10, light: 12, spell: 'boss-meteor' });
       ctx.sfx('boom', A);
     }
@@ -496,6 +495,7 @@ export class Headmaster {
     this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();
     this.aura.group.removeFromParent();
     endIntro(this);
+    clearBossSkillFx(this);
     for (const m of this.meteors) { disposeTree(m.ring); disposeTree(m.rock); }
     this.meteors.length = 0;
     if (this.disposed) return;

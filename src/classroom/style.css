@@ -1,6 +1,7 @@
 @font-face{font-family:'HM Maiyuan';src:url(../assets/hm-maiyuan.woff2);font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:Book;src:url(../assets/hm-maiyuan.woff2);font-display:swap}
 @font-face{font-family:Hand;src:url(../assets/hm-maiyuan.woff2);font-display:swap}
+@keyframes bell-wave{0%{opacity:.95;transform:scale(.7)}100%{opacity:0;transform:scale(1.65)}}
 [hidden]{display:none!important}
 body{margin:0;overflow:hidden;background:#e5edff;user-select:none}
 #app,#app canvas,#school{position:absolute;inset:0;width:100%;height:100%}
@@ -22,17 +23,20 @@ h1{display:flex;gap:.24em;align-items:center;color:var(--paper);text-shadow:0 3p
 svg{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2;width:1.3em;height:1.3em}
 h1 svg{color:var(--gold);stroke-width:2.8}
 nav,#home,#sound,.prop span,.turn{background:var(--ice);color:var(--blue-ink);border:2px solid var(--rim);border-radius:2em;box-shadow:0 .18em var(--rim),var(--shine)}
-#home{padding:.45em .94em}
-nav{display:flex;gap:.18em;padding:.22em}
-nav button{padding:.3em 1em;border-radius:2em}
+#home{padding:0 1em}
+nav{display:flex;align-items:stretch;gap:.18em;padding:.2em}
+nav button{height:100%;display:inline-flex;align-items:center;justify-content:center;padding:0 .95em;border-radius:2em;white-space:nowrap}
 nav [aria-pressed=true],#bell.ready span{color:var(--ink);background:var(--gold)}
-#boost{border:1px dashed currentColor;font-size:.88em}
-#sound{width:2.45em;aspect-ratio:1;display:grid;place-items:center}
+#boost{height:100%;border:1px dashed currentColor;font-size:.88em}
+#sound{width:var(--head-h,2.55em);height:var(--head-h,2.55em);display:grid;place-items:center}
 #sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
 .turn{display:none;position:absolute;top:48%;height:1.7em;width:1.3em;font:1.6em sans-serif;z-index:2;opacity:.84}
 .narrow .turn{display:block}
 #left{left:4px}#right{right:4px}
 .student{position:absolute;left:0;top:0;border-radius:45%}
+#desk-bell{position:absolute;left:0;top:0;z-index:2;border-radius:50%;cursor:pointer;background:transparent;transition:filter .16s}
+#desk-bell:is(:hover,:focus-visible)::before{content:'✦ 摇铃';position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);padding:.14em .56em;border-radius:99px;background:#fff8d6;color:#30213f;border:2px solid #30213f;box-shadow:0 2px #30213f;font-size:.76em;font-weight:800;white-space:nowrap;pointer-events:none}
+#desk-bell.ringing::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:3px solid #ffe46b;pointer-events:none;animation:bell-wave .65s ease-out forwards}
 .student:is(:hover,:focus-visible):before,.student[aria-pressed=true]:before{position:absolute;top:0;left:50%;transform:translate(-50%,-80%) rotate(-6deg);color:#ffe879;font:bold 1.52em Georgia;content:'✦';filter:drop-shadow(0 2px 2px #351528)}
 .student[aria-pressed=true]:before{content:attr(data-number);font-size:1.1em;background:var(--gold);color:var(--ink);border:var(--edge);width:1.5em;line-height:1.5em;border-radius:50%}
 .student:is([data-id=nailong],[data-id=spring]):before{left:8%}
@@ -43,16 +47,16 @@ nav [aria-pressed=true],#bell.ready span{color:var(--ink);background:var(--gold)
 #bubble.below:after{top:-.46em;transform:translateX(-50%) rotate(225deg)}
 #bubble.outside{white-space:normal}
 #bubble.outside:after{display:none}
-footer{left:0;right:0;bottom:3.2vh;justify-content:space-evenly;gap:2vw}
-footer section{text-align:center;width:min(50vw,44em)}
-#team{display:flex;justify-content:center;gap:.4em}
+footer{left:0;right:0;bottom:6.4vh;justify-content:space-evenly;align-items:flex-end;gap:2vw;--dock-h:clamp(48px,min(5.4vw,6.8vh),64px)}
+footer section{text-align:center;width:min(50vw,44em);display:flex;flex-direction:column;align-items:center}
+#team{display:flex;justify-content:center;align-items:center;gap:.4em}
 #team button{padding:.38em .2em;min-width:0;width:24%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--paper);border:var(--edge);border-radius:.62em;box-shadow:0 3px var(--ink),inset 0 0 0 3px #e5b678;font-size:.92em;font-weight:bold}
-#team [aria-pressed=true]{background:#ffda7d;transform:translateY(-.24em);box-shadow:0 4px var(--ink),inset 0 0 0 3px #fff2ad}
+#team [aria-pressed=true]{background:#ffda7d;transform:none;box-shadow:0 3px var(--ink),inset 0 0 0 3px #fff2ad}
 small{display:block;font-size:.8em;margin-bottom:.15em;color:#8e4c33}
 #hint{font-weight:bold;margin-bottom:.55em;color:#fffaf0;text-shadow:0 2px 2px #39305f,0 0 5px #39305f}
-.prop{height:17vh;width:15vw;display:flex;justify-content:center;align-items:flex-end}
-.prop span{display:block;padding:.55em 1.2em;white-space:nowrap}
-button:not(.student,.isle):enabled:hover{filter:brightness(1.1);translate:0 -2px}
+.prop{height:var(--dock-h);min-width:clamp(128px,12vw,176px);display:flex;justify-content:center;align-items:center}
+.prop span{height:var(--dock-h);display:inline-flex;align-items:center;justify-content:center;padding:0 1.2em;white-space:nowrap}
+button:not(.student,.isle,#desk-bell):enabled:hover{filter:brightness(1.1);translate:0 -2px}
 dialog{width:min(94vw,44em);max-height:86vh;padding:1.5em;background:var(--paper);color:var(--ink);border:3px solid;border-radius:1.1em;box-shadow:inset 0 0 0 .36em #e6b379,0 8px #30162075}
 dialog::backdrop{background:#2112298c}
 dialog h2{text-align:center;margin-bottom:.4em}
@@ -63,14 +67,14 @@ input{width:100%;background:#fff8de;padding:.55em;border:1px solid #cb9060;borde
 #list [aria-pressed=true]{background:#ffd470;box-shadow:inset 0 0 0 2px #ba692c}
 #list small{margin-top:.2em}
 @media(max-width:850px),(max-height:530px){
-  h1{font-size:1.45em}nav button{padding:.26em .66em}
-  footer{bottom:2vh}footer section{width:56vw}#team button{font-size:.84em}
-  .prop span{padding:.45em .72em}
+  h1{font-size:1.45em}nav button{padding:0 .66em}
+  footer{bottom:4.5vh}footer section{width:56vw}#team button{font-size:.84em}
+  .prop span{padding:0 .85em}
 }
 @media(max-aspect-ratio:6/5){
   header{gap:.26em}h1{font-size:1.27em}h1 svg{display:none}
-  footer{justify-content:center;gap:1em;flex-wrap:wrap}
+  footer{bottom:5.5vh;justify-content:center;gap:1em;flex-wrap:wrap;--dock-h:44px}
   footer section{width:95%;order:-1}#team button{font-size:.9em}
-  .prop{width:auto;height:auto}#list{grid-template-columns:1fr 1fr}
+  .prop{width:auto;min-width:0;height:var(--dock-h)}#list{grid-template-columns:1fr 1fr}
 }
 }

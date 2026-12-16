@@ -7,6 +7,7 @@ import {groundTarget,cone} from '../spells/aim.js';
 import {warningRing} from '../spells/models.js';
 import {runEffect} from '../spells.js';
 import {goldenDrop,topper} from './entities/toppers.js';
+import {buildDarioDrop,castUltVisual} from './ultModels.js';
 import {signatures} from './signatures.js';
 
 export const isSnap=key=>key==='spring'||key==='armor';
@@ -63,13 +64,14 @@ function helicopter(){
 }
 
 function drop(key,point,impact){
-  const poop=key==='nailong',heli=key==='laoda';
+  const poop=key==='nailong',heli=key==='laoda',lock=key==='dario'||key==='dario_xmas';
   const radius=poop?4.2:4;
-  const warning=warningRing(radius),model=poop?goldenDrop(3):heli?helicopter():topper('dario',true);
+  const warning=warningRing(radius),model=poop?goldenDrop(3):heli?helicopter():buildDarioDrop(key);
   const group=new THREE.Group();group.name='guest-drop-'+key;group.add(model,warning);group.position.copy(point);
   warning.position.y=.08;model.visible=false;
-  const size=poop?radius:heli?1.15:17;
+  const size=poop?radius:heli?1.15:11;
   const rotor=model.getObjectByName('rotor');
+  const field=model.userData?.field;
   let landed=false;
   ctx.sfx('warn',point);
   animate(group,1.85,(_,elapsed)=>{
@@ -77,8 +79,9 @@ function drop(key,point,impact){
     model.visible=fall>0;
     warning.userData.mat.opacity=.76+.22*Math.sin(elapsed*25);
     model.scale.setScalar(size);
-    model.position.y=11*(1-fall*fall)+(heli?1:poop?0:2.2);
+    model.position.y=11*(1-fall*fall)+(heli?1:poop?0:lock?2.6:2.2);
     if(heli){model.position.x=-5*(1-fall);model.rotation.set(.34,elapsed*7,-.91*fall);rotor.rotation.y=elapsed*29}
+    if(field)field.rotation.y=elapsed*2.6;
     if(fall<1)return;
     if(!landed){
       landed=true;warning.visible=false;impact(radius);ctx.shake(.7);ctx.sfx('anvil',point);
@@ -117,6 +120,7 @@ function strawberry(point){
 }
 
 export function guestUltimate(key){
+  const rawKey=key;
   if(key==='dario_xmas')key='dario';
   if(!Object.hasOwn(signatures,key))return null;
   return {ready:()=>!isSnap(key)||enemies().length>0,noTarget:'场上没有敌人',cast(hero){
@@ -132,6 +136,7 @@ export function guestUltimate(key){
       runEffect({done:false,update(dt){elapsed+=dt;while(index<count&&elapsed>=index*interval)beat(index++);this.done=index===count},dispose(){this.done=true}});
     }
     if(isSnap(key)){
+      castUltVisual(rawKey,{origin,direction,color});
       beats(2,.32,index=>{
         if(!index){wave(origin,2,'#ffd14d');return}
         ctx.shake(.57);ctx.sfx('zap',origin);wave(origin,19,'#f0cdff');
@@ -143,7 +148,7 @@ export function guestUltimate(key){
     }
     const target=groundTarget(hero,12);
     if(['nailong','laoda','dario'].includes(key)){
-      drop(key,target,radius=>{
+      drop(rawKey,target,radius=>{
         wave(target,radius,color);
         if(key==='nailong'){
           for(const body of [...enemies(),...allies()]){
@@ -178,8 +183,8 @@ export function guestUltimate(key){
       });return;
     }
     switch(key){
-      case 'taffy':beats(3,.3,index=>pulse(target,3.9,1,index===2?12:-6));break;
-      case 'taffy_cat':beats(3,.42,()=>{
+      case 'taffy':castUltVisual(key,{origin,target,direction,color});beats(3,.3,index=>pulse(target,3.9,1,index===2?12:-6));break;
+      case 'taffy_cat':castUltVisual(key,{origin,target,direction,color});beats(3,.42,()=>{
         wave(target,3.4,color);ctx.sfx('bonk',target);
         for(const body of enemies())if(inside(body,target,3.4)){
           body.statuses.squashed=Math.max(body.statuses.squashed,.63*ctrlScale(body));
@@ -188,33 +193,40 @@ export function guestUltimate(key){
       });break;
       case 'doubao':case 'anon':case 'maodie_maid':{
         const center=key==='maodie_maid'?origin:target,count=key==='anon'?3:2;
+        castUltVisual(key,{origin,target:center,direction,color});
         beats(count,.46,index=>pulse(center,4.5,index===count-1?3:0,index===count-1?10:-8));break;
       }
       case 'maodie':{
+        castUltVisual(key,{origin,target,direction,color});
         ctx.say(caster,'哈——！',color);wave(origin.clone().addScaledVector(direction,3.5),3.5,color);
         for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy')strike(body,{dmg:3,impulse:push(body,origin,17)});
         break;
       }
-      case 'anon_school':beats(5,.16,index=>pulse(origin.clone().addScaledVector(direction,2+index*2),2.1,2,2,{shock:true}));break;
-      case 'nailong_baby':beats(3,.29,index=>pulse(origin.clone().addScaledVector(direction,2+index*3),3,2,index?3:7,{water:index===1,shock:index===2},['#ff6741','#33b6ee','#ffdf22'][index]));break;
-      case 'xuewang':beats(2,.55,()=>{
-        for(const body of allies()){heal(body,1);body.statuses.burn=0;body.userData.burnBy=null;wave(body.pos,1.2,color)}
+      case 'anon_school':beats(5,.16,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(origin.clone().addScaledVector(direction,2+index*2),2.1,2,2,{shock:true});});break;
+      case 'nailong_baby':beats(3,.29,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(origin.clone().addScaledVector(direction,2+index*3),3,2,index?3:7,{water:index===1,shock:index===2},['#ff6741','#33b6ee','#ffdf22'][index]);});break;
+      case 'xuewang':beats(2,.55,index=>{
+        const crowd=allies();
+        castUltVisual(key,{origin,target,direction,color,beatIndex:index,allies:crowd});
+        for(const body of crowd){heal(body,1);body.statuses.burn=0;body.userData.burnBy=null;wave(body.pos,1.2,color)}
         pulse(caster.pos,5,1,8,{water:true});
       });break;
-      case 'xuewang_ball':beats(3,.36,()=>pulse(target,4,1,4,{water:true}));break;
-      case 'lubi':heal(caster,Math.min(2,enemies().filter(body=>inside(body,origin,6)).length));pulse(origin,6,2,14);break;
+      case 'xuewang_ball':beats(3,.36,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(target,4,1,4,{water:true});});break;
+      case 'lubi':castUltVisual(key,{origin,target,direction,color});heal(caster,Math.min(2,enemies().filter(body=>inside(body,origin,6)).length));pulse(origin,6,2,14);break;
       case 'zhuzhuxia':{
+        const crowd=allies();
+        castUltVisual(key,{origin,target,direction,color,allies:crowd});
         const counts=new Map();
-        for(const friend of allies()){
+        for(const friend of crowd){
           wave(friend.pos,3.5,color);
           for(const body of enemies())if(inside(body,friend.pos,3.5))counts.set(body,Math.min(2,(counts.get(body)??0)+1));
         }
         for(const [body,count] of counts)strike(body,{dmg:count*2,impulse:push(body,origin,7)});
         break;
       }
-      case 'fizz':beats(3,.22,index=>pulse(origin.clone().addScaledVector(direction,2+index*2),2,1,index===2?9:4,index===2?{stun:2}:{}));break;
+      case 'fizz':beats(3,.22,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(origin.clone().addScaledVector(direction,2+index*2),2,1,index===2?9:4,index===2?{stun:2}:{});});break;
       case 'postcoon':{
         const marked=enemies().sort((a,b)=>a.pos.distanceTo(origin)-b.pos.distanceTo(origin)).slice(0,3);
+        castUltVisual(key,{origin,target,direction,color,marked});
         for(const body of marked){wave(body.pos,1,color);ctx.say(body,'签收！',color)}
         beats(2,2,index=>{
           if(!index)return;
@@ -232,25 +244,30 @@ export function guestUltimate(key){
         });
         break;
       }
-      case 'melon':beats(4,.18,index=>pulse(origin.clone().addScaledVector(direction,1.5+index*1.8),index===3?3:1.6,2,index===3?10:5));break;
+      case 'melon':castUltVisual(key,{origin,target,direction,color});beats(4,.18,index=>pulse(origin.clone().addScaledVector(direction,1.5+index*1.8),index===3?3:1.6,2,index===3?10:5));break;
       case 'berry':beats(3,.3,index=>{
         const point=target.clone().add(new THREE.Vector3(Math.cos(index*2.1)*1.6,0,Math.sin(index*2.1)*1.6));
         const ground=ctx.physics.groundAt(point.x,point.z);
         if(Number.isFinite(ground))point.y=ground;
         else point.copy(target);
+        castUltVisual(key,{origin,target,point,direction,color,beatIndex:index});
         pulse(point,2,2,4);
         strawberry(point);
       });break;
       case 'chili':{
         const zone=addZone('chili',target.x,target.z,caster,{radius:4,life:4});
-        if(zone)beats(4,1,()=>{
-          if(zone.dead)return;
-          wave(target,zone.radius,color);
-          for(const body of enemies())if(inZone(ctx.physics,zone,body))strike(body,{dmg:1});
-        });
+        if(zone){
+          castUltVisual(key,{origin,target,direction,color,zone});
+          beats(4,1,()=>{
+            if(zone.dead)return;
+            wave(target,zone.radius,color);
+            for(const body of enemies())if(inZone(ctx.physics,zone,body))strike(body,{dmg:1});
+          });
+        }
         break;
       }
       case 'leopard':{
+        castUltVisual(key,{origin,target,direction,color});
         wave(origin.clone().addScaledVector(direction,3.5),3.5,color);ctx.sfx('zap',origin);
         for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy'){
           if(body.onIce){ctx.particles.emit('burst',body.pos,{color:'#b8efff',count:16,size:.22});ctx.sfx('shatter',body.pos,{gap:180});}
@@ -260,6 +277,7 @@ export function guestUltimate(key){
       }
       case 'digger':{
         const scoop=origin.clone().addScaledVector(direction,2.5);
+        castUltVisual(key,{origin,target:scoop,direction,color});
         pulse(scoop,5,0,-9);
         beats(2,.45,index=>{
           if(!index)return;
@@ -272,7 +290,7 @@ export function guestUltimate(key){
         });
         break;
       }
-      case 'gugugaga':beats(4,.27,index=>{ctx.say(caster,index<2?'咕！':'嘎！',color);pulse(caster.pos,5+index,1,index===3?14:2)});break;
+      case 'gugugaga':beats(4,.27,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index,radius:5+index});ctx.say(caster,index<2?'咕！':'嘎！',color);pulse(caster.pos,5+index,1,index===3?14:2)});break;
     }
   }};
 }

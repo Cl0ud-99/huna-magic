@@ -8,6 +8,7 @@ import { Enemy } from './enemy.js';
 import { rig, sides, gold, ivory, ink, star } from './enemyDetails.js';
 import { ball, band, block } from './clayParts.js';
 import { updateIntro, endIntro, hover } from './champion.js';
+import { clearBossSkillFx, createRouteBossWarnFx, spawnRouteBossImpactFx } from './bossSkillModels.js';
 
 const names = {
   4:{elite:'巨型弹簧怪',priest:'磁力小丑'},
@@ -57,6 +58,8 @@ export class RouteEnemy extends Enemy {
     const model=boss?buildBoss(floor,boss):buildModel(floor,kind);
     super(kind,env,east,south,model,{...ENEMIES[kind],radius:size,height:size*2.6});
     if(boss)this.labelAnchor=fitBattleModel(model.studio);
+    this.mapBoss=boss??null;
+    this.skillFx=null;
     this.floor=floor;this.name=boss?.name??names[floor][kind];this.elite=kind==='elite';
     this.skill=boss?.skill??(kind==='priest'?'magnet':floor===4?'jump':floor===5?'suction':'copy');
     this.away=!!boss&&floor!==boss.home;
@@ -86,6 +89,7 @@ export class RouteEnemy extends Enemy {
   modifyDamage(event,amount){return this.now()<this.exposedUntil&&amount>0?amount+1:amount;}
   interrupt(){
     if(this.mode==='warn')ctx.sfx('interrupt',this.body.pos,{gap:220});
+    this.skillFx?.dispose?.();this.skillFx=null;
     super.interrupt();this.ring.visible=false;this.mode='follow';this.attackT=.85;
     this.body.drive.set(0,0,0);
     if(this.m.shell)this.m.shell.position.y=0;
@@ -93,6 +97,8 @@ export class RouteEnemy extends Enemy {
   remove(){
     if(this.dead)return;
     this.stopCopy?.();
+    this.skillFx?.dispose?.();this.skillFx=null;
+    clearBossSkillFx(this);
     endIntro(this);
     this.ring.removeFromParent();this.ring.geometry.dispose();this.ring.material.dispose();
     super.remove();
@@ -115,16 +121,23 @@ export class RouteEnemy extends Enemy {
     super.control(dt,heroes);
   }
   warn(point,seconds,radius,tint){
+    this.skillFx?.dispose?.();this.skillFx=null;
     this.mode='warn';this.windT=this.duration=seconds;this.radius=radius;
     this.aimPoint.set(point.x,0,point.z);this.ring.position.set(point.x,.22,point.z);
     this.ring.material.color.set(tint);this.ring.visible=true;this.ring.scale.setScalar(radius);
     this.body.drive.set(0,0,0);
+    if(this.kind==='boss'){
+      this.skillFx=createRouteBossWarnFx(this);
+      if(this.skillFx?.group)this.env.scene.add(this.skillFx.group);
+      this.skillFx?.updateWarn?.(0,0,this);
+    }
     if(this.skill==='suction')ctx.sfx('catBreath',this.body.pos);
     else if(this.skill==='charge')ctx.sfx(this.bounced?'riceTwice':'riceWind',this.body.pos);
     else if(this.skill==='copy')ctx.sfx(this.copy?'imprint':'thread',this.body.pos);
     else ctx.sfx('warn',this.body.pos);
   }
   impact(heroes,center,radius,power,copy){
+    if(this.kind==='boss')spawnRouteBossImpactFx(this,center,radius,copy);
     let landed=false;
     for(const hero of heroes){
       const pos=hero.body.pos;
@@ -151,6 +164,7 @@ export class RouteEnemy extends Enemy {
     if(magnet&&this.env.world.arena?.busy){this.interrupt();return;}
     if(this.mode==='charge'){
       this.windT-=dt;
+      this.skillFx?.updateCharge?.(dt,this);
       for(const hero of heroes)if(!this.struck.has(hero)&&distance(hero.body.pos,pos)<1.85){
         this.struck.add(hero);this.impact([hero],pos,1.85,10);
       }
@@ -164,6 +178,7 @@ export class RouteEnemy extends Enemy {
             return;
           }
         }
+        if(this.kind==='boss'&&!this.struck.size)spawnRouteBossImpactFx(this,pos,2.2,null);
         if(this.away&&!this.struck.size)return this.expose(4);
         this.interrupt();
       }
@@ -172,6 +187,7 @@ export class RouteEnemy extends Enemy {
     if(this.mode==='warn'){
       this.windT-=dt;
       this.ring.material.opacity=.65+.3*Math.cos(this.windT*15);
+      this.skillFx?.updateWarn?.(dt,Math.min(1,1-this.windT/Math.max(1e-4,this.duration)),this);
       if(magnet||suction){
         for(const actor of magnet?this.env.enemies:heroes){
           const other=actor.body.pos, gap=distance(other,pos);
@@ -190,6 +206,7 @@ export class RouteEnemy extends Enemy {
       if(kind==='boss')ctx.events.emit('bossCast',{boss:this,spell:this.copy?'inkCopy':skill==='copy'?'slam':skill,result:true});
       if(ballKing){
         this.mode='charge';this.windT=this.away?(distance(pos,this.aimPoint)+3)/19:1.9;this.struck=new Set();
+        this.skillFx?.startCharge?.(this);
         ctx.sfx('riceRush',pos);
         body.drive.subVectors(this.aimPoint,pos).setY(0).setLength(19);return;
       }

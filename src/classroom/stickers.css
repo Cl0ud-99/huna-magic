@@ -1,14 +1,17 @@
 @keyframes sugar-pop{0%{scale:.68 1.18}60%{scale:1.08 .94}100%{scale:1}}
 @keyframes record-spin{to{transform:rotate(1turn)}}
 @keyframes music-float{0%{opacity:0;translate:0 12px}35%{opacity:1}100%{opacity:0;translate:15px -45px;rotate:20deg}}
+@keyframes hmAvatarSway{0%,100%{transform:rotate(-3.2deg) translateY(0)}50%{transform:rotate(3.2deg) translateY(-1.5px)}}
 :where(#school,.hm-player,.hm-ui) svg:is(.hm-sticker,.hm-badge){flex:none;width:1.6em;height:1.6em;stroke:#30213f;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .09em 0 #39204135)}
+:where(#school,.hm-player,.hm-ui) img.hm-badge{flex:none;width:1.75em;height:1.75em;object-fit:contain;display:inline-block;vertical-align:middle;user-select:none;pointer-events:none}
+:where(#school,.hm-player,.hm-ui) img.hm-avatar-head{transform-origin:50% 66%;animation:hmAvatarSway var(--sway-t,2.9s) ease-in-out var(--sway-d,0s) infinite}
 #school svg.hm-badge,.hm-ui svg.hm-badge{stroke-width:2.2}
-#school #foyer .options :is(#one,#four),#school #foyer .school-tools button,#classroom header [data-tool],#atlas [data-tool],#classroom .prop span,#atlas #depart,.hm-player button,.sugar-close{
+#school #foyer .options :is(#one,#four),#school #foyer .school-tools button,#classroom header [data-tool],#atlas [data-tool],#classroom .prop span,.hm-player button,.sugar-close{
   display:inline-flex;align-items:center;justify-content:center;gap:.35em;background:linear-gradient(#fffef5 10%,#fff4d5 80%);color:#30213f;text-shadow:none;
   border:max(2px,.12em) solid #30213f;border-radius:2em;box-shadow:inset 0 .1em #fffef7,inset 0 -.18em #d8914c42,0 .14em #30213f,0 .28em .48em #40213532;
   letter-spacing:.02em;font-weight:800;cursor:pointer;white-space:nowrap;transition:translate .15s,scale .15s;
 }
-#school #foyer .options #one,#classroom #bell.ready span,#atlas #depart,.hm-player button[data-play=play]{background:linear-gradient(#ffeb96 3%,#ffcc45 60%,#ffb937);box-shadow:inset 0 .1em #fff8c9,inset 0 -.19em #e69135,0 .14em #30213f,0 .28em .48em #41213b3b}
+#school #foyer .options #one,#classroom #bell.ready span,.hm-player button[data-play=play]{background:linear-gradient(#ffeb96 3%,#ffcc45 60%,#ffb937);box-shadow:inset 0 .1em #fff8c9,inset 0 -.19em #e69135,0 .14em #30213f,0 .28em .48em #41213b3b}
 #school #foyer .options #four{background:linear-gradient(#bbfff1,#7ee8dd 72%,#56ccb7);box-shadow:inset 0 .1em #eaffff,inset 0 -.19em #55b8b4,0 .14em #30213f,0 .28em .48em #41213b3b}
 #school #foyer .options :is(#one,#four){padding:.18em .4em;gap:.56em;min-height:2.65em}
 #school #foyer .options :is(#one,#four) span{font:inherit;letter-spacing:.045em}
@@ -20,22 +23,29 @@
 #school #foyer[data-scene=C] .options{row-gap:.8em}
 #school #handbook p:not(.controls){display:flex;gap:.72em;align-items:center}
 #school :is([data-tool],.prop,#guide,#one,#four):hover .hm-sticker,.hm-player button:hover .hm-sticker{animation:sugar-pop .32s;rotate:-9deg}
-#classroom header [data-tool],#atlas [data-tool]{width:2.6em;aspect-ratio:1;padding:.2em}
-#classroom :is(nav,#sound,#home){border-color:#30213f;box-shadow:0 .15em #30213f,inset 0 2px #fffef8;background:#fff9de;color:#30213f}
-#classroom .prop span{padding:.38em 1em .45em .66em;font-size:1.1em}
+#classroom header{--head-h:2.55em}
+#classroom header :is(#home,[data-tool],nav,#sound){height:var(--head-h);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:2px solid #30213f;border-radius:2em;background:linear-gradient(#fffef5 10%,#fff4d5 80%);color:#30213f;box-shadow:inset 0 .1em #fffef7,inset 0 -.15em #d8914c38,0 .15em #30213f}
+#classroom header :is([data-tool],#sound),#atlas [data-tool]{width:var(--head-h,2.55em);height:var(--head-h,2.55em);padding:0;border-radius:50%}
+#classroom header [data-tool] .hm-sticker,#atlas [data-tool] .hm-sticker{width:1.5em;height:1.5em}
+#classroom header #sound svg{width:1.22em;height:1.22em}
+#classroom header #home{padding:0 1.05em;font-weight:800;line-height:1;white-space:nowrap}
+#classroom header nav{padding:.2em;gap:.18em;align-items:stretch}
+#classroom header nav button{height:100%;display:inline-flex;align-items:center;justify-content:center;padding:0 .95em;line-height:1;font-weight:700;white-space:nowrap}
+#classroom .prop span{height:var(--dock-h);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0 1.25em 0 .92em;font-size:1.05em;border:2.5px solid #30213f;box-shadow:inset 0 .1em #fffef7,inset 0 -.18em #d8914c42,0 3px #30213f,0 6px 9px #30213f45}
 #classroom #team{gap:clamp(10px,1.5vw,24px)}
-#classroom #team button{position:relative;overflow:visible;display:grid;place-items:center;width:clamp(36px,min(6.3vw,7.4vh),84px);aspect-ratio:1;padding:0;border:2.5px solid #30213f;border-radius:50%;background:#fff3d9;color:#84607a;font:bold clamp(21px,3.9vh,40px)/1 sans-serif;box-shadow:0 3px #30213f,inset 0 -4px #edcfb0,0 6px 9px #30213f59}
+#classroom #team button{position:relative;overflow:visible;display:grid;place-items:center;width:var(--dock-h);height:var(--dock-h);box-sizing:border-box;padding:0;border:2.5px solid #30213f;border-radius:50%;background:#fff3d9;color:#84607a;font:bold clamp(20px,3.6vh,36px)/1 sans-serif;box-shadow:0 3px #30213f,inset 0 -4px #edcfb0,0 6px 9px #30213f59}
 #classroom #team button:first-child{background:#ffd149;box-shadow:0 3px #30213f,inset 0 2px #fff9bc,inset 0 -4px #f39a28,0 0 9px #ffdb6d}
-#classroom #team button[aria-pressed=true]{translate:0 -2px;transform:none;outline:3px solid #fff5aa;outline-offset:1px}
-#classroom #team button small{position:absolute;bottom:-.44em;right:-.4em;min-width:1.65em;line-height:1.45;border-radius:1em;background:#5a476d;color:#fff7dc;border:2px solid #30213f;font-size:clamp(10px,1.5vh,16px)}
+#classroom #team button[aria-pressed=true]{translate:none;transform:none;outline:3px solid #fff5aa;outline-offset:2px}
+#classroom #team button small{position:absolute;z-index:2;bottom:-.44em;right:-.4em;min-width:1.65em;line-height:1.45;border-radius:1em;background:#5a476d;color:#fff7dc;border:2px solid #30213f;font-size:clamp(10px,1.5vh,16px)}
 #classroom #team button:first-child small{background:#ffdb54;color:#30213f}
 #classroom #team .hm-badge{width:90%;height:90%;animation:sugar-pop .32s}
+#classroom #team img.hm-badge{width:106%;height:106%;object-fit:contain;display:block;position:relative;z-index:1;animation:sugar-pop .32s,hmAvatarSway var(--sway-t,2.9s) ease-in-out var(--sway-d,0s) infinite}
 #classroom #hint{font-size:.92em;margin-bottom:.66em}
 #classroom #list button{border:2px solid #9d604b;border-radius:1.2em;background:#fff9df;text-align:left;font-weight:700}
 #classroom #list button[aria-pressed=true]{background:#ffdc75}
-#classroom #list .hm-badge{float:left;width:2.4em;height:2.4em;margin-right:.45em}
-#school #atlas :is(#trip,#back-class,#journey-modes){border-color:#30213f;border-radius:2em;background:#fff9de;box-shadow:0 3px #30213f,inset 0 -4px #f7dfbb}
-#school #atlas #depart{padding:.48em 1.25em}
+#classroom #list .hm-badge{float:left;width:2.4em;height:2.4em;margin-right:.45em;object-fit:contain}
+#classroom #list img.hm-badge{width:2.65em;height:2.65em}
+#school #atlas :is(#back-class,#new-journey,#journey-modes){border-color:#30213f;border-radius:2em;background:#fff9de;box-shadow:0 3px #30213f,inset 0 -4px #f7dfbb}
 #school #atlas .map-tag{border-radius:2em;border-color:#30213f}
 #school #atlas #journey-modes [aria-pressed=true]{background:#ffda5b;color:#30213f;border-radius:2em}
 body>.hm-kb .hm-kb-card{background:#fff9de;--hm-text:#30213f;--hm-gold-hi:#88492b;--hm-muted:#705971;--hm-panel:#fff9de;color:#30213f;box-sizing:border-box}
@@ -115,10 +125,11 @@ body>.hm-kb .hm-kb-card :is(button:hover,.primary,.listening){background:#ffd458
 .hm-player .player-fav svg.hm-sticker{width:1.18em;height:1.18em}
 .player-empty{margin:auto;text-align:center;padding:2.2em 1em;color:#735b7b;line-height:1.7}
 @media(max-width:700px),(max-aspect-ratio:1/1){
-  #classroom header{gap:.3em}#classroom h1{display:none}#classroom #sound{margin-left:auto}#classroom header [data-tool],#atlas [data-tool]{width:2.3em}
+  #classroom header{gap:.3em;--head-h:2.3em}#classroom h1{display:none}#classroom #sound{margin-left:auto}#atlas [data-tool]{width:2.3em;height:2.3em}
+  #classroom header #home{padding:0 .82em}#classroom header nav button{padding:0 .68em}
   #school #foyer .school-tools{font-size:clamp(11px,3.2vw,16px);gap:.42em}
   #school #foyer .options .school-tools button:is([data-tool],#guide){padding:.3em .5em;gap:.2em}
-  #classroom .prop span{font-size:.96em}
+  #classroom .prop span{font-size:.96em;padding:0 .92em 0 .68em}
 }
 @media(max-aspect-ratio:1/1){
   #school #foyer[data-scene=A] .options{top:68%;gap:min(1.55vh,1em);grid-template-columns:minmax(0,1fr)}
@@ -144,8 +155,8 @@ body>.hm-kb .hm-kb-card :is(button:hover,.primary,.listening){background:#ffd458
 @media(max-height:520px) and (orientation:landscape){
   #school #foyer[data-scene=A] .options{top:72%;gap:1.4vh 1em}
   #school #foyer .school-tools{font-size:11px}
-  #classroom #team button{width:34px}#classroom #hint{font-size:11px}
+  #classroom footer{--dock-h:38px}#classroom .prop span{font-size:.92em}#classroom #team button{font-size:18px}#classroom #hint{font-size:11px}
   .hm-player[open]{width:min(94vw,860px);height:92dvh;max-height:92dvh;padding:.95em 1.1em;gap:1em}
   .player-deck{width:min(34vh,175px)}
 }
-@media(prefers-reduced-motion:reduce){.hm-player *:is(.player-disc,.player-deck span),#school #team svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.hm-player *:is(.player-disc,.player-deck span),#school #team .hm-badge,:where(#school,.hm-player,.hm-ui) img.hm-avatar-head{animation:none}}

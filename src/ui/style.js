@@ -16,8 +16,8 @@ export const CSS = `
 .hm-ui, .hm-ui *, .hm-ui *::before, .hm-ui *::after { box-sizing: border-box; }
 .hm-glass { background: var(--hm-paper); box-shadow: var(--hm-line), var(--hm-drop); }
 .hm-title { display: none; }
-.hm-keys { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content;
-  max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 14px; display: grid; gap: 6px; transition: opacity .3s, visibility .3s; }
+.hm-keys { position: absolute; z-index: 10; left: 50%; bottom: 110px; transform: translateX(-50%); width: max-content;
+  max-width: calc(100% - 24px); padding: 6px 12px; border-radius: 999px; display: grid; gap: 6px; transition: opacity .3s, visibility .3s; }
 .hm-keys.off, .hm-ui.hm-has-rescue .hm-keys { visibility: hidden; opacity: 0; }
 .hm-keys div { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; row-gap: 6px; }
 .hm-keys span { margin: 0 8px 0 2px; }

@@ -13,6 +13,8 @@ const pitch = [.68,.74,.77,.83,.77,.82];
 const get = selector=>document.querySelector(selector);
 const isMuted = () => get('#sound')?.getAttribute('aria-pressed') === 'true';
 
+const shortBoss = station => (STATION_BOSSES[station - 1]?.name ?? '').split('·')[0];
+
 function twilight(material) {
   if (Array.isArray(material)) return material.map(twilight);
   const preview = material.clone();
@@ -56,43 +58,74 @@ export function createAtlas() {
     button.className = 'isle';
     button.dataset.map = map.id;
     button.dataset.station = map.station;
-    button.innerHTML = `<span class="model"><span class="map-lock" aria-hidden="true"></span></span><span class="map-tag"><b><i>${map.station}</i></b>${map.arena}<small></small></span>`;
+    button.innerHTML = `<span class="model"><span class="map-lock" aria-hidden="true"></span></span><span class="map-tag"><b><i>${map.station}</i></b>${map.arena}<small></small></span><span class="map-brief"></span>`;
     grid.append(button);
     const span = Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
-    const item = {map,button,group,turn,model,parts,span,base:0,scale:1,angle:angles[map.id-1],spin:0,ringHeight:-center.y-2.7};
-    let grab;
+    const item = {map,button,group,turn,model,parts,span,base:0,scale:1,angle:angles[map.id-1],spin:0,ringHeight:-center.y-2.7,baseStatus:''};
+    let grab, suppressClick = false;
     button.onpointerenter = ()=>{ if (!button.disabled) hovered=item; };
     button.onpointerleave = ()=>{ if (hovered===item) hovered=null; };
     button.onpointerdown = event=>{
       if (button.disabled || view.automatic || event.button!==0) return;
+      suppressClick = false;
       button.setPointerCapture(event.pointerId);
-      grab={start:event.clientX,angle:item.spin};
+      grab={start:event.clientX,angle:item.spin,dragged:false};
     };
     button.onpointermove = event=>{
-      if (grab) item.spin=grab.angle+(event.clientX-grab.start)*.012;
+      if (!grab) return;
+      if (Math.abs(event.clientX-grab.start)>6) grab.dragged = true;
+      item.spin=grab.angle+(event.clientX-grab.start)*.012;
     };
-    button.onlostpointercapture = ()=>{ grab=null; };
-    button.onclick = ()=>select(item);
+    button.onlostpointercapture = ()=>{
+      if (grab?.dragged) suppressClick = true;
+      grab=null;
+    };
+    button.onclick = ()=>{
+      if (suppressClick) { suppressClick = false; return; }
+      if (button.disabled || view.automatic || flying) return;
+      if (selected === item) view.onConfirm(item.map.id, item.station);
+      else select(item);
+    };
     return item;
   });
+
+  function briefText(entry) {
+    const station = view.mode==='free'
+      ? (entry.button.disabled ? entry.map.station : view.visited.length+1)
+      : entry.map.station;
+    if (view.automatic && !entry.button.disabled) return '飞往下一站…';
+    if (entry.button.disabled) return `${DIFFICULTY[entry.map.station-1]} · 首领 ${shortBoss(entry.map.station)}`;
+    if (view.mode==='practice') return `${DIFFICULTY[station-1]} · 预设成长 · 首领 ${shortBoss(station)}`;
+    if (view.current && !view.automatic && entry.map.id===view.current.floor) {
+      return `${DIFFICULTY[station-1]} · 第 ${view.current.stage}/6 关 · 首领 ${shortBoss(station)}${view.localOnly?'（仅本页）':''}`;
+    }
+    return `${DIFFICULTY[station-1]} · 连打 ${entry.map.waves.length} 关 · 首领 ${shortBoss(station)}`;
+  }
 
   function select(entry, silent = false) {
     if (!entry || entry.button.disabled) return;
     if (!silent && selected && selected !== entry && typeof playUiSound === 'function') playUiSound('mapFocus', isMuted());
     selected = entry;
-    for (const item of entries) item.button.setAttribute('aria-pressed',item===selected);
+    for (const item of entries) {
+      item.button.setAttribute('aria-pressed',item===selected);
+      const note = item.button.querySelector('small');
+      if (note) {
+        if (item === selected) {
+          note.hidden = false;
+          note.textContent = view.automatic ? '飞往下一站' :
+            view.current ? '再点继续 ▶' : view.mode==='practice' ? '再点演练 ▶' : '再点出发 ▶';
+        } else {
+          note.hidden = !item.baseStatus;
+          note.textContent = item.baseStatus;
+        }
+      }
+    }
     entry.group.add(ring);
     ring.scale.setScalar(entry.span*1.46);
     ring.position.y = entry.ringHeight;
-    const {map} = selected;
-    const station = view.mode==='free' ? view.visited.length+1 : map.station;
-    const stage = view.current?.stage ?? 1;
-    entry.station = station;
-    const detail = view.current && !view.automatic ? `第 ${stage} / 6 关` : `连打 ${map.waves.length} 关`;
-    get('#destination b').textContent = `第 ${station} 站 · ${DIFFICULTY[station-1]}　${detail}`;
-    get('#destination span').textContent = view.mode==='practice' ? '预设成长 · 不影响主线进度' :
-      `首领 · ${STATION_BOSSES[station-1].name}${view.localOnly?'（仅本页）':''}`;
-    get('#destination b').title = map.theme;
+    selected.station = view.mode==='free' ? view.visited.length+1 : selected.map.station;
+    const brief = selected.button.querySelector('.map-brief');
+    if (brief) brief.textContent = briefText(selected);
   }
 
   function drawRoute(boxes) {
@@ -157,17 +190,18 @@ export function createAtlas() {
     }
     get('#new-journey').hidden=!onRestart;
     get('#new-journey').onclick=onRestart;
-    get('#depart').disabled=automatic;
-    get('#depart span').textContent=automatic ? '飞往下一站' : current ? '继续' : mode==='practice' ? '演练' : '出发';
     grid.inert=automatic;
     const roster=document.createElement('small');
     roster.textContent=names.join(' · ');
     get('#party').replaceChildren(party,roster);
     const maps=destinations({...view,current:current?.floor});
-    entries.forEach(({button,parts},index)=>{
+    entries.forEach((item,index)=>{
+      const {button,parts,map}=item;
       const {status,state,selectable}=maps[index];
+      item.baseStatus=status;
       button.disabled=!selectable;
       button.dataset.state=state;
+      button.title=map.theme;
       button.classList.toggle('medal',mode!=='free' && index<completed);
       button.classList.toggle('unveiled',automatic && selectable);
       const veiled = state === 'next' || state === 'locked';
@@ -178,15 +212,14 @@ export function createAtlas() {
       const note=button.querySelector('small');
       note.hidden=!status;
       note.textContent=status;
+      const brief=button.querySelector('.map-brief');
+      if (brief) brief.textContent=briefText(item);
     });
     select(entries.find(entry=>!entry.button.disabled), true);
     layout();
     if (!automatic) selected.button.focus({preventScroll:true});
   }
   get('#back-class').onclick=()=>view.onBack?.();
-  get('#depart').onclick=()=>{
-    if (!view.automatic && !flying) view.onConfirm(selected.map.id,selected.station);
-  };
   grid.addEventListener?.('pointerdown', event => {
     for (const isle of grid.querySelectorAll?.('.isle:disabled') || []) {
       const r = isle.getBoundingClientRect();
@@ -239,5 +272,9 @@ export function createAtlas() {
       flying = false;
     }
   }
-  return {open,key,draw,fly};
+  function setStatus(message) {
+    const el = selected?.button?.querySelector('.map-brief');
+    if (el) el.textContent = message;
+  }
+  return {open,key,draw,fly,setStatus};
 }

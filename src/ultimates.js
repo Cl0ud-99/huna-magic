@@ -7,6 +7,7 @@ import { ULT } from './config.js';
 import { spellCtx as ctx, hit, dropAnvil, runEffect } from './spells.js';
 import { explode, chest } from './spells/core.js';
 import { guestUltimate, isSnap } from './studio/skills.js';
+import { castClassicUltVisual } from './studio/ultModels.js';
 
 const V = () => new THREE.Vector3();
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -45,6 +46,7 @@ const ULTS = {
   ahdai: {
     cast(h) {
       const b = h.body;
+      castClassicUltVisual('ahdai', b.pos.clone());
       ctx.particles.emit('ring', b.pos, { color: '#29c7ff' });
       ctx.particles.emit('burst', chest(b, V()), { color: '#7fe3ff', count: 46, size: 0.18 });
       for (const a of heroes()) {
@@ -67,6 +69,7 @@ const ULTS = {
   ayan: {
     cast(h) {
       const b = h.body;
+      castClassicUltVisual('ayan', b.pos.clone());
       explode(V().set(b.pos.x, b.pos.y + 0.6, b.pos.z), { by: b, exclude: b, radius: 5, power: 15, lift: 10, dmg: 3, spell: 'ult-fire', shake: 0.8 });
       timeline([[0.3, () => {
         for (let k = 0; k < 6; k++) {
@@ -82,6 +85,7 @@ const ULTS = {
     noTarget: '附近没有敌人',
     cast(h) {
       const b = h.body, chain = [], pool = enemies();
+      castClassicUltVisual('ayuan', b.pos.clone());
       let from = b.pos;
       for (let k = 0; k < 7; k++) {
         let best = null, bd = k === 0 ? 12 : 7;

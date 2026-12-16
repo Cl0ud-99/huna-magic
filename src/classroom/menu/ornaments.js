@@ -79,18 +79,20 @@ export function emblem(version) {
       return `<text text-anchor="middle" transform="translate(${98+index*134} ${140+shift}) rotate(${tilt})" font-size="144">${letter}</text>`;
     }).join('');
     return `<svg viewBox="0 0 600 228" aria-hidden="true"><defs>
-      ${gradient('svMain',['#ffe89a','#ff6347','#ff1e56','#b30e3d'])}
+      ${gradient('svMain',['#fff9d6','#ffdc72','#ff7e82','#ff357f'])}
       <g id="sv-name" font-family="MenuTitle,Book,sans-serif" stroke-linejoin="round" paint-order="stroke">${letters}</g>
     </defs>
     <g transform="rotate(-2.2 300 110)">
-      <use href="#sv-name" x="-6" y="4" fill="#18e6ff" stroke="#18e6ff" stroke-width="14"/>
-      <use href="#sv-name" x="6" y="-4" fill="#ff2a8d" stroke="#ff2a8d" stroke-width="14"/>
-      <use href="#sv-name" y="6" fill="#180b2d" stroke="#180b2d" stroke-width="24"/>
-      <use href="#sv-name" fill="url(#svMain)" stroke="#fff4c8" stroke-width="3.2"/>
-      ${star(52,20,15,'#18e6ff')}${star(548,26,17,'#ff2a8d')}${star(74,178,9,'#ffd95e')}
+      <use href="#sv-name" x="-6" y="4" fill="#24e8ff" stroke="#24e8ff" stroke-width="14"/>
+      <use href="#sv-name" x="6" y="-4" fill="#ff3898" stroke="#ff3898" stroke-width="14"/>
+      <use href="#sv-name" y="6" fill="#fff8e6" stroke="#fff8e6" stroke-width="28"/>
+      <use href="#sv-name" y="5" fill="#22103d" stroke="#22103d" stroke-width="21"/>
+      <use href="#sv-name" fill="url(#svMain)" stroke="#fff7d4" stroke-width="2.6"/>
+      ${star(48,24,18,'#ffe37a')}${star(548,28,19,'#24e8ff')}${star(72,178,10,'#ff66ab')}${star(526,174,10,'#ffe37a')}
       <g transform="translate(300 194) rotate(-1.5)">
-        <rect x="-112" y="-17" width="224" height="34" rx="17" fill="#180b2d" stroke="#18e6ff" stroke-width="2.6"/>
-        <text x="0" y="6" text-anchor="middle" fill="#ffe97d" font-family="MenuTitle,Book,sans-serif" font-size="17" letter-spacing="4" font-weight="800">纵横抽象宇宙</text>
+        <rect x="-118" y="-18" width="236" height="36" rx="18" fill="#22103d" stroke="#24e8ff" stroke-width="2.6"/>
+        ${star(-86,0,7,'#ffe47a')}${star(86,0,7,'#ff66ab')}
+        <text x="0" y="6" text-anchor="middle" fill="#ffe67d" font-family="MenuTitle,Book,sans-serif" font-size="17" letter-spacing="4" font-weight="800">纵横抽象宇宙</text>
       </g>
     </g></svg>`;
   }

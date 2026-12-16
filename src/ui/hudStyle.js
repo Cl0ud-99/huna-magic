@@ -61,7 +61,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-ui .hm-pips i.shield::before { inset: 2px; -webkit-mask: ${SHIELD}; mask: ${SHIELD};
   background: linear-gradient(to top, #2f86e6 0, #9ad6ff calc(var(--s, 100) * 1%), rgba(42,34,56,.18) calc(var(--s, 100) * 1%)); }
 .hm-ui .hm-hearts .shield-low .hm-pips i.shield::before { animation: hmBlink .3s ease-in-out infinite alternate; }
-.hm-ui .hm-hearts .me { background: var(--p-warm); box-shadow: 0 0 0 2px var(--pk), 0 3px 0 2px var(--pk), 0 0 0 5px rgba(227,167,58,.35); }
+.hm-ui .hm-hearts .me { display: none; }
 .hm-ui .hm-hearts .me .hm-hero-tag b::after { content: ' 你'; font: 700 11px/1 var(--hm-body); color: var(--pac); letter-spacing: 0; }
 .hm-ui .hm-hearts .down { background: linear-gradient(#e6decd, #cfc4ad); color: var(--pk2); }
 .hm-ui .hm-hearts .down .hm-medal b { filter: grayscale(1) brightness(.85); }
@@ -83,21 +83,14 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-ui .hm-wave-status b { font: 400 19px/1 var(--hm-hand); color: var(--pac); letter-spacing: 2px; }
 .hm-ui .hm-wave-status small { font: 700 12px/1.2 var(--hm-body); color: var(--pk); font-variant-numeric: tabular-nums; }
 
-/* ---------- 开波大横幅 ---------- */
-.hm-ui .hm-wave { padding: 10px 34px 11px; border-radius: 3px; background: var(--p-paper); color: var(--pk); box-shadow: none;
-  filter: var(--p-outline) drop-shadow(0 4px 0 rgba(42,34,56,.6)); }
-.hm-ui .hm-wave::before, .hm-ui .hm-wave::after { content: ''; position: absolute; top: 10px; bottom: -8px; width: 24px; background: var(--pac); }
-.hm-ui .hm-wave::before { left: -24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
-.hm-ui .hm-wave::after { right: -24px; clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%); }
-.hm-ui .hm-wave b { font-family: var(--hm-hand); font-weight: 400; font-size: 30px; color: var(--pac); letter-spacing: 3px; -webkit-text-stroke: 0; }
-.hm-ui .hm-wave small { font: 700 14px/1.3 var(--hm-body); color: var(--pk); }
+/* ---------- 开波大横幅：屏幕中央无外框贴纸堆栈（外观细节在 sugarStyle.js 中定义） ---------- */
 
 /* ---------- Boss 条、救援提示 ---------- */
-.hm-ui .hm-bossbar { border-radius: 6px 12px 6px 12px; background: var(--p-paper); color: var(--pk); box-shadow: 0 0 0 2px var(--pk), 0 4px 0 2px var(--pk); }
-.hm-ui .hm-bossbar b { font: 400 18px/1.1 var(--hm-hand); color: #8f2630; letter-spacing: 3px; }
-.hm-ui .hm-bossbar [role="meter"] { background: #3b2b33; border-color: var(--pk); }
+.hm-ui .hm-bossbar { border-radius: 0; background: none; color: var(--pk); box-shadow: none; }
+.hm-ui .hm-bossbar b { font: 400 21px/1.1 var(--hm-hand); color: #fff8de; letter-spacing: 1.5px; -webkit-text-stroke: 5px #2b1f3d; paint-order: stroke fill; filter: drop-shadow(0 2.5px 0 #2b1f3d); }
+.hm-ui .hm-bossbar [role="meter"] { background: #34233f; border-color: #2b1f3d; }
 .hm-ui .hm-bossbar i { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.2) 9px 10px), linear-gradient(180deg, #ea5566, #a8203a); }
-.hm-ui .hm-bossbar small { font: 700 11px/1.3 var(--hm-body); color: var(--pk2); }
+.hm-ui .hm-bossbar small { font: 700 15px/1.1 var(--hm-body); color: #fff8de; -webkit-text-stroke: 4px #2b1f3d; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #2b1f3d); }
 .hm-ui .hm-revive { border-radius: 8px 14px 8px 14px; background: linear-gradient(#fff3c4, #f2d679); color: var(--pk);
   box-shadow: 0 0 0 2px var(--pk), 0 4px 0 2px var(--pk), 0 0 18px rgba(255,215,94,.5); }
 .hm-ui .hm-revive b { font: 700 15px/1.3 var(--hm-body); color: var(--pk); }
@@ -148,8 +141,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
     margin: 0; padding: 6px 26px 7px; }
   .hm-ui .hm-wave-status b { font-size: 22px; }
   .hm-ui .hm-wave-status small { font-size: 13px; }
-  .hm-ui .hm-bossbar { top: 72px; }
-  .hm-ui.hm-has-boss .hm-wave { top: 142px; }
+  .hm-ui .hm-bossbar { top: 90px; }
 }
 /* ---------- 窄屏 / 矮屏：队伍栏缩小，开波横幅避开它 ---------- */
 @media (max-width: 820px), (max-height: 460px) {
@@ -168,10 +160,8 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
   .hm-ui .hm-ult b { font-size: 12px; max-width: 22px; }
   .hm-ui .hm-ult::after { font-size: 9px; line-height: 10px; }
 }
-@media (max-width: 820px) and (min-height: 461px) { .hm-ui .hm-wave { top: 234px; } }
+@media (max-width: 820px) and (min-height: 461px) { .hm-ui .hm-wave { top: 50%; } }
 @media (max-width: 620px), (max-height: 460px) {
-  .hm-ui .hm-wave { padding: 8px 16px; }
-  .hm-ui .hm-wave b { font-size: 21px; letter-spacing: 1px; }
   .hm-ui .hm-wave::before, .hm-ui .hm-wave::after { display: none; }
 }
 .hm-ui .hm-campaign-status { color: #155f63; margin: 0; font: 700 13px/1.3 var(--hm-body); text-align: center; font-variant-numeric: tabular-nums; }
@@ -182,14 +172,11 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
 .hm-ui .hm-pips i.shield { margin-left: 1px; }
 @media (min-width: 821px) and (min-height: 461px) {
   .hm-ui .hm-vitals { width: 185px; }
-  .hm-ui .hm-bossbar { top: 92px; }
-  .hm-ui.hm-has-boss .hm-wave { top: 168px; }
+  .hm-ui .hm-bossbar { top: 90px; }
 }
 @media (min-width: 630px) and (max-width: 820px) and (min-height: 461px) {
   .hm-ui .hm-wave-status { position: absolute; top: -4px; left: calc(50vw - 14px); transform: translateX(-50%); width: max-content; margin: 0; padding-inline: 18px; }
-  .hm-ui .hm-bossbar { top: 84px; left: 50%; width: min(300px, calc(100% - 340px)); }
-  .hm-ui .hm-wave { top: 94px; max-width: calc(100% - 340px); }
-  .hm-ui.hm-has-boss .hm-wave { top: 162px; }
+  .hm-ui .hm-bossbar { top: 94px; left: 50%; width: min(500px, calc(100% - 316px)); }
 }
 @media (max-width: 629px), (max-height: 460px) {
   .hm-ui .hm-wave-status { margin-inline: 5px; padding-inline: 4px; }
@@ -211,7 +198,7 @@ ${SEAT_COLORS.map((color, index) => `.hm-ui [data-seat="${index + 1}"] { --seat:
   .hm-banter [data-seat]:last-child { animation: hmBanterIn .19s ease-out; transform-origin: right top; }
   @keyframes hmBanterIn { from { opacity: 0; transform: scale(.84) rotate(3deg); } 75% { transform: scale(1.03); } }
 }
-@media (max-width: 1100px) { .hm-has-boss .hm-banter { top: 168px; } }
+@media (max-width: 1360px) { .hm-has-boss .hm-banter { top: 184px; } }
 @media (max-width: 820px), (max-height: 460px) {
   .hm-ui .hm-banter { top: 132px; right: 10px; max-width: min(255px, calc(100vw - 170px)); }
   .hm-banter [data-seat] { gap: 2px 7px; padding: 6px 9px; font-size: 14px; }

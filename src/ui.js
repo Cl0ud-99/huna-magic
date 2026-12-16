@@ -20,6 +20,9 @@ import { createEdgeArrows } from './ui/edgeArrows.js';
 import { flag } from './ui/hudDom.js';
 import { createCastHint } from './ui/castHint.js';
 import { spellIcon } from './ui/spellIcons.js';
+import { ultIcon } from './ui/ultIcons.js';
+import { badgeIcon } from './ui/playerMarker.js';
+import { ROLES } from './roles.js';
 
 const HELP_TIME = 9; // 开局操作提示停留的秒数；按 H 可随时显示 / 收起
 const LOW_HP = 2; // 玩家血量 ≤ 2 时屏幕边缘持续泛红、心形闪烁
@@ -50,8 +53,8 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   document.head.appendChild(style);
   applyDocumentSettings();
 
-  const elementKeys = ELEMENT_LIST.map((e) =>
-    `<kbd class="el" style="--c:var(--el-${e.id}, ${e.color})" data-bind="${e.id}">${e.key}</kbd><span>${spellIcon(e.id)}${e.name}</span>`
+  const dockElementKeys = ELEMENT_LIST.map((e) =>
+    `<div class="hm-dock-el" data-el="${e.id}" style="--c:var(--el-${e.id}, ${e.color})"><kbd class="el" data-bind="${e.id}">${e.key}</kbd>${spellIcon(e.id)}<span>${e.name}</span></div>`
   ).join('');
 
   const root = document.createElement('div');
@@ -61,11 +64,24 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
     <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>${GAME_TITLE}</b><i>浮空炼金露台</i></div>
     <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
-      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键</kbd><span>转视角</span></div>
-      <div>${elementKeys}<span class="hm-dim">最多装 2 颗</span></div>
-      <div><kbd class="w">左键</kbd><span>瞄准</span><kbd class="w">右键</kbd><span>自身</span><kbd class="w" data-bind="ult">G</kbd><span>大招</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span></div>
+      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键</kbd><span>转视角</span><kbd class="w">左键</kbd><span>瞄准</span><kbd class="w">右键</kbd><span>自身</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span></div>
     </div>
-    <div class="hm-combo"><span class="hm-ult"><i></i><b data-bind="ult"></b></span></div>
+    <div class="hm-dock" role="region" aria-label="战斗状态栏">
+      <div class="hm-dock-els" aria-label="元素技能">${dockElementKeys}</div>
+      <i class="hm-dock-sep" aria-hidden="true"></i>
+      <div class="hm-dock-slots" aria-label="已装填元素"><span class="hm-dock-slot" data-slot="0"></span><span class="hm-dock-slot" data-slot="1"></span></div>
+      <i class="hm-dock-sep" aria-hidden="true"></i>
+      <div class="hm-dock-ult"><div class="hm-combo"><span class="hm-ult"><i></i><span class="hm-ult-icon" aria-hidden="true"></span><b data-bind="ult"></b></span></div></div>
+      <div class="hm-dock-hero" data-seat="1">
+        <div class="hm-dock-meta">
+          <span class="hm-dock-avatar" aria-hidden="true"></span>
+          <b class="hm-dock-name"></b>
+          <em class="hm-dock-shield" hidden>护盾</em>
+          <span class="hm-dock-hpnum"></span>
+        </div>
+        <div class="hm-dock-hpbar" role="meter" aria-label="你的生命值" aria-valuemin="0"><i></i></div>
+      </div>
+    </div>
     <div class="hm-debug">
       <button type="button" data-act="pause" title="暂停（Esc）" aria-label="暂停（Esc）">⏸ 暂停</button>
       <button type="button" data-act="settings" title="游戏设置" aria-label="游戏设置" aria-haspopup="dialog">⚙ 设置</button>
@@ -118,6 +134,18 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   });
   const comboEl = root.querySelector('.hm-combo');
   const ult = comboEl.querySelector('.hm-ult');
+  const ultIconEl = ult.querySelector('.hm-ult-icon');
+  const dock = root.querySelector('.hm-dock');
+  const dockElNodes = Object.fromEntries(ELEMENT_LIST.map((e) => [e.id, dock.querySelector(`.hm-dock-el[data-el="${e.id}"]`)]));
+  const dockSlotsWrap = dock.querySelector('.hm-dock-slots');
+  const dockSlotNodes = [...dockSlotsWrap.querySelectorAll('.hm-dock-slot')];
+  const dockHero = dock.querySelector('.hm-dock-hero');
+  const dockAvatar = dockHero.querySelector('.hm-dock-avatar');
+  const dockName = dockHero.querySelector('.hm-dock-name');
+  const dockShield = dockHero.querySelector('.hm-dock-shield');
+  const dockHpNum = dockHero.querySelector('.hm-dock-hpnum');
+  const dockHpMeter = dockHero.querySelector('.hm-dock-hpbar');
+  const dockHpFill = dockHpMeter.querySelector('i');
   const keys = root.querySelector('.hm-keys');
   const vignette = root.querySelector('.hm-vignette');
   // 主菜单右上角「⚙ 设置」，和声音按钮放在一起
@@ -152,17 +180,92 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     replay(el, 'go');
   }
 
-  let player = null, ultP = -1;
+  let player = null, ultP = '', ultLook = '', dockHeroKey = '';
+  function syncUltLook(h) {
+    if (!h) return;
+    const statsId = h.statsId ?? 'master';
+    const look = h.role?.look || h.visual?.m?.face?.look || ROLES[statsId]?.look || 'taffy';
+    const color = h.role?.color || ROLES[statsId]?.color || '#ffd66e';
+    const key = `${look}/${color}`;
+    if (key === ultLook) return;
+    ultLook = key;
+    ult.dataset.look = look;
+    ult.style.setProperty('--ult-c', color);
+    ultIconEl.innerHTML = ultIcon(look);
+  }
   function paintUlt(h) {
+    syncUltLook(h);
     const p = Math.round(Math.min(1, Math.max(0, (h?.energy ?? 0) / ULT.max)) * 100);
     const cooldown = Math.ceil(h?.snapCooldown ?? 0);
-    const key = p + 101*cooldown;
+    const on = ultReady(h);
+    const ultName = h?.role?.ult?.name || ROLES[h?.statsId ?? 'master']?.ult?.name || '大招';
+    const key = `${p}/${cooldown}/${on ? 1 : 0}/${ultName}`;
     if (key === ultP) return;
     ultP = key;
-    const on = ultReady(h);
     ult.style.setProperty('--p', String(p));
     flag(ult, 'ready', on);
-    ult.title = cooldown ? `响指冷却 ${cooldown} 秒` : on ? `大招就绪：按 ${label('ult')}` : `大招能量 ${p}%`;
+    flag(ult, 'cd', cooldown > 0);
+    ult.dataset.status = cooldown > 0 ? `${cooldown}s` : on ? '就绪' : '大招';
+    ult.title = cooldown ? `${ultName} 冷却 ${cooldown} 秒` : on ? `${ultName} 就绪：按 ${label('ult')}` : `${ultName} 能量 ${p}%`;
+  }
+  function paintDockSlots(list = []) {
+    const counts = new Map();
+    for (const item of list) {
+      if (item?.id) counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
+    }
+    for (const e of ELEMENT_LIST) {
+      const node = dockElNodes[e.id];
+      if (!node) continue;
+      const n = counts.get(e.id) ?? 0;
+      flag(node, 'loaded', n >= 1);
+      flag(node, 'double', n >= 2);
+    }
+    dockSlotNodes.forEach((slotEl, index) => {
+      const item = list[index];
+      if (item?.id) {
+        slotEl.style.setProperty('--c', `var(--el-${item.id}, ${item.color})`);
+        flag(slotEl, 'filled', true);
+        slotEl.innerHTML = spellIcon(item.id);
+      } else {
+        slotEl.style.removeProperty('--c');
+        flag(slotEl, 'filled', false);
+        slotEl.innerHTML = '';
+      }
+    });
+  }
+  function paintDockPlayer(p, low) {
+    if (!p) return;
+    syncUltLook(p);
+    const statsId = p.statsId ?? 'master';
+    const look = p.visual?.m?.face?.look || ROLES[statsId]?.look || 'taffy';
+    const name = p.shortName ?? ROLES[statsId]?.shortName ?? '玩家';
+    const seat = p.seat ?? 1;
+    const idKey = `${statsId}/${look}/${name}/${seat}`;
+    if (idKey !== dockHeroKey) {
+      dockHeroKey = idKey;
+      dockHero.dataset.seat = String(seat);
+      dockAvatar.innerHTML = badgeIcon(look);
+      dockName.textContent = name;
+      dockHpMeter.setAttribute('aria-label', `${name}生命值`);
+    }
+    const max = Math.max(1, p.maxHp ?? 6);
+    const hp = Math.min(max, Math.max(0, p.hp ?? 0));
+    const sh = !p.downed && (p.shield ?? 0) > 0;
+    const shieldLow = sh && (p.shieldT ?? 0) < 1.5;
+    const sPct = sh ? String(Math.round(Math.min(1, Math.max(0, (p.shieldT ?? 0) / (p.shieldDur || 1))) * 100)) : '';
+    if (dockHero.style.getPropertyValue('--s') !== sPct) dockHero.style.setProperty('--s', sPct);
+    dockHpMeter.style.setProperty('--n', String(Math.max(1, Math.ceil(max))));
+    dockHpFill.style.width = `${Math.round((hp / max) * 1000) / 10}%`;
+    dockHpNum.textContent = p.downed ? '倒地' : `${hp} / ${max}`;
+    dockShield.hidden = !sh;
+    flag(dockHero, 'low', low);
+    flag(dockHero, 'down', !!p.downed);
+    flag(dockHero, 'shielded', sh);
+    flag(dockHero, 'shield-low', shieldLow);
+    flag(dockSlotsWrap, 'overload', !!p.slots?.locked);
+    dockHpMeter.setAttribute('aria-valuemax', String(max));
+    dockHpMeter.setAttribute('aria-valuenow', String(hp));
+    dockHpMeter.setAttribute('aria-valuetext', `${hp} / ${max}${sh ? '，石甲护盾' : ''}${p.downed ? '，倒地' : ''}`);
   }
 
   let currentState = null, helpT = 0, dev = DEV;
@@ -218,6 +321,10 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
       if (getSettings().showControlsHint) { showHelp(true); helpT = HELP_TIME; }
     } else if (!inGame) {
       player = null;
+      dockHeroKey = '';
+      ultLook = '';
+      ultP = '';
+      paintDockSlots([]);
       castHint.hide();
       showHelp(false);
       bars.clear();
@@ -238,12 +345,15 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     const tint = kind === 'friendly' ? pal.seats[from.seat - 1] ?? pal.damage.friendly : pal.damage[kind];
     if (s.damageNumbers) floaters.say(victim.body, `${label}-${dmg}`, tint, { big: isPlayer || dmg >= 2 });
     if (victim.team === 'player') replay(root.querySelector(`[data-hero="${victim.statsId ?? 'master'}"]`), 'hurt');
-    if (isPlayer && s.screenFlash) replay(vignette, 'hit');
+    if (isPlayer) {
+      replay(dockHero, 'hurt');
+      if (s.screenFlash) replay(vignette, 'hit');
+    }
   }
 
   state('MENU');
   applyLabels(root);
-  onBindsChange(() => { applyLabels(root); ultP = -1; });
+  onBindsChange(() => { applyLabels(root); ultP = ''; });
 
   return {
     root,
@@ -251,7 +361,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     bubble: floaters.bubble,
     showBanter: banter.show,
     get chatting() { return banter.visible; },
-    setSlots: castHint.setSlots,
+    setSlots(list) { castHint.setSlots(list); paintDockSlots(list); },
     book,
     pause,
     get paused() { return pause.isOpen; },
@@ -285,11 +395,12 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
       const low = playing(currentState) && getSettings().screenFlash && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
       flag(vignette, 'low', low);
       const row = root.querySelector('.hm-hearts .me');
-      if (row) {
-        flag(row, 'low', low);
-        if (comboEl.parentElement !== row) row.appendChild(comboEl);
+      if (row) flag(row, 'low', low);
+      if (playing(currentState)) {
+        player = p;
+        paintUlt(p);
+        paintDockPlayer(p, low);
       }
-      if (playing(currentState)) { player = p; paintUlt(p); }
       for (const hero of [p, ...allies]) {
         if (!hero?.statsId) continue;
         const r = root.querySelector(`.hm-hearts [data-hero="${hero.statsId}"]`);

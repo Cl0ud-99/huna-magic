@@ -103,7 +103,7 @@ export function createSpellbook(root,options={}) {
       <div class="sugar-bestiary ${boss ? 'chiefs' : ''}">${selection('enemy',list,enemy,(unit,index)=>{
         const known = encountered(unit);
         const icon = boss ? 'trophy' : ['enemy','mobility','settings','music','supply','hat','haste','heart','music','rescue','bell','book','trophy','star'][index];
-        return `<span class="${known ? '' : 'unknown'}">${known && boss ? badgeIcon(unit.student) : sticker(icon)}</span><small>${known ? unit.name.split('·')[0] : `? ${String(index+1).padStart(2,'0')}`}</small>`;
+        return `<span class="${known ? '' : 'unknown'}">${known && boss ? badgeIcon(unit.look || unit.student) : sticker(icon)}</span><small>${known ? unit.name.split('·')[0] : `? ${String(index+1).padStart(2,'0')}`}</small>`;
       })}</div>`;
     right.style.setProperty('--tone',boss ? '#ff8b77' : '#a393f0');
     right.innerHTML = `<div class="sugar-title">${sticker(boss ? 'trophy' : 'enemy')}${seen ? entry.name : '神秘来客'}</div>

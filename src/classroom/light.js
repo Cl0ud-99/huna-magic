@@ -64,8 +64,8 @@ export function lightRoom(scene) {
     mesh.position.set(...xyz); scene.add(mesh);
   };
   for (const side of [-1,1]) shine(glow,[side*3.45,4.96,-8.2],1.8,1.96,.67);
-  shine(glow,[-5.54,5.24,-9.08],6.1,5.8,.57);
-  shine(glow,[5.56,4.1,-9.09],3.8,3.8,.32);
-  shine(beams,[-4,4.32,-8.63],8,4.56,.62);
+  shine(glow,[-5.54,5.24,-9.08],6.1,5.8,.25);
+  shine(glow,[5.56,4.1,-9.09],3.8,3.8,.15);
+  shine(beams,[-4,4.32,-8.63],8,4.56,.46);
   shine(beams,[-2.45,2.28,-5.12],6.1,4,.42);
 }
