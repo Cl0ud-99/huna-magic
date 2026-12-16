@@ -1,5 +1,5 @@
 {
-  "name": "huna-magic",
+  "name": "quantang-academy",
   "version": "1.0.0",
   "scripts": {
     "dev": "vite --port 5188 --strictPort",
