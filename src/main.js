@@ -12,6 +12,8 @@ import { Battle } from './battle.js';
 import { createGameStats } from './stats.js';
 import { Input } from './input.js';
 import { createAudio } from './audio.js';
+import { FLOOR_MAP_SFX, floorMobSfx, playUiSound, preloadSfx, preloadSfxGroup, resolveSfxId } from './soundBank.js';
+import { createBattleMusic, createAmbientPlayer, floorMusicId, floorAirId, bossMusicId, bossIntroId, resultMusicId } from './soundtrack.js';
 import { createCharacterVoice } from './characterVoice.js';
 import { createBattleBanter } from './battleBanter.js';
 import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx, STONE_POWER } from './spells.js';
@@ -22,6 +24,7 @@ import { Hero } from './entities/hero.js';
 import { buildAnvil } from './spells/models.js';
 import { glowMaterial, glowTexture } from './util.js';
 import { createFpsPanel } from './ui/fpsPanel.js';
+import { applyDocumentSettings, getSettings, onSettingsChange } from './settings.js';
 import { CampaignRun } from './campaign/run.js';
 import { chooseMap } from './ui/mapChoice.js';
 import { campaignProgress, createCheckpoints } from './campaign/checkpoint.js';
@@ -31,13 +34,20 @@ import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 const app = document.getElementById('app');
 const fromSchool = !!document.getElementById('school');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-// 像素比上限 1.5：高分屏上 2 倍要画 4 倍像素，而这个场景主要卡在像素填充；1.5 肉眼差别很小，像素量少 44%
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+let sizedW = 0, sizedH = 0;
+function applyGraphicsQuality(quality = getSettings().graphicsQuality) {
+  const cap = quality === 'low' ? 1 : quality === 'high' ? 2 : 1.5;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+  renderer.shadowMap.enabled = quality !== 'low';
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.needsUpdate = true;
+  if (sizedW && sizedH) renderer.setSize(sizedW, sizedH);
+}
+applyDocumentSettings();
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.94;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+applyGraphicsQuality();
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -76,12 +86,87 @@ scene.traverse((o) => {
 const input = new Input(renderer.domElement, camera);
 input.setEnabled(false);
 const banter = createBattleBanter((line,previous)=>{
+  if (!getSettings().showBanter) return;
   ui.showBanter(line,previous);
-  if (line && !audio.muted) audio.play('gibberish',line.actor.body.pos,{voice:line.actor.voice ?? 'dean',n:4});
+  if (line && !audio.muted) {
+    audio.play('gibberish',line.actor.body.pos,{voice:line.actor.voice ?? 'dean',n:4});
+    audio.play('dialog',line.actor.body.pos);
+  }
 });
-const speech = createCharacterVoice(new Audio(),()=>battle?.boss ? [...battleHeroes,battle.boss] : battleHeroes,
-  banter.stop,line=>ui.showBanter(line));
+const speechAudio = new Audio();
+const speech = createCharacterVoice(speechAudio,()=>battle?.boss ? [...battleHeroes,battle.boss] : battleHeroes,
+  banter.stop,line=>{ if (getSettings().showBanter) ui.showBanter(line); });
 const audio = createAudio(speech.stop);
+const battleMusic = createBattleMusic();
+const battleAmbient = createAmbientPlayer();
+audio.setListener(() => ({
+  x: player?.body?.pos?.x ?? 0,
+  z: player?.body?.pos?.z ?? 0,
+  rightX: input.right?.x ?? 1,
+  rightZ: input.right?.z ?? 0,
+}));
+const baseSetMuted = audio.setMuted;
+audio.setMuted = (value) => {
+  const next = baseSetMuted(value);
+  battleMusic.setMuted(next);
+  battleAmbient.setMuted(next);
+  return next;
+};
+audio.toggleMute = () => audio.setMuted(!audio.muted);
+function syncDucking() {
+  const speaking = !speechAudio.paused && !speechAudio.ended && !speechAudio.error;
+  const paused = !!(ui?.modalOpen);
+  battleMusic.setDucked(speaking || paused);
+  battleAmbient.setDucked(paused);
+}
+for (const ev of ['playing', 'pause', 'ended', 'error']) speechAudio.addEventListener(ev, syncDucking);
+const FLOOR_SURFACE = { 1: 'grass', 2: 'copper', 3: 'glass', 4: 'soft', 5: 'board', 6: 'paper' };
+let stepTimer = 0, stepSide = 0, prevModal = false, prevSlotsLen = 0;
+const killTimes = [];
+audio.scene = {
+  surfaceOf(floor) { return FLOOR_SURFACE[floor] ?? 'tile'; },
+  syncModal(modal, playing) {
+    if (modal !== prevModal) {
+      prevModal = modal;
+      if (playing) playUiSound(modal ? 'pause' : 'resume', audio.muted);
+    }
+    syncDucking();
+  },
+  stopScene() {
+    battleMusic.stop(0.3);
+    battleAmbient.setScene(null);
+  },
+  onReward(id) {
+    audio.play('chooseCard');
+    const rewardSfx = { rescue: 'rescueCard', fire: 'fireCard' }[id] ?? id;
+    if (resolveSfxId(rewardSfx)) audio.play(rewardSfx);
+  },
+  enterWave(floor, def, boss) {
+    const surf = FLOOR_SURFACE[floor] ?? 'tile';
+    const bossRef = def?.mapBoss ?? boss;
+    preloadSfx([
+      `step.${surf}.0`, `step.${surf}.1`, 'step.wet.0', 'step.wet.1', 'step.frost.0', 'step.frost.1',
+      ...(FLOOR_MAP_SFX[floor] ?? []),
+      ...floorMobSfx(floor),
+      ...battleHeroes.map((h) => h.role?.look && `hero.${h.role.look}`).filter(Boolean),
+      ...(def?.boss ? [bossIntroId(bossRef)] : []),
+    ]);
+    if (def?.boss) preloadSfxGroup('boss');
+    battleAmbient.setScene(floorAirId(floor));
+    if (def?.boss) {
+      audio.play(bossIntroId(bossRef), boss?.body?.pos);
+      battleMusic.setTrack(bossMusicId(bossRef));
+    } else {
+      battleMusic.setTrack(floorMusicId(floor));
+    }
+  },
+  finishMatch(result, finished) {
+    battleAmbient.setScene('amb.results');
+    battleMusic.setTrack(resultMusicId(result));
+    audio.play(result === 'VICTORY' ? 'win' : 'lose');
+    if (result === 'VICTORY' && finished) audio.play('graduate');
+  },
+};
 
 let shakeAmt = 0;
 let hitStopT = 0;
@@ -102,7 +187,10 @@ let battleHeroes = [];
 const allies = () => teammates;
 let stats = null;
 
-const shake = (a) => { shakeAmt = Math.min(0.9, shakeAmt + a); };
+const shake = (a) => {
+  const s = getSettings().cameraShake;
+  if (s > 0) shakeAmt = Math.min(0.9, shakeAmt + a * s);
+};
 const fxV = new THREE.Vector3();
 const fxV2 = new THREE.Vector3();
 const SPARK = ['#ffe48f', '#c79bff', '#ffffff', '#9fe8ff'];
@@ -115,11 +203,13 @@ const inGame = (phase = state) => phase === 'PLAYING' || phase === 'WAVE_CLEAR';
 
 // 图鉴或暂停窗打开时停用游戏输入
 function syncInput() {
-  if (ui?.modalOpen) {
+  const modal = !!(ui?.modalOpen);
+  if (modal) {
     banter.stop();
     speech.stop();
   }
-  input.setEnabled(inGame() && !(ui?.modalOpen ?? false));
+  audio.scene?.syncModal(modal, inGame());
+  input.setEnabled(inGame() && !modal);
   if (!input.enabled) player?.moveDir.set(0, 0, 0);
 }
 
@@ -182,6 +272,7 @@ function resetSandbox() {
   stats?.reset();
   matchStarted = false;
   waveBreakT = 0;
+  audio.scene?.stopScene();
   leavingTrip?.onExit();
 }
 
@@ -279,23 +370,38 @@ window.addEventListener('keydown', (e) => {
 initSpells({ scene, physics, particles, world, shake, say: ui.say, sfx: audio.play, hitStop });
 initUltimates();
 // 掉血反馈：受击角色头顶飘伤害数字（误伤 / 自伤 / 敌伤分色），玩家受伤时屏幕边缘泛红
+const banterTrigger = (...args) => { if (getSettings().showBanter) banter.trigger(...args); };
 spellCtx.events.on('damage', (event) => {
-  const {victim,by,spell} = event;
+  const { victim, by, spell, dmg } = event;
   if (inGame()) ui.onDamage(event, victim === player);
+  if (state === 'PLAYING' && dmg > 0) {
+    if (victim?.team === 'enemy') audio.play('foeHit', victim.body?.pos);
+    else if (victim?.team === 'player') {
+      const attacker = by?.userData?.actor;
+      if (attacker && attacker !== victim && attacker.team === 'player') audio.play('allyHit', victim.body?.pos);
+      if (victim === player) {
+        audio.play('hurt', victim.body?.pos);
+        if (victim.hp === 1) audio.play('low', victim.body?.pos);
+      }
+    }
+  }
   if (state!=='PLAYING' || !battleHeroes.includes(victim) || victim.hp<=0 || spell==='backfire') return;
   const caster = by?.userData?.actor;
-  if (caster!==victim && battleHeroes.includes(caster)) banter.trigger('friendly',victim,caster);
-  else if (victim.hp===1) banter.trigger('low',victim);
+  if (caster!==victim && battleHeroes.includes(caster)) banterTrigger('friendly',victim,caster);
+  else if (victim.hp===1) banterTrigger('low',victim);
 });
 spellCtx.events.on('cast', ({ caster, name, backfire, shots, channel }) => {
   if (inGame()) ui.onCast(caster, backfire ? '反噬' : shots ? '' : name, channel);
-  if (state==='PLAYING' && backfire) banter.trigger('backfire',caster);
+  if (state==='PLAYING' && backfire) banterTrigger('backfire',caster);
 });
 spellCtx.events.on('overload', ({caster})=>{
-  if (state==='PLAYING') banter.trigger('overload',caster?.userData?.actor);
+  if (state==='PLAYING') banterTrigger('overload',caster?.userData?.actor);
 });
 spellCtx.events.on('revive', ({hero,by})=>{
-  if (state==='PLAYING') banter.trigger('revive',hero,by);
+  if (state==='PLAYING') {
+    audio.play('revive', hero?.body?.pos);
+    banterTrigger('revive',hero,by);
+  }
 });
 function speak(actor,event) {
   if (inGame() && !ui.modalOpen && !audio.muted) speech.play(actor,event,player);
@@ -305,11 +411,33 @@ spellCtx.events.on('ult', ({ hero }) => {
   speak(hero,'ult');
 });
 spellCtx.events.on('bossCast', ({boss,result})=>{ if (result) speak(boss,'ult'); });
-spellCtx.events.on('enemyKilled', ({by})=>speak(by,'kill'));
-spellCtx.events.on('bossKilled', ({by})=>speak(by,'kill'));
-spellCtx.events.on('downed', ({by})=>{ if (by===battle?.boss) speak(by,'kill'); });
+spellCtx.events.on('enemyKilled', ({by})=>{
+  speak(by,'kill');
+  if (state === 'PLAYING' && by?.userData?.actor?.team === 'player') {
+    killTimes.push(simTime);
+    while (killTimes.length && simTime - killTimes[0] > 2.5) killTimes.shift();
+    if (killTimes.length >= 3) {
+      killTimes.length = 0;
+      audio.play('killChain');
+    }
+  }
+});
+spellCtx.events.on('bossKilled', ({boss,by})=>{ audio.play('bossFall', boss?.body?.pos); speak(by,'kill'); });
+spellCtx.events.on('downed', ({hero,by})=>{
+  if (hero?.team==='player') audio.play('down', hero.body?.pos);
+  if (by===battle?.boss) speak(by,'kill');
+});
 stats = createGameStats(() => inGame() && !ui.modalOpen);
-input.slots.on('change', (list) => ui.setSlots(list));
+input.slots.on('change', (list) => {
+  ui.setSlots(list);
+  if (inGame() && list.length > prevSlotsLen) {
+    const el = list[list.length - 1];
+    if (el) audio.play(`${el}.slot`, player?.body?.pos);
+    if (list.length >= PLAYER.maxSlots) audio.play('prepare', player?.body?.pos);
+  }
+  prevSlotsLen = list.length;
+});
+input.slots.on('undo', () => audio.play('undo', player?.body?.pos));
 input.on('reset', resetSandbox);
 input.on('squash', () => { if (input.enabled) player.squashTest(); });
 input.on('dash', dash);
@@ -349,7 +477,7 @@ function prepareCampaignWave(full) {
   clearSpells();
   physics.clearZones();
   for (const hero of battleHeroes) {
-    if (full || hero.state !== 'alive' || hero.body.fallen || hero.body.offIsland) {
+    if (hero.state !== 'alive' || hero.body.fallen || hero.body.offIsland) {
       const p = world.arena?.spawn?.(hero) ?? hero.spawn;
       hero.placeAt(p.x, 0, p.z);
       hero.renderPos.copy(hero.body.pos);
@@ -364,7 +492,7 @@ function prepareCampaignWave(full) {
 function makeBattle() {
   battle = new Battle({ scene, physics, particles, world, ui, player,
     trial: matchMode === 'trial', waves: campaign?.waves ?? (matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES) });
-  battle.onReinforcement = () => { ui.banner('增援入场！', '留出走位路线，先处理后排'); audio.play('portal'); };
+  battle.onReinforcement = () => { ui.banner('增援入场！', '留出走位路线，先处理后排', { kind: 'reinforce', kicker: '🌀 援军入场' }); audio.play('backup'); audio.play('portal'); };
   const activeBattle = battle;
   battle.onWaveClear = (wave) => {
     if (battle !== activeBattle || state !== 'PLAYING') return;
@@ -372,15 +500,34 @@ function makeBattle() {
       const event = campaign.clearWave(wave);
       if (!event) return;
       prepareCampaignWave(campaign.current.stage >= 5);
+      for (const hero of battleHeroes) {
+        if (hero?.state === 'alive' && hero.body?.pos) particles.emit?.('clear', hero.body.pos);
+        hero?.visual?.kick?.('cheer');
+      }
+      ui.warp?.('clear');
+      const nextDef = battle.waves[wave];
       if (event.type === 'reward') {
         setGameState('CAMP_REWARD');
+        const clearNum = `${campaign.current.station ?? campaign.current.floor}-${campaign.current.stage}`;
+        ui.banner(
+          event.final ? `${clearNum} 终极首领击破！` : event.floorEnd ? `${clearNum} 首领击破！` : `${clearNum} 清场过关！`,
+          event.final ? '全员凯旋，毕业礼物正在送达…' : event.floorEnd ? '首领倒下，战利品正在送达…' : '回复1心并拉起队友，课间抽卡马上开始…',
+          { kind: 'celebrate', kicker: event.final ? '🎓 毕业凯旋' : event.floorEnd ? '🏆 首领击破' : '✨ 阶段清场', duration: 1.2 },
+        );
         ui.campaign.showReward(event.options, (id) => {
           if (battle !== activeBattle || state !== 'CAMP_REWARD' || campaign.index + 1 !== wave || !campaign.choose(id)) return;
+          audio.scene?.onReward(id);
           for (const hero of battleHeroes) applyBuild(hero, campaign.build, campaign.route);
-          if (campaign.linear && event.floorEnd) campaignProgress.record(campaign);
+          if (campaign.linear && event.floorEnd) {
+            const prog = (typeof trip !== 'undefined' ? trip?.progress : null) ?? campaignProgress;
+            const before = prog.read();
+            prog.record(campaign);
+            if (prog.read() > before) audio.play('unlock');
+          }
           if (campaign.finished) { finishMatch('VICTORY'); return; }
           if (campaign.awaitingMap) {
             setGameState('MAP_CHOICE');
+            audio.scene?.stopScene();
             const advance = nextMap=>{
               if (battle!==activeBattle || state!=='MAP_CHOICE' || !campaign.advance(nextMap)) return false;
               enterWave(campaign.index+1,false,!!trip);
@@ -395,25 +542,37 @@ function makeBattle() {
           }
           waveBreakT = COMBAT.waveBreak;
           setGameState('WAVE_CLEAR');
-          ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；三秒后继续，期间可以施法');
+          ui.banner(event.floorEnd ? '整备完成，前往下一层' : '成长已生效', '全队共享；倒计时后继续，期间可自由移动和施法', {
+            kind: 'clear', kicker: '✦ 成长生效', nextTitle: nextDef?.title, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
+          });
           renderer.domElement.focus({preventScroll:true});
-        }, {floor:campaign.current.station??campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build});
+        }, {floor:campaign.current.station??campaign.current.floor,stage:campaign.current.stage,floorEnd:event.floorEnd,final:event.final,build:campaign.build,delayMs:1250,onReveal:()=>audio.play('deal'),onTurnCard:()=>audio.play('turnCard')});
       } else {
         waveBreakT = COMBAT.waveBreak;
         setGameState('WAVE_CLEAR');
-        ui.banner(`${campaign.current.station??campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血复位、清除异常，三秒后迎战' : '回复1心，倒地队员已拉起，全员至少3心。三秒后继续');
+        ui.banner(`${campaign.current.station??campaign.current.floor}-${campaign.current.stage} 清场！`, campaign.current.stage === 5 ? '首领前整备：全队满血、清除异常并刷新冷却' : '回复1心，倒地队员已拉起，全员至少3心', {
+          kind: 'clear', kicker: campaign.current.stage === 5 ? '⚡ 首领前整备' : '✦ 本关清场', nextTitle: nextDef?.title, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
+        });
       }
-      audio.play('victory');
+      audio.play('clear');
       return;
     }
+    for (const hero of battleHeroes) {
+      if (hero?.state === 'alive' && hero.body?.pos) particles.emit?.('clear', hero.body.pos);
+      hero?.visual?.kick?.('cheer');
+    }
+    ui.warp?.('clear');
     if (wave >= battle.waves.length) {
       finishMatch('VICTORY');
       return;
     }
+    const nextDef = battle.waves[wave];
     waveBreakT = COMBAT.waveBreak;
     setGameState('WAVE_CLEAR');
-    ui.banner(`第 ${wave} 波清场！`, '先喘口气再误伤队友');
-    audio.play('victory');
+    ui.banner(`第 ${wave} 波清场！`, '先喘口气整备一下，期间可自由施法', {
+      kind: 'clear', kicker: '✦ 本波清场', nextTitle: nextDef?.title ?? `第 ${wave + 1} 波`, bossNext: !!nextDef?.boss, breakTotal: COMBAT.waveBreak,
+    });
+    audio.play('clear');
   };
   return battle;
 }
@@ -426,7 +585,7 @@ function enterWave(wave, restored = false, arriving = false) {
   const oldFloor = world.arena?.floor;
   battle.startWave(wave);
   const workshop=world.arena?.floor===2;
-  if (oldFloor !== world.arena?.floor || workshop) {
+  if (oldFloor !== world.arena?.floor) {
     // 波间可以施法，但离开地图时不把倒计时期间生成的法术带到新场地。
     clearSpells();
     physics.clearZones();
@@ -450,8 +609,9 @@ function enterWave(wave, restored = false, arriving = false) {
   stats.wave = wave;
   stats.floor = campaign?.current.floor ?? 1;
   stats.localWave = campaign?.current.stage ?? wave;
-  if (campaign && !campaign.practice && !restored) (trip?.store ?? checkpoints).save(campaign, battleHeroes, stats);
+  if (campaign && !campaign.practice && !restored && (trip?.store ?? checkpoints).save(campaign, battleHeroes, stats)) audio.play('save');
   setGameState(arriving ? 'ARRIVING' : 'PLAYING');
+  if (!arriving) audio.scene?.enterWave(world.arena?.floor ?? 1, battle.waves[wave - 1], battle.boss);
 }
 
 function beginMatch(mode, options, point = null, arriving = false) {
@@ -489,9 +649,11 @@ function beginMatch(mode, options, point = null, arriving = false) {
     applyBuild(hero, campaign.build, campaign.route);
     if (point) {
       const entry = point.heroes[hero.role.id];
-      hero.hp = entry.hp;
+      const lookIndex = ROLE_ORDER.indexOf(hero.role.id);
+      const sameLook = !point.looks || hero.role.look === point.looks[lookIndex];
+      hero.hp = Math.max(1, Math.min(hero.maxHp, entry.hp));
       hero.energy = entry.energy;
-      hero.snapCooldown = entry.snapCooldown ?? 0;
+      hero.snapCooldown = sameLook ? (entry.snapCooldown ?? 0) : 0;
     }
   }
   for (const ally of allies()) {
@@ -506,16 +668,23 @@ function beginMatch(mode, options, point = null, arriving = false) {
   stats.practice = campaign?.practice ?? false;
   stats.playerRole = role.id;
   stats.build = campaign ? [...campaign.build] : [];
-  enterWave((campaign?.index ?? 0) + 1, !!point, arriving);
+  const partyChanged = Boolean(point && trip && (
+    (battleHeroes.length === 1 && (battleHeroes[0].role.hp === ROLES.master.hp + 1) !== !!point.boost) ||
+    battleHeroes.some((hero) => hero.role.look !== point.looks?.[ROLE_ORDER.indexOf(hero.role.id)])
+  ));
+  enterWave((campaign?.index ?? 0) + 1, !!point && !partyChanged, arriving);
   if (state !== 'ARRIVING') announceWave();
 }
 
 function announceWave(nextStation = false) {
   renderer.domElement.focus({ preventScroll: true });
   const def = battle.waves[battle.wave - 1];
-  ui.banner(campaign || matchMode === 'trial' ? def.title : '第 1 波：开始！', def.sub);
+  ui.banner(campaign || matchMode === 'trial' ? def.title : '第 1 波：开始！', def.sub, {
+    kind: def?.boss ? 'boss' : 'start',
+    kicker: def?.boss ? '👑 首领战' : nextStation ? '✦ 新站抵达' : '⚔ 战斗开始',
+  });
   if (nextStation) startFx();
-  else audio.play('victory');
+  else audio.play('go');
 }
 
 // 点「开始考核」：师父脚下展开一圈魔法阵光环
@@ -528,7 +697,7 @@ function startFx() {
 
 // 主菜单：露台上不断升起细小的星尘
 function menuSparkles(dt) {
-  let n = dt * 16;
+  let n = dt * (getSettings().graphicsQuality === 'low' ? 6 : 16);
   while (n > 0) {
     if (n < 1 && Math.random() > n) break;
     n--;
@@ -549,9 +718,9 @@ function finishMatch(result) {
   stats.build = campaign ? [...campaign.build] : [];
   if (result === 'VICTORY' && campaign?.finished && !campaign.practice) (trip?.store ?? checkpoints).clear();
   stats.linear = !!campaign?.linear;
-  stats.canPractice = campaign && CAMPAIGN_ORDER.indexOf(stats.floor)+1 <= campaignProgress.read();
+  stats.canPractice = campaign && CAMPAIGN_ORDER.indexOf(stats.floor)+1 <= (trip?.progress ?? campaignProgress).read();
   ui.showAwards(result, trip ? {...stats,tripTotal:campaign.total,solo:trip.roles.length===1} : stats);
-  audio.play(result === 'VICTORY' ? 'victory' : 'defeat');
+  audio.scene?.finishMatch(result, campaign?.finished);
   if (!audio.muted) {
     const winners = result==='VICTORY' ? battleHeroes.filter(hero=>hero.state==='alive') : [battle?.boss];
     speech.play(winners[Math.floor(Math.random()*winners.length)],'victory',player);
@@ -633,6 +802,7 @@ export function prepareArrival() {
       turnCamera();
       renderer.render(scene, camera);
       setGameState('PLAYING');
+      audio.scene?.enterWave(world.arena?.floor ?? 1, battle?.waves[battle.wave - 1], battle?.boss);
       announceWave(campaign.current.station > 1);
       updateBattleHUD(allies());
       ui.update(0, camera);
@@ -696,6 +866,14 @@ function tick(dt) {
     ui.update(h, camera);
     return;
   }
+  if (state === 'CAMP_REWARD') {
+    for (const hero of battleHeroes) hero.update(h, simTime);
+    world.update(h, simTime);
+    particles.update(h);
+    updateCamera(h);
+    ui.update(h, camera);
+    return;
+  }
   if (hitStopT > 0) {
     hitStopT = Math.max(0, hitStopT - h);
     particles.update(h);
@@ -704,18 +882,50 @@ function tick(dt) {
     return;
   }
   if (state === 'WAVE_CLEAR') {
+    const prevSec = Math.ceil(waveBreakT);
     waveBreakT -= h;
+    const nextSec = Math.ceil(Math.max(0, waveBreakT));
+    if (waveBreakT > 0 && nextSec < prevSec && nextSec >= 1 && nextSec <= 2) audio.play('count');
     if (waveBreakT <= 0) {
       if (campaign && !campaign.advance()) return;
       const next = (campaign?.index ?? battle?.wave ?? 0) + 1;
       enterWave(next);
-      ui.banner(battle.waves[next - 1]?.title ?? `第 ${next} 波`, battle.waves[next - 1]?.sub ?? '');
+      const def = battle.waves[next - 1];
+      ui.banner(def?.title ?? `第 ${next} 波`, def?.sub ?? '', {
+        kind: def?.boss ? 'boss' : 'start',
+        kicker: def?.boss ? '👑 首领战' : '⚔ 下一关开始',
+      });
+      ui.warp?.(def?.boss ? 'boss' : 'start');
+      audio.play(def?.boss ? 'warn' : 'go');
     }
   }
   stats.elapsed += h;
   turnCamera();
   updatePlayerInput();
   player.control(h, simTime);
+  if ((player._prevDashT ?? 0) > 0 && player.dashT <= 0 && state === 'PLAYING') audio.play('dashReady', player.body.pos);
+  player._prevDashT = player.dashT;
+  const speed = Math.hypot(player.body.vel.x, player.body.vel.z);
+  if (player.body.onIce && !player._wasOnIce && speed > 1.2 && state === 'PLAYING') audio.play('slide', player.body.pos);
+  player._wasOnIce = !!player.body.onIce;
+  if (state === 'PLAYING' && player.state === 'alive' && player.body.grounded && speed > 0.6 && simTime - (player._edgeAt ?? -Infinity) > 1.8) {
+    const p = player.body.pos;
+    if (!Number.isFinite(world.groundAt(p.x + (player.body.vel.x / speed) * 0.65, p.z + (player.body.vel.z / speed) * 0.65))) {
+      player._edgeAt = simTime;
+      audio.play('edge', p);
+    }
+  }
+  if (state === 'PLAYING' && player.state === 'alive' && player.body.grounded && player.moveDir.lengthSq() > 0.04) {
+    stepTimer -= h;
+    if (stepTimer <= 0) {
+      stepTimer = 0.32;
+      stepSide ^= 1;
+      const surf = player.body.inWater ? 'wet' : player.body.onIce ? 'frost' : (FLOOR_SURFACE[world.arena?.floor ?? 1] ?? 'tile');
+      audio.play(`step.${surf}.${stepSide}`, player.body.pos);
+    }
+  } else {
+    stepTimer = Math.min(stepTimer, 0.08);
+  }
   const team = allies();
   for (const ally of team) {
     ally.player = player;
@@ -732,7 +942,7 @@ function tick(dt) {
   if (!inGame()) return; // 奖励/结算在本帧生效，不能再推进法术或让状态伤害越过模态边界。
   world.update(h, simTime);
   updateSpells(h);
-  if (state==='PLAYING') banter.update(h,battle,battleHeroes,speech.active);
+  if (state==='PLAYING' && getSettings().showBanter) banter.update(h,battle,battleHeroes,speech.active);
   particles.update(h);
   updateCamera(h);
   ui.update(h, camera);
@@ -743,14 +953,13 @@ function tick(dt) {
 
 function updateBattleHUD(team) {
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
-    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT,
+    wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT, waveBreakTotal: COMBAT.waveBreak,
     campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0,
     arenaStatus: world.arena.status });
 }
 
 const timer = new THREE.Timer();
 timer.connect(document);
-let sizedW = 0, sizedH = 0;
 function syncViewport() {
   // 页面在 0×0 视口里初始化、之后才拿到尺寸时，resize 事件可能早已错过，所以每帧核对一次。
   const w = window.innerWidth, h = window.innerHeight;
@@ -803,13 +1012,19 @@ export async function warmBattle() {
   catch (error) { console.warn('Shader warm-up skipped:', error); }
 }
 
-// 网址带 ?fps 时显示帧率面板（ui/fpsPanel.js），否则为 null
-const fpsPanel = createFpsPanel(renderer, () => ({ state, wave: battle?.wave ?? 0, enemies: battle?.enemies.length ?? 0 }));
+const urlFps = new URLSearchParams(location.search).has('fps');
+const fpsPanel = createFpsPanel(renderer, () => ({ state, wave: battle?.wave ?? 0, enemies: battle?.enemies.length ?? 0 }), { initialVisible: urlFps || getSettings().showFps });
+onSettingsChange(s => {
+  applyGraphicsQuality(s.graphicsQuality);
+  if (!s.cameraShake) shakeAmt = 0;
+  if (!s.showBanter) banter.stop();
+  fpsPanel.setVisible(urlFps || s.showFps);
+});
 
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
-  if (state==='MAP_CHOICE' || state==='ARRIVING') return;
+  if (state==='MAP_CHOICE' || state==='ARRIVING' || app.hidden) return;
   syncViewport();
   tick(Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);

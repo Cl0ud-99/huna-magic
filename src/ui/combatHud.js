@@ -19,7 +19,7 @@ export const COMBAT_HUD = `
     <div class="hm-hearts">${ROLE_ORDER.map(heartRow).join('')}</div>
     <div class="hm-wave-status"><b></b><span class="hm-stages" aria-hidden="true">${sticker('star').repeat(5)}${sticker('enemy')}</span><small role="status" aria-live="polite"></small><div class="hm-campaign-status" hidden></div></div>
   </div>
-  <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><b></b><small></small></div>
+  <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><span class="hm-wave-kicker"></span><b></b><small></small><div class="hm-wave-next" hidden><span class="hm-wave-next-tag"></span><span class="hm-wave-count" aria-hidden="true"></span></div><div class="hm-wave-bar" hidden><i></i></div></div>
   <div class="hm-bossbar" hidden>
     <span class="hm-boss-face" aria-hidden="true"></span><b>老院长</b><div role="meter" aria-label="老院长生命值" aria-valuemin="0"><i></i></div><small aria-hidden="true"></small>
   </div>
@@ -52,7 +52,9 @@ function health(row, hero) {
 
 export function createCombatHUD(hud, root) {
   const find = (selector) => hud.querySelector(selector);
-  const wave = find('.hm-wave'), waveTitle = wave.querySelector('b'), waveSub = wave.querySelector('small');
+  const wave = find('.hm-wave'), waveKicker = wave.querySelector('.hm-wave-kicker'), waveTitle = wave.querySelector('b'), waveSub = wave.querySelector('small');
+  const waveNext = wave.querySelector('.hm-wave-next'), waveNextTag = waveNext.querySelector('.hm-wave-next-tag'), waveCount = waveNext.querySelector('.hm-wave-count');
+  const waveBar = wave.querySelector('.hm-wave-bar'), waveBarFill = waveBar.querySelector('i');
   const badge = find('.hm-wave-status'), badgeTitle = badge.querySelector('b'), badgeSub = badge.querySelector('small');
   const boss = find('.hm-bossbar'), bossMeter = boss.querySelector('[role="meter"]');
   const bossFill = boss.querySelector('i'), bossValue = boss.querySelector('small');
@@ -65,14 +67,36 @@ export function createCombatHUD(hud, root) {
   const hearts = find('.hm-hearts');
   const rows = Object.fromEntries(ROLE_ORDER.map((id) => [id, find(`[data-hero="${id}"]`)]));
   let me = null;
-  let phase = 'MENU', bannerT = 0;
+  let phase = 'MENU', bannerT = 0, breakTotal = 3;
+  let enterParity = false, tickParity = false, lastCount = null;
+  const BANNER_LEAVE_T = 0.32;
 
   function show(el, shown) { visible(el, shown); flag(el, 'show', shown); }
+  function clearStageStars() {
+    for (const icon of stages.children) flag(icon, 'just-cleared', false);
+  }
   function state(next) {
     if (phase === next && next !== 'MENU') return;
     phase = next;
     bannerT = 0;
+    flag(wave, 'leaving', false);
     show(wave, false);
+    const inBreak = next === 'WAVE_CLEAR' || next === 'CAMP_REWARD';
+    flag(badge, 'is-break', inBreak);
+    if (!inBreak) {
+      lastCount = null;
+      visible(waveNext, false);
+      visible(waveBar, false);
+      clearStageStars();
+    } else if (next === 'CAMP_REWARD') {
+      lastCount = null;
+      visible(waveNext, false);
+      visible(waveBar, false);
+      const stageIdx = Number(stages.dataset.wave) - 1;
+      clearStageStars();
+      if (stageIdx >= 0 && stages.children[stageIdx]) flag(stages.children[stageIdx], 'just-cleared', true);
+      text(badgeSub, '清场庆祝 · 即将抽卡');
+    }
     if (next !== 'PLAYING' && next !== 'WAVE_CLEAR') {
       show(boss, false);
       show(revive, false);
@@ -81,24 +105,71 @@ export function createCombatHUD(hud, root) {
     }
     if (next === 'MENU') {
       me = null;
-      text(waveTitle, ''); text(waveSub, '');
+      text(waveKicker, ''); text(waveTitle, ''); text(waveSub, '');
+      text(waveNextTag, ''); text(waveCount, '');
       text(badgeTitle, ''); text(badgeSub, ''); text(reviveText, '');
       attr(progress, 'aria-valuenow', 0); width(progressFill, 0);
       flag(revive, 'progressing', false);
     }
   }
 
-  function banner(title, sub = '') {
-    if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR') return;
+  function setCountdown(step) {
+    const n = Math.min(3, Math.max(1, Math.trunc(step) || 3));
+    if (n === lastCount) return;
+    lastCount = n;
+    text(waveCount, String(n));
+    for (const target of [waveCount, waveBar]) {
+      flag(target, 'step-3', n === 3);
+      flag(target, 'step-2', n === 2);
+      flag(target, 'step-1', n === 1);
+    }
+    tickParity = !tickParity;
+    flag(waveCount, 'tick-a', tickParity);
+    flag(waveCount, 'tick-b', !tickParity);
+  }
+
+  function banner(title, sub = '', opts = {}) {
+    if (phase !== 'PLAYING' && phase !== 'WAVE_CLEAR' && phase !== 'CAMP_REWARD') return;
+    const kind = opts.kind ?? (phase === 'WAVE_CLEAR' ? 'clear' : phase === 'CAMP_REWARD' ? 'celebrate' : 'start');
+    flag(wave, 'is-clear', kind === 'clear' || kind === 'celebrate');
+    flag(wave, 'is-start', kind === 'start');
+    flag(wave, 'is-boss', kind === 'boss');
+    flag(wave, 'is-reinforce', kind === 'reinforce');
+    flag(wave, 'leaving', false);
+    enterParity = !enterParity;
+    flag(wave, 'enter-a', enterParity);
+    flag(wave, 'enter-b', !enterParity);
+    const kicker = opts.kicker ?? (kind === 'clear' || kind === 'celebrate' ? '✦ 本关清场' : kind === 'boss' ? '👑 首领战' : kind === 'reinforce' ? '🌀 增援入场' : '⚔ 战斗开始');
+    text(waveKicker, kicker);
     text(waveTitle, title); text(waveSub, sub);
-    bannerT = phase === 'PLAYING' ? 2.2 : 0;
+    if (kind === 'clear') {
+      breakTotal = Number.isFinite(opts.breakTotal) && opts.breakTotal > 0 ? opts.breakTotal : 3;
+      visible(waveNext, true);
+      visible(waveBar, true);
+      width(waveBarFill, 100);
+      const nextText = opts.nextTitle ? (opts.bossNext ? `⚠️ 下一关首领 · ${opts.nextTitle}` : `下一关 · ${opts.nextTitle}`) : '即将进入下一关';
+      text(waveNextTag, nextText);
+      flag(waveNextTag, 'boss-next', !!opts.bossNext);
+      lastCount = null;
+      setCountdown(Math.ceil(breakTotal));
+      bannerT = 0;
+    } else {
+      visible(waveNext, false);
+      visible(waveBar, false);
+      bannerT = Number.isFinite(opts.duration) && opts.duration > 0 ? opts.duration : kind === 'boss' ? 2.8 : kind === 'reinforce' ? 2.0 : 2.35;
+    }
     show(wave, true);
   }
 
   function update(dt) {
-    if (phase !== 'PLAYING' || bannerT <= 0) return;
+    if ((phase !== 'PLAYING' && phase !== 'CAMP_REWARD') || bannerT <= 0) return;
     bannerT = Math.max(0, bannerT - (Number.isFinite(dt) ? Math.max(0, dt) : 0));
-    if (bannerT <= 1e-6) { bannerT = 0; show(wave, false); }
+    if (bannerT <= BANNER_LEAVE_T) flag(wave, 'leaving', true);
+    if (bannerT <= 1e-6) {
+      bannerT = 0;
+      flag(wave, 'leaving', false);
+      show(wave, false);
+    }
   }
 
   function updateHUD(d) {
@@ -121,12 +192,14 @@ export function createCombatHUD(hud, root) {
     }
     for (const id of ROLE_ORDER) health(rows[id], heroes.find((h) => h.statsId === id));
     const stage = d.campaign?.localWave;
-    if (stages.dataset.wave!==String(stage)) {
+    if (stages.dataset.wave!==String(stage) || (stages.dataset.break ?? '') !== String(phase === 'WAVE_CLEAR')) {
       stages.dataset.wave = String(stage);
+      stages.dataset.break = String(phase === 'WAVE_CLEAR');
       visible(stages,!!stage);
       Array.from(stages.children).forEach((icon,index)=>{
         flag(icon,'ahead',index>=stage);
         flag(icon,'now',index===stage-1);
+        flag(icon,'just-cleared',phase==='WAVE_CLEAR'&&index===stage-1);
       });
     }
     text(badgeTitle, d.campaign ? `${d.waveDef?.station??d.campaign.floor}-${stage} ${d.waveDef?.arena ?? ''}${d.campaign.practice?' · 演练':''}` : `第 ${d.wave ?? 1} 波`);
@@ -136,8 +209,17 @@ export function createCombatHUD(hud, root) {
       text(detail,d.arenaStatus);
       flag(detail,'warning',/离开[红紫]圈|星轨/.test(d.arenaStatus));
     }
+    flag(badge, 'is-break', phase === 'WAVE_CLEAR');
+    const rem = Math.max(0, d.waveBreakT ?? 0);
+    const step = Math.min(3, Math.max(1, Math.ceil(rem)));
+    if (phase === 'WAVE_CLEAR') {
+      const total = Number.isFinite(d.waveBreakTotal) && d.waveBreakTotal > 0 ? d.waveBreakTotal : breakTotal;
+      const pct = Math.max(0, Math.min(100, Math.round((rem / total) * 1000) / 10));
+      width(waveBarFill, pct);
+      setCountdown(step);
+    }
     text(badgeSub, phase === 'WAVE_CLEAR'
-      ? `${Math.ceil(Math.max(0, d.waveBreakT ?? 0))} 秒后下一波`
+      ? (rem > 0 ? `${step} 秒后下一关` : '即将开战')
       : `剩 ${Math.max(0, Math.trunc(d.enemyCount ?? 0))} 只${d.pendingCount ? ` · 待入场 ${d.pendingCount}` : ''}${d.waveDef?.difficulty ? ' · '+d.waveDef.difficulty : ''}`);
     const hasBoss = !!d.boss;
     show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);

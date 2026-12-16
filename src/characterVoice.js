@@ -1,4 +1,4 @@
-import { chances, chooseClip, clips, performVoice, voiceLevel, voiceReply } from './studio/voices.js';
+import { chances, chooseClip, clips, performVoice, voiceFamily, voiceLevel, voiceReply } from './studio/voices.js';
 import { routeMedia } from './audioMix.js';
 
 export const faceOf = actor => actor?.visual?.m?.face ?? actor?.m?.studio?.face;
@@ -27,12 +27,15 @@ export function createCharacterVoice(track = new Audio(), participants = () => [
     performVoice(face,clip,track.currentTime,event);
   }
 
-  function playLine(actor, event, listener, clip, answering = false) {
+  function playLine(actor, event, listener, clip, answering = false, replyingTo = null) {
     stop();
     onStart();
     const face = faceOf(actor);
     const reply = voiceReply(face.look,clip);
-    const partner = reply && participants().find(other=>canSpeak(other) && faceOf(other)?.look===reply.look);
+    const matchesReply = other => canSpeak(other) && voiceFamily(faceOf(other)?.look)===reply.look;
+    const partner = reply && (replyingTo && participants().includes(replyingTo) && matchesReply(replyingTo)
+      ? replyingTo
+      : participants().find(matchesReply));
     if (!answering) previous.set(face.look,clip);
     const caption = event!=='victory' && (answering || !!partner);
     const line = { actor, listener, face, clip, event, partner, answering, caption };
@@ -44,8 +47,8 @@ export function createCharacterVoice(track = new Audio(), participants = () => [
       stop();
       if (!line.partner || !canSpeak(actor) || !canSpeak(partner)) return;
       const present = participants();
-      if (present.includes(actor) && present.includes(partner) && faceOf(actor)===face && faceOf(partner)?.look===reply.look) {
-        playLine(partner,event,listener,reply.clip,true);
+      if (present.includes(actor) && present.includes(partner) && faceOf(actor)===face && matchesReply(partner)) {
+        playLine(partner,event,listener,reply.clip,true,actor);
       }
     };
     track.onerror = () => { if (active===line) stop(); };

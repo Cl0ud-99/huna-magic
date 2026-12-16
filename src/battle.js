@@ -27,7 +27,7 @@ function clearPreview(group) {
 }
 const tmp = new THREE.Vector3();
 
-function makePortal(scene, x, z) {
+function makePortal(scene, x, z, playSound = true) {
   const g = new THREE.Group();
   g.position.set(x, 0.08, z);
   const mat = glowMaterial('#a55bff', { transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
@@ -39,7 +39,7 @@ function makePortal(scene, x, z) {
   scene.add(g);
   const p = { g, ring, mat, t: 0, life: 1.25, x, z };
   portals.push(p);
-  ctx.sfx('portal', tmp.set(x, 0.1, z));
+  if (playSound) ctx.sfx('portal', tmp.set(x, 0.1, z));
   return p;
 }
 
@@ -152,11 +152,15 @@ export class Battle {
       if (e && def.eliteHp) e.hp = e.maxHp = def.eliteHp;
       if (e && def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });
+    const portalStep = Math.max(1, Math.ceil(kinds.length / 6));
+    if (kinds.length > 0 && points[0]) ctx.sfx('appear', tmp.set(points[0].x, 0.1, points[0].z));
     kinds.forEach(({kind,slot}, i) => {
       const p = points[i];
-      if (i % 3 === 0) makePortal(this.scene, p.x, p.z);
+      if (i % portalStep === 0) makePortal(this.scene, p.x, p.z, i === 0);
       const e = this.spawnEnemy(kind,p.x,p.z,undefined,undefined,slot);
       if (!e) return;
+      e.spawnAnim = 0.42;
+      this.particles?.emit?.('spawnPop', tmp.set(p.x, 0.25, p.z));
       if (def.boss) e.guard = true; // 院长的护卫：不占召唤上限
       if (def.hpUp) { e.hp += def.hpUp; e.maxHp += def.hpUp; }
     });

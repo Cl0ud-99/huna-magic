@@ -54,7 +54,7 @@ const ULTS = {
         s.burn = 0; s.wet = Math.max(s.wet ?? 0, 3); a.body.userData.burnBy = null;
         const before = a.hp;
         a.hp = Math.min(a.maxHp, a.hp + ULT.heal);
-        if (a.hp > before) ctx.say(a.body, `+${a.hp - before} ♥`, '#7dff8a', { big: true });
+        if (a.hp > before) { ctx.say(a.body, `+${a.hp - before} ♥`, '#7dff8a', { big: true }); ctx.sfx('heal', a.body.pos, { gap: 200 }); }
         ctx.particles.emit('burst', chest(a.body, V()), { color: '#a8f0ff', count: 18, size: 0.12 });
       }
       for (const e of near(enemies(), b.pos, 6)) {
@@ -122,7 +122,8 @@ export function tryUlt(h) {
   ctx.say(h.body, `${h.role.ult?.name ?? '大招'}！`, h.role.color ?? '#ffd66e', { big: true });
   h.visual?.kick?.('nova');
   ctx.shake(0.3);
-  ctx.sfx('ding', h.body.pos);
+  const look = h.role?.look;
+  ctx.sfx(look ? `hero.${look}` : 'ding', h.body.pos);
   u.cast(h);
   ctx.events.emit('ult', { hero: h, id: h.role.id });
   return true;
@@ -178,7 +179,12 @@ export function initUltimates() {
   inited = true;
   const gain = (a, n) => {
     if (!a || a.team !== 'player' || a.energy === undefined || !(n > 0) || (a.ultLock ?? 0) > 0) return;
+    const before = a.energy;
     a.energy = Math.min(ULT.max, a.energy + n);
+    if (a.body?.type === 'player' && a.energy > before) {
+      if (before < ULT.max && a.energy >= ULT.max) ctx.sfx('ready', a.body.pos);
+      else if (Math.floor(before / (ULT.max / 4)) < Math.floor(a.energy / (ULT.max / 4))) ctx.sfx('energy', a.body.pos);
+    }
   };
   ctx.events.on('damage', ({ victim, by, dmg }) => { if (victim?.team === 'enemy') gain(by?.userData?.actor, dmg * ULT.perDamage); });
   ctx.events.on('revive', ({ hero, by }) => { if (by && by !== hero) gain(by, ULT.perRevive); });

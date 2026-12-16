@@ -46,8 +46,9 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
   const original=colors.map(c=>c.clone()), cache=new Map();
   let floor=1, model, pads=[], circles=[], status=null, time=0, stage=1;
   let next, cursor, valves, holder, held, starts, hazards, runner, noticeUntil;
+  let announcedCursor=-1, holdStep=-1;
   function stop(cleared=false) {
-    sweeping=false;status=null;holder=null;runner=null;noticeUntil=0;held=0;valves=[];hazards=null;clearCoolant();model?.draw?.(time);
+    sweeping=false;status=null;holder=null;runner=null;noticeUntil=0;held=0;announcedCursor=-1;holdStep=-1;valves=[];hazards=null;clearCoolant();model?.draw?.(time);
     model?.stop?.();
     model?.supply?.stop();
     if(floor===3){sky.sun.color.set(ARENAS[3].colors[0]);u.uMid.value.set(ARENAS[3].colors[4]);}
@@ -99,11 +100,13 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
     // 预警开始时固定整组，首领转阶段不会临时多喷一口。
     if(time>=next-1.6 && !valves.length) {
       valves=[cursor];
+      ctx.sfx('valveWarn',new Vector3(pads[cursor].x,.2,pads[cursor].z));
       // 另一座桥始终不喷汽，狂怒只缩短间隔。
     }
     if(time>=next) {
       for(const i of valves) {
         const p=pads[i], pos=new Vector3(p.x,.15,p.z);
+        ctx.sfx('valve',pos);
         particles.emit('smoke',pos,{count:22,size:.56,speed:3.8,color:'#fff6da'});
         particles.emit('ring',pos,{color:'#ff903a'});
         for(const a of [...heroes,...enemies]) {
@@ -121,25 +124,39 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
     if(time<next){if(time>=noticeUntil)status='星印 · 顺青色箭头占点';return;}
     const p=pads[cursor];
     if(time-next>=6) {
-      cursor=(cursor+1)%4;next=time;holder=null;runner=null;held=0;
+      cursor=(cursor+1)%4;next=time;holder=null;runner=null;held=0;announcedCursor=-1;holdStep=-1;
       status='星印换位 · 站稳 1 秒';return;
     }
+    if(announcedCursor!==cursor){
+      announcedCursor=cursor;holdStep=-1;
+      ctx.sfx('sigil',new Vector3(p.x,.2,p.z));
+    }
     const eligible=a=>live(a)&&within(a,p)&&canHold(a.body);
-    if(!holder||!eligible(holder)) { holder=heroes.find(eligible);held=0; }
+    const prevHolder=holder;
+    if(!holder||!eligible(holder)) {
+      holder=heroes.find(eligible);
+      if(prevHolder&&!holder&&held>0.05)ctx.sfx('holdFail',new Vector3(p.x,.2,p.z));
+      held=0;holdStep=-1;
+    }
     if(!holder && (!runner||!live(runner))){
       const distance=hero=>Math.hypot(hero.body.pos.x-p.x,hero.body.pos.z-p.z);
       runner=heroes.filter(hero=>hero.body.type==='apprentice' && live(hero) && distance(hero)<20)
         .sort((first,second)=>distance(first)-distance(second))[0];
     }
-    if(holder) held+=Math.min(dt,time-next);
+    if(holder){
+      held+=Math.min(dt,time-next);
+      const stepIdx=Math.min(2,Math.floor(held*3));
+      if(stepIdx>holdStep&&held<1-1e-8){holdStep=stepIdx;ctx.sfx('hold',new Vector3(p.x,.2,p.z),{gap:240});}
+    }
     if(held>=1-1e-8) {
       const pos=new Vector3(p.x,.2,p.z);
       particles.emit('ring',pos,{color:'#73ffff'});particles.emit('spark',pos,{count:32,color:'#fff786'});
       for(const h of heroes) if(live(h)&&!h.ultLock) h.energy=Math.min(ULT.max,h.energy+2);
       for(const e of enemies) if(live(e)&&within(e,p,6)) hit(e.body,{spell:'starSeal',dmg:3});
-      hazards.suppress(time);
+      if(hazards.suppress(time))ctx.sfx('interruptRay',pos);
+      else ctx.sfx('hold',pos,{gap:0});
       model.pulse(time,p);
-      status='星印激活 · 全队回能 +2';noticeUntil=time+1.5;holder=null;runner=null;held=0;
+      status='星印激活 · 全队回能 +2';noticeUntil=time+1.5;holder=null;runner=null;held=0;announcedCursor=-1;holdStep=-1;
       cursor=(cursor+1)%4;next=time+(overload?2:rage?3:4.5);return;
     }
     status=holder?`星印蓄能 ${Math.floor(held*100)}%`:`星印 · 站稳 1 秒（余 ${Math.ceil(6+next-time)} 秒）`;
@@ -188,6 +205,7 @@ export function createArena({scene,physics,particles,sky,fountain,base,setIsland
         if(!p.pipe.visible)continue;
         if(wall ? p.collider!==wall : Math.hypot(pos.x-p.x,pos.z-p.z)>radius+.68)continue;
         physics.removeCircle(p.collider);p.pipe.visible=false;
+        ctx.sfx('coolant',new Vector3(p.x,.3,p.z));
         p.water={x:p.x,z:p.z,radius:coolantRadius,surfaceY:.04,life:6};
         physics.addWater(p.water);p.pool.visible=true;
         particles.emit('splash',new Vector3(p.x,.3,p.z),{strength:6});

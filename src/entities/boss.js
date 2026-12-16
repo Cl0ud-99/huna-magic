@@ -217,6 +217,7 @@ export class Headmaster {
     this.wind = { spell, t: delay, chain };
     this.visual.setSlots(spell.el);
     this.bubble(`${chain ? '连招' : '看招'}：${spell.name}！`);
+    if (chain && this.mapBoss?.look === 'armor') ctx.sfx('armorChain', this.body.pos);
   }
 
   chooseSpell(previous = null) {
@@ -247,7 +248,7 @@ export class Headmaster {
     }
     if (n > 0) {
       this.bubble(this.enraged ? (this.messages.rageSummon ?? '全院勤杂工，给我上！') : (this.messages.summon ?? '院长召唤了勤杂工！'));
-      ctx.sfx('portal', this.body.pos);
+      ctx.sfx(this.mapBoss?.look === 'armor' ? 'armorGuard' : 'summon', this.body.pos);
       this.visual.kick('nova');
     }
   }
@@ -307,7 +308,7 @@ export class Headmaster {
     this.env.particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.2, b.pos.z), { color: '#c9a36a', count: 30, size: 0.16 });
     this.visual.kick('land', 6);
     ctx.shake(0.5);
-    ctx.sfx('bonk', b.pos);
+    ctx.sfx(this.mapBoss?.look === 'armor' ? 'armorStomp' : 'bonk', b.pos);
   }
 
   enrage() {
@@ -315,6 +316,7 @@ export class Headmaster {
     this.bubble(this.messages.rage ?? '老夫要动真格了！');
     this.visual.kick('nova');
     ctx.shake(0.4);
+    ctx.sfx('bossRage', this.body.pos);
     this.env.particles.emit('burst', V().set(this.body.pos.x, this.body.pos.y + 1.2, this.body.pos.z), { color: '#ff5a4a', count: 40, size: 0.18 });
     this.summonT = Math.min(this.summonT, 0.8); // 一进狂怒马上再召一波
     this.corruptT = 1.6; // 紧接着去抢元素石
@@ -392,7 +394,10 @@ export class Headmaster {
       this.env.scene.add(rock);
       this.meteors.push({ x: p.x, z: p.z, gy, t: 0, at: (c.warn ?? 0.9) + i * (c.gap ?? 0.28), R, ring, rock });
     });
-    if (pts.length) ctx.sfx('warn', this.body.pos);
+    if (pts.length) {
+      const sfxId = this.profileId === 'archmage' ? 'fourStars' : this.mapBoss?.look === 'armor' ? 'armorRain' : 'warn';
+      ctx.sfx(sfxId, this.body.pos);
+    }
     return pts.length > 0;
   }
 

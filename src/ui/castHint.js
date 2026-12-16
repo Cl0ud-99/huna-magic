@@ -29,7 +29,7 @@ export function hintPosition(hero, pointer, followCursor, width, height) {
 
 function slot(element) {
   if (!element) return '<span class="hm-rune empty">＋</span>';
-  return `<span class="hm-rune" style="--element:${element.color}">${spellIcon(element.id)}<b data-bind="${element.id}"></b></span>`;
+  return `<span class="hm-rune" style="--element:var(--el-${element.id}, ${element.color})">${spellIcon(element.id)}<b data-bind="${element.id}"></b></span>`;
 }
 
 export function createCastHint(root) {
@@ -61,7 +61,12 @@ export function createCastHint(root) {
       hint.replaceChildren();
       return;
     }
-    const result = list.length===2 ? `<div class="hm-cast-face" style="--element:${spell.color}">${spellIcon(key)}</div>` : '';
+    const faceColor = list.length === 2
+      ? (list[0].id === list[1].id
+        ? `var(--el-${list[0].id}, ${spell.color})`
+        : `color-mix(in srgb, var(--el-${list[0].id}, ${list[0].color}) 50%, var(--el-${list[1].id}, ${list[1].color}))`)
+      : spell.color;
+    const result = list.length===2 ? `<div class="hm-cast-face" style="--element:${faceColor}">${spellIcon(key)}</div>` : '';
     hint.innerHTML = `${slot(list[0])}${result}${slot(list[1])}<strong>炸膛！</strong>`;
     for (const binding of hint.querySelectorAll('[data-bind]')) text(binding, label(binding.dataset.bind));
     attr(hint, 'aria-label', `${list.map(element => element.name).join('加')}，${spell.name}，已装填${list.length}颗`);

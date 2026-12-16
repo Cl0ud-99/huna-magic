@@ -170,7 +170,7 @@ class FieldMonster extends TrialEnemy {
       this.warning.scale.set(this.split?1.6:1,1,this.range/4.95);
     }else this.warning.scale.setScalar(this.radius);
     if(this.fan)this.warning.rotation.y=this.attackFacing;
-    ctx.sfx('warn',this.body.pos);
+    ctx.sfx(`mob.${this.monster.floor}.${this.monster.slot}`,this.body.pos,{gap:700});
   }
 
   think(dt,heroes){

@@ -6,10 +6,11 @@ export function createCampaignPanel(root,{onChange}={}){
   const el=document.createElement('div');el.className='hm-campaign';el.hidden=true;
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','hm-campaign-title');
   const card=document.createElement('section');card.className='hm-campaign-card';el.appendChild(card);root.appendChild(el);
-  let choose=null,buttons=[],readyAt=0;
+  let choose=null,buttons=[],readyAt=0,revealTimer=null;
   const heldActivation=new Set();
   function close(){
-    if(el.hidden)return;
+    if(revealTimer!==null){clearTimeout(revealTimer);revealTimer=null;}
+    if(el.hidden){choose=null;heldActivation.clear();return;}
     el.hidden=true;choose=null;heldActivation.clear();
     window.removeEventListener('keydown',onKey,true);window.removeEventListener('keyup',onKeyUp,true);onChange?.(false);
   }
@@ -28,7 +29,7 @@ export function createCampaignPanel(root,{onChange}={}){
     }
   }
   function showReward(options,onChoose,info={}){
-    close();card.replaceChildren();choose=onChoose;buttons=[];readyAt=performance.now()+450;
+    close();card.replaceChildren();choose=onChoose;buttons=[];readyAt=0;
     const title=document.createElement('h2');title.id='hm-campaign-title';title.textContent=info.final?'毕业礼物':'课间抽卡';
     const counts={};
     for(const id of info.build??[]) counts[id]=(counts[id]??0)+1;
@@ -50,8 +51,23 @@ export function createCampaignPanel(root,{onChange}={}){
       buttons.push(button);list.appendChild(button);
     }
     const note=document.createElement('small');note.textContent=info.final?'领完看成绩单':info.floorEnd?'下一站满血出发，保留能量和成长':'全员起立，回复 1 心，至少保留 3 心';
-    card.append(title,sub,list,note);el.hidden=false;
-    window.addEventListener('keydown',onKey,true);window.addEventListener('keyup',onKeyUp,true);onChange?.(true);buttons[0]?.focus({preventScroll:true});
+    if(info.stage){
+      const ribbon=document.createElement('div');ribbon.className='hm-campaign-clear-ribbon';
+      ribbon.textContent=info.final?`🎓 ${info.floor}-${info.stage} 终极首领击破！`:info.floorEnd?`🏆 ${info.floor}-${info.stage} 首领击破！`:`✨ ${info.floor}-${info.stage} 清场过关！`;
+      card.append(ribbon,title,sub,list,note);
+    }else card.append(title,sub,list,note);
+    const reveal=()=>{
+      revealTimer=null;
+      if(!choose)return;
+      readyAt=performance.now()+450;
+      el.hidden=false;
+      window.addEventListener('keydown',onKey,true);window.addEventListener('keyup',onKeyUp,true);
+      info.onReveal?.();info.onTurnCard?.();onChange?.(true);buttons[0]?.focus({preventScroll:true});
+    };
+    const reduced=typeof globalThis.matchMedia==='function'&&globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const delay=Number.isFinite(info.delayMs)&&info.delayMs>0?(reduced?Math.min(250,info.delayMs):info.delayMs):0;
+    if(delay>0) revealTimer=setTimeout(reveal,delay);
+    else reveal();
   }
   return {showReward,close,get isOpen(){return !el.hidden;}};
 }

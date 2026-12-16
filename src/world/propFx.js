@@ -40,6 +40,7 @@ export function createPropFx(scene, physics, particles, api) {
     }
     explode(c, { by: p.by, spell: 'barrel', dmg: 2, shake: 0.6 });
     ctx.say(c, '轰！', '#ff8a2a');
+    ctx.sfx('crystal', c);
     ctx.events.emit('barrelBoom', { pos: c, by: p.by });
   }
 
@@ -63,6 +64,7 @@ export function createPropFx(scene, physics, particles, api) {
     particles.emit('burst', c, { color: '#e8bb84', count: 14, size: 0.09 });
     particles.emit('land', tmp.copy(c).setY(c.y - 0.4), { radius: 0.5, strength: 8 });
     ctx.shake(0.15);
+    ctx.sfx('crate', c);
     ctx.events.emit('crateBreak', { pos: c });
   }
 

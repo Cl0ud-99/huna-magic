@@ -5,8 +5,14 @@ import { basename } from 'node:path';
 
 const directory = new URL('./', import.meta.url);
 const voices = readdirSync(new URL('voices/', directory)).filter(name=>name.endsWith('.mp3')).sort();
+const battleTracks = readdirSync(new URL('../../public/audio/music/', directory)).filter(name=>/^[ABC]\d{2}\.mp3$/.test(name)).sort();
 const levels = {};
-for (const path of [...voices.map(name=>'voices/'+name), 'rollcall.mp3', 'menu/assembly.mp3']) {
+for (const path of [
+  ...voices.map(name=>'voices/'+name),
+  'rollcall.mp3',
+  'menu/assembly.mp3',
+  ...battleTracks.map(name=>'../../public/audio/music/'+name),
+]) {
   const file = fileURLToPath(new URL(path, directory));
   const result = spawnSync('ffmpeg', ['-hide_banner','-nostats','-threads','1','-i',file,
     '-af','loudnorm=I=-19:TP=-1.5:LRA=7:print_format=json','-f','null','-'], {encoding:'utf8', windowsHide:true});

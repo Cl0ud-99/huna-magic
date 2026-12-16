@@ -6,7 +6,7 @@ const levels = {...defaults};
 const buses = {};
 const sources = new WeakMap();
 const speaking = new Set();
-let context, effects;
+let context, effects, analyser, bins;
 
 try {
   const saved = JSON.parse(localStorage.getItem(key));
@@ -85,4 +85,19 @@ export function routeMedia(track,id,channel='voice',volume=.64) {
     }
   }
   trim.gain.value = clipGain(id,channel,volume);
+}
+
+export function musicEnergy() {
+  if (!context || context.state !== 'running' || !buses.music || !context.createAnalyser) return 0;
+  if (!analyser) {
+    analyser = context.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.82;
+    bins = new Uint8Array(analyser.frequencyBinCount);
+    buses.music.connect(analyser);
+  }
+  analyser.getByteFrequencyData(bins);
+  let sum = 0;
+  for (let i = 1; i <= 14; i++) sum += bins[i];
+  return Math.min(1, sum / (14 * 255 * 0.72));
 }

@@ -86,7 +86,7 @@ export function createScreens(root, callbacks) {
       </div>
       <div class="hm-menu-hint" role="note" aria-label="操作说明">
         <span><kbd class="w" data-bind="move">WASD</kbd>移动 <kbd class="w" data-bind="dash">Shift</kbd>冲刺</span>
-        <span><kbd class="el" style="--c:#ff5a2a" data-bind="fire">Q</kbd><kbd class="el" style="--c:#29c7ff" data-bind="water">F</kbd><kbd class="el" style="--c:#ffe135" data-bind="lightning">E</kbd><kbd class="el" style="--c:#b5895a" data-bind="rock">R</kbd>装填元素</span>
+        <span><kbd class="el" style="--c:var(--el-fire, #ff5a2a)" data-bind="fire">Q</kbd><kbd class="el" style="--c:var(--el-water, #29c7ff)" data-bind="water">F</kbd><kbd class="el" style="--c:var(--el-lightning, #ffe135)" data-bind="lightning">E</kbd><kbd class="el" style="--c:var(--el-rock, #b5895a)" data-bind="rock">R</kbd>装填元素</span>
         <span><kbd class="w">左键</kbd>前放 <kbd class="w">右键</kbd>自放 <kbd class="w" data-bind="ult">G</kbd>大招</span>
         <span class="hm-extra-key"><kbd class="w">中键</kbd>转视角</span><span class="hm-extra-key"><kbd class="w">Tab</kbd>图鉴</span>
         <span class="hm-zoom-tip"><i class="in"><kbd class="w">滚轮</kbd> 放大看角色</i><i class="out">指向角色看属性　<kbd class="w">Esc</kbd> 返回</i></span>
@@ -252,10 +252,11 @@ export function createScreens(root, callbacks) {
     if (s === 'MENU') refreshResume();
     roleCard(null);
     const playing = s === 'PLAYING' || s === 'WAVE_CLEAR';
+    const showHud = playing || s === 'CAMP_REWARD';
     screenVisible(menu, s === 'MENU');
     flag(menu, 'hide', s !== 'MENU');
-    screenVisible(hud, playing);
-    flag(hud, 'show', playing);
+    screenVisible(hud, showHud);
+    flag(hud, 'show', showHud);
     const results = s === 'VICTORY' || s === 'DEFEAT';
     screenVisible(awardsEl, results);
     flag(awardsEl, 'show', results);
@@ -275,7 +276,14 @@ export function createScreens(root, callbacks) {
   }
 
   function showAwards(result, stats) {
-    renderAwards(awardsEl.querySelector('.hm-award-card'), result, stats, callbacks.onRestart, callbacks.onRetry);
+    renderAwards(
+      awardsEl.querySelector('.hm-award-card'),
+      result,
+      stats,
+      callbacks.onRestart,
+      callbacks.onRetry,
+      () => root.querySelector('[data-act="mute"]')?.getAttribute('aria-pressed') === 'true',
+    );
     state(result);
   }
 

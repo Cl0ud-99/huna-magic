@@ -24,21 +24,24 @@ function dialogue(look='spring') {
   return {speaker,partner,listener,cast,played,track,speech,ask,captions};
 }
 
-test('战斗原声问答的气泡跟随说话人，静音收起，结算不弹气泡',()=>{
+test('战斗原声三连对话的气泡跟随说话人，静音收起，结算不弹气泡',()=>{
   const {speaker,partner,track,speech,ask,captions} = dialogue();
   ask();
   assert.deepEqual(captions.at(-1),{actor:speaker,text:'蚁人去哪了？',mood:'sus'});
   track.onended();
   assert.deepEqual(captions.at(-1),{actor:partner,text:'蚁人在老地方',mood:'sly'});
+  track.onended();
+  assert.deepEqual(captions.at(-1),{actor:speaker,text:'扎啤吧浣彩霞，你懂啥呀？你个土鳖松鼠。',mood:'angry'});
   speech.stop();
   assert.equal(captions.at(-1),null);
   const ending = dialogue();
   ending.ask('victory');
   ending.track.onended();
+  ending.track.onended();
   assert.deepEqual(ending.captions,[]);
 });
 
-test('灭建国问完后只接一次，答句切换到同场搭档的脸和距离',()=>{
+test('灭建国问完后接浣彩霞答句再反呛收尾，切换同场搭档与原声主的脸和距离',()=>{
   for (const look of ['spring','armor']) {
     for (const event of ['ult','kill','victory']) {
       const {speaker,partner,listener,played,track,speech,ask} = dialogue(look);
@@ -58,12 +61,18 @@ test('灭建国问完后只接一次，答句切换到同场搭档的脸和距�
       assert.deepEqual(played,[clips.snapAntWhere.url,clips.snapAntPlace.url]);
       track.onended();
       assert.equal(partner.visual.m.face.mode,null);
+      assert.equal(speaker.visual.m.face.mode,'angry');
+      assert.equal(track.volume,.64);
+      speech.play(listener,'ult',listener,()=>0);
+      assert.deepEqual(played,[clips.snapAntWhere.url,clips.snapAntPlace.url,clips.snapSquirrel.url]);
+      track.onended();
+      assert.equal(speaker.visual.m.face.mode,null);
       assert.equal(track.onended,null);
     }
   }
 });
 
-test('搭档缺席、问话中离场或倒地、静音、音频失败都取消接话',()=>{
+test('搭档缺席、问话或接话中离场或倒地、静音、音频失败都取消后续接话',()=>{
   for (const reason of ['absent','left','downed','dead','muted','error']) {
     const {speaker,partner,cast,played,track,speech,ask} = dialogue();
     if (reason==='absent') cast.pop();
@@ -79,6 +88,22 @@ test('搭档缺席、问话中离场或倒地、静音、音频失败都取消�
     endQuestion();
     assert.equal(played.length,1,reason);
     assert.equal(speaker.visual.m.face.mode,null);
+  }
+  for (const reason of ['left','downed','dead','muted','error']) {
+    const {speaker,partner,cast,played,track,speech,ask} = dialogue();
+    ask();
+    track.onended();
+    assert.equal(played.length,2);
+    const endAnswer = track.onended;
+    if (reason==='left') cast.shift();
+    if (reason==='downed') speaker.state = 'downed';
+    if (reason==='dead') partner.dead = true;
+    if (reason==='muted') speech.stop();
+    if (reason==='error') track.onerror();
+    speech.update();
+    endAnswer();
+    assert.equal(played.length,2,'turn2:'+reason);
+    assert.equal(partner.visual.m.face.mode,null);
   }
 });
 

@@ -94,7 +94,7 @@ function drop(key,point,impact){
 function heal(body,amount){
   const hero=body.userData.actor,before=hero.hp;
   hero.hp=Math.min(hero.maxHp,hero.hp+amount);
-  if(hero.hp>before)ctx.say(body,`+${hero.hp-before} ♥`,'#7dff8a');
+  if(hero.hp>before){ctx.say(body,`+${hero.hp-before} ♥`,'#7dff8a');ctx.sfx('heal',body.pos,{gap:200});}
 }
 
 function strawberry(point){
@@ -111,6 +111,7 @@ function strawberry(point){
     if(!friend)return;
     heal(friend,1);
     ctx.particles.emit('burst',fruit.position,{color:'#ff99cb',count:9,size:.1});
+    ctx.sfx('pickup',fruit.position);
     return true;
   });
 }
@@ -252,7 +253,7 @@ export function guestUltimate(key){
       case 'leopard':{
         wave(origin.clone().addScaledVector(direction,3.5),3.5,color);ctx.sfx('zap',origin);
         for(const {body} of cone(origin,direction,7,.94,caster))if(body.userData.actor?.team==='enemy'){
-          if(body.onIce)ctx.particles.emit('burst',body.pos,{color:'#b8efff',count:16,size:.22});
+          if(body.onIce){ctx.particles.emit('burst',body.pos,{color:'#b8efff',count:16,size:.22});ctx.sfx('shatter',body.pos,{gap:180});}
           strike(body,{dmg:body.onIce?5:3,stun:1,impulse:push(body,origin,9)});
         }
         break;

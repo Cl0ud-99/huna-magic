@@ -18,7 +18,7 @@ import { rock as rockSpell } from './single.js';
 export const STONE_POWER = { time: 15, near: 3, hitGain: 0.2, hitCd: 0.5, sensorR: 1.3, sensorTop: 4.2, enabled: true };
 const COLOR = { fire: '#ff7a3a', lightning: '#ffe14a', water: '#6fdcff', rock: '#ffb862' };
 const NAME = { fire: '火石爆发！烈焰新星', lightning: '雷石爆发！雷暴连锁', water: '水石爆发！治愈涌泉', rock: '石石爆发！石甲震地' };
-const SFX = { fire: 'fireball', lightning: 'zap', water: 'splash', rock: 'rock' };
+const SFX = { fire: 'stoneFire', lightning: 'stoneZap', water: 'stoneWater', rock: 'stoneRock' };
 const WAVE = { fire: 6, lightning: 3, water: 6, rock: 4 };
 const ZONE_EL = { fire: ['fire'], ice: ['water'], shock: ['water', 'lightning'] };
 const TAU = Math.PI * 2;
@@ -59,6 +59,7 @@ function bump(st) {
   st.charge = Math.min(1, (st.charge ?? 0) + STONE_POWER.hitGain);
   st.burst = Math.max(st.burst ?? 0, 0.35);
   ctx.particles.emit('spark', centerOf(st), { color: COLOR[st.id], count: 10 });
+  ctx.sfx('stoneUp', centerOf(st));
   return true;
 }
 
@@ -196,7 +197,7 @@ const EFFECT = {
     for (const a of allies()) {
       const b = a.body;
       b.statuses.burn = 0;
-      if (a.hp < a.maxHp) { a.hp = Math.min(a.maxHp, a.hp + 1); ctx.say(b, '+1 血', '#7fe9ff'); }
+      if (a.hp < a.maxHp) { a.hp = Math.min(a.maxHp, a.hp + 1); ctx.say(b, '+1 血', '#7fe9ff'); ctx.sfx('heal', b.pos, { gap: 200 }); }
       ctx.particles.emit('splash', V(b.pos.x, b.pos.y + 0.2, b.pos.z), { strength: 3 });
     }
     for (const e of enemies()) if (flat(st, e.body.pos.x, e.body.pos.z) < 6 + e.body.radius) hit(e.body, { by: null, dmg: 0, water: true, spell: 'stone-water' });
@@ -225,7 +226,7 @@ export function corruptStone(st) {
   const at = centerOf(st);
   ctx.particles.emit('smoke', at, { count: 16, size: 0.4, colors: ['#4a2a6e', '#7b3fc4'] });
   ctx.say(V(st.x, at.y + 1.8, st.z), '元素石被污染了！打它一下净化', '#c18cff', { big: true });
-  ctx.sfx('overload', at);
+  ctx.sfx('corrupt', at);
   ctx.events.emit('stoneCorrupt', { id: st.id });
   return true;
 }
@@ -238,7 +239,7 @@ export function purifyStone(st, by = null, quiet = false) {
   const at = centerOf(st);
   ctx.particles.emit('burst', at, { color: COLOR[st.id], count: 24, size: 0.14 });
   ctx.say(V(st.x, at.y + 1.8, st.z), '净化！', COLOR[st.id], { big: true });
-  ctx.sfx('harp', at);
+  ctx.sfx('purify', at);
   ctx.events.emit('stonePurify', { id: st.id, by });
   return true;
 }

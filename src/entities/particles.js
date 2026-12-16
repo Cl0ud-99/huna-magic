@@ -174,6 +174,26 @@ const PRESETS = {
   burst(ps, pos, o) {
     for (let i = 0; i < (o.count ?? 22); i++) ps.spawn({ pos, vel: sphereDir(V, rnd(2, 7)), life: rnd(0.3, 0.55), size: o.size ?? 0.1, sizeEnd: 0.02, color: o.color ?? '#ffffff', drag: 3, glow: true });
   },
+  clear(ps, pos) {
+    const confetti = ['#ffd93d', '#ff7096', '#4be3b5', '#9d7bff', '#ff9b42'];
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rnd(2.0, 5.0);
+      ps.spawn({ pos: P.set(pos.x, pos.y + 0.9, pos.z), vel: V.set(Math.cos(a) * sp, rnd(4.6, 8.2), Math.sin(a) * sp), life: rnd(0.95, 1.45), size: rnd(0.11, 0.17), sizeEnd: 0.03, color: confetti[i % confetti.length], gravity: -9, drag: 1.3 });
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ps.spawn({ pos: P.set(pos.x + Math.cos(a) * 0.5, pos.y + 0.08, pos.z + Math.sin(a) * 0.5), vel: V.set(Math.cos(a) * 4.6, 0.55, Math.sin(a) * 4.6), life: 0.6, size: 0.12, sizeEnd: 0.03, color: i % 2 ? '#ffd93d' : '#ff9b42', drag: 3.0 });
+    }
+  },
+  spawnPop(ps, pos) {
+    const cols = ['#d49bff', '#ffe07d', '#ffffff'];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
+      const sp = rnd(1.2, 3.0);
+      ps.spawn({ pos: P.set(pos.x, pos.y + 0.12, pos.z), vel: V.set(Math.cos(a) * sp, rnd(1.6, 3.6), Math.sin(a) * sp), life: rnd(0.32, 0.52), size: 0.09, sizeEnd: 0.015, color: cols[i % cols.length], drag: 2.5, glow: true });
+    }
+  },
   trail(ps, pos, o) {
     ps.spawn({ pos: P.copy(pos).add(sphereDir(V, 0.05)), vel: sphereDir(V, 0.4), life: 0.28, size: o.size ?? 0.14, sizeEnd: 0.02, color: o.color, glow: true });
   },

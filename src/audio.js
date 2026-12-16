@@ -1,4 +1,13 @@
 import { sharedAudio, inputBus } from './audioMix.js';
+import { playSfx, preloadSfx, preloadSfxGroup, stopAllSfx } from './soundBank.js';
+
+const CORE_SFX = [
+  'select', 'fire.cast', 'water.cast', 'lightning.cast', 'rock.cast',
+  'fire.hit', 'water.hit', 'lightning.hit', 'rock.hit', 'blast', 'dash', 'land',
+  'hurt', 'allyHit', 'foeHit', 'poof', 'target', 'portal', 'win', 'lose',
+  'clear', 'count', 'go', 'deal',
+  'fire.slot', 'water.slot', 'lightning.slot', 'rock.slot', 'prepare',
+];
 const PRESETS = {
   fire:[260,110], fireball:[130,65], water:[520,210], splash:[440,180], zap:[1200,140], rock:[170,60],
   anvil:[125,50], anvil100t:[720,180], ice:[600,1500], steam:[230,90], laser:[150,390], magnet:[90,42],
@@ -16,9 +25,18 @@ const VOWELS = [[0.78,1.42],[1.08,0.86],[1.38,1.14],[0.92,1.72],[1.22,1.32],[0.6
 
 export function createAudio(stopSpeech) {
   let ac = null, master = null, comp = null, noiseBuffer = null, muted = false, unlocked = false, pendingUnlock = null;
+  let preloaded = false, listener = null;
   const active = new Set(), last = new Map();
   const stats = { sounds:0, voicesCreated:0, voicesStolen:0, throttled:0, ignoredBeforeUnlock:0, stopped:0 };
   const ready = () => !!(ac && unlocked && ac.state === 'running' && !muted);
+  function warmCore() {
+    if (preloaded) return;
+    preloaded = true;
+    preloadSfx(CORE_SFX);
+    preloadSfxGroup('spell', 'team', 'body', 'end');
+    preloadSfx(['appear', 'backup', 'foeHit', 'poof', 'guard', 'fuse', 'killChain',
+      'rear', 'hook', 'reeled', 'chant', 'ritual', 'eliteRage', 'eliteJump', 'eliteFall', 'portal']);
+  }
 
   function initAudio() {
     if (ac) return true;
@@ -40,10 +58,14 @@ export function createAudio(stopSpeech) {
 
   function unlock() {
     if (!initAudio()) return Promise.resolve(false);
-    if (ac.state === 'running') { unlocked = true; return Promise.resolve(true); }
+    if (ac.state === 'running') { unlocked = true; warmCore(); return Promise.resolve(true); }
     if (pendingUnlock) return pendingUnlock;
     try {
-      const attempt = Promise.resolve(ac.resume()).then(() => { unlocked = ac.state === 'running'; return unlocked; }, () => { unlocked = false; return false; });
+      const attempt = Promise.resolve(ac.resume()).then(() => {
+        unlocked = ac.state === 'running';
+        if (unlocked) warmCore();
+        return unlocked;
+      }, () => { unlocked = false; return false; });
       pendingUnlock = attempt;
       attempt.then(() => { if (pendingUnlock === attempt) pendingUnlock = null; });
       return attempt;
@@ -155,9 +177,14 @@ export function createAudio(stopSpeech) {
   function play(name, pos, opts = {}) {
     name = String(name || ''); opts = opts && typeof opts === 'object' ? opts : {};
     if (!ready()) { stats.ignoredBeforeUnlock++; return false; }
-    if (name === 'gibberish') return playGibberish(opts.voice || 'player', opts.n ?? 4, opts);
+    if (name === 'gibberish') {
+      if (playSfx('chatter', { pos, listener, vol: 0.9, gap: opts.gap })) { stats.sounds++; return true; }
+      return playGibberish(opts.voice || 'player', opts.n ?? 4, opts);
+    }
     if (throttled(name, opts)) return false;
     stats.sounds++;
+    const defer = !Object.hasOwn(PRESETS, name) && !['fuse', 'harp', 'victory', 'defeat', 'anvil100t', 'baa', 'cluck'].includes(name);
+    if (playSfx(name, { pos, listener, small: opts.small, gap: opts.gap, defer })) return true;
     if (name === 'fuse') { playFuse(opts.progress); return true; }
     if (name === 'harp') { playHarp(opts.progress); return true; }
     if (name === 'victory') {
@@ -177,6 +204,7 @@ export function createAudio(stopSpeech) {
       const p = VOICES.chicken; formant(350,0.075,p,[0.72,1.35],0,0.05); formant(295,0.09,p,[1.26,0.92],0.085,0.048);
       hiss(0.045,{type:'bandpass',cutoff:1650,vol:0.018,delay:0.045}); return true;
     }
+    if (!Object.hasOwn(PRESETS, name)) return true;
     const [a,b] = PRESETS[name] || [280,120];
     const duration = name === 'whistle' ? 0.5 : name === 'laser' ? 0.13 : name === 'portal' ? 0.52 : name === 'overload' ? 0.42 : 0.2;
     const type = ['ice','zap','clang','ding','boing','charge','portal','overload'].includes(name) ? 'triangle' : ['boom','anvil','thud','splat'].includes(name) ? 'sine' : 'sawtooth';
@@ -192,6 +220,7 @@ export function createAudio(stopSpeech) {
   }
   function stopAll() {
     stopSpeech?.();
+    stopAllSfx();
     for (const v of [...active]) { releaseVoice(v,true); stats.stopped++; }
   }
   function setMuted(value) {
@@ -201,8 +230,9 @@ export function createAudio(stopSpeech) {
     return muted;
   }
   function toggleMute() { return setMuted(!muted); }
+  function setListener(fn) { listener = fn; }
   function debugSnapshot() {
     return Object.freeze({initialized:!!ac,unlocked:!!(unlocked && ac?.state === 'running'),contextState:ac?.state ?? 'uninitialized',muted,activeVoices:active.size,maxVoices:MAX_VOICES,...stats});
   }
-  return { play, playGibberish, toggleMute, setMuted, stopAll, unlock, get muted(){return muted;}, get debugState(){return debugSnapshot();} };
+  return { play, playGibberish, toggleMute, setMuted, setListener, stopAll, unlock, get muted(){return muted;}, get debugState(){return debugSnapshot();} };
 }

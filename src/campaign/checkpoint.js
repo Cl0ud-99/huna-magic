@@ -1,5 +1,5 @@
 import { COMBAT, ULT } from '../config.js';
-import { ROLES, ROLE_ORDER, validLineup } from '../roles.js';
+import { ROLES, ROLE_ORDER, RELEASED, validLineup } from '../roles.js';
 import { CampaignRun } from './run.js';
 import { CAMPAIGN_ORDER } from './route.js';
 import { restoreStudentLooks } from '../cast.js';
@@ -8,11 +8,12 @@ const KEY = 'huna-magic.campaign';
 const VERSION = 1;
 const PROGRESS_KEY = 'huna-magic.stations.v1';
 
-export function createProgress(getStorage = () => globalThis.localStorage) {
+export function createProgress(getStorage = () => globalThis.localStorage, scope = 'classic') {
+  const storageKey = scope === 'classic' ? PROGRESS_KEY : `${PROGRESS_KEY}.${scope}`;
   let completed = 0;
   function read() {
     try {
-      const saved = Number(getStorage().getItem(PROGRESS_KEY));
+      const saved = Number(getStorage().getItem(storageKey));
       if (Number.isInteger(saved) && saved >= 0 && saved <= CAMPAIGN_ORDER.length) completed = Math.max(completed,saved);
     } catch {}
     return completed;
@@ -20,7 +21,7 @@ export function createProgress(getStorage = () => globalThis.localStorage) {
   function record(run) {
     if (!run.linear || run.practice || !run.cleared || run.pendingReward || !run.current.boss) return;
     completed = Math.max(read(),run.current.station);
-    try { getStorage().setItem(PROGRESS_KEY,String(completed)); } catch {}
+    try { getStorage().setItem(storageKey,String(completed)); } catch {}
   }
   return {read,record};
 }
@@ -53,8 +54,16 @@ function copyStats(source) {
 }
 
 function accepts(slot,run) {
-  if (slot==='story') return run.linear;
-  if (slot==='free') return !!run.route && !run.linear;
+  const base = slot.split('.')[0];
+  if (base==='story') return run.linear;
+  if (base==='free') return !!run.route && !run.linear;
+  return true;
+}
+
+function acceptsParty(slot,solo) {
+  const [,scope] = slot.split('.');
+  if (scope==='solo') return solo===true;
+  if (scope==='squad') return solo===false;
   return true;
 }
 
@@ -68,9 +77,10 @@ function decode(raw,slot) {
   const run = CampaignRun.fromSnapshot(data.run);
   const stats = copyStats(data.stats);
   if (!run || !stats || !accepts(slot,run)) return null;
-  if (slot!=='classic' && (!data.looks || data.playerRole!=='master')) return null;
+  const base = slot.split('.')[0];
+  if (base!=='classic' && (!data.looks || data.playerRole!=='master')) return null;
   const solo = data.solo === true, boost = data.boost === true;
-  if ((solo && (slot==='classic' || Object.keys(data.heroes ?? {}).length!==1)) || (boost && !solo)) return null;
+  if ((solo && (base==='classic' || Object.keys(data.heroes ?? {}).length!==1)) || (boost && !solo) || !acceptsParty(slot,solo)) return null;
   const bonus = run.build.filter(id => id === 'vitality').length + Number(boost);
   const heroes = {};
   for (const id of solo ? ['master'] : ROLE_ORDER) {
@@ -95,6 +105,7 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage, sl
   function save(run, team, stats) {
     if (!run || run.practice || !accepts(slot,run) || run.cleared || run.finished || run.pendingReward) return false;
     const solo = team.length===1;
+    if (!acceptsParty(slot,solo)) return false;
     const boost = solo && team[0].role.hp===ROLES.master.hp+1;
     if (run.index === 0) saved = null; // 明确从头开始才可替换其他战役
     const heroes = Object.fromEntries(team.map(hero => [hero.role.id, {
@@ -102,7 +113,9 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage, sl
       hp: Math.max(1, hero.hp), energy: hero.energy,
       snapCooldown: hero.snapCooldown || undefined,
     }]));
-    const looks = ROLE_ORDER.map(id => team.find(hero => hero.role.id === id)?.role.look ?? ROLES[id].look);
+    const looks = solo
+      ? [...new Set([team[0].role.look, ...ROLE_ORDER.map(id => ROLES[id].look), ...RELEASED])].slice(0, ROLE_ORDER.length)
+      : ROLE_ORDER.map(id => team.find(hero => hero.role.id === id)?.role.look ?? ROLES[id].look);
     entry = JSON.stringify({ version: VERSION, run: run.snapshot(), playerRole: team[0].role.id,
       heroes, looks, solo, boost, stats: copyStats(stats), stamp: globalThis.crypto?.randomUUID?.() ?? Date.now() });
     try {
@@ -115,8 +128,21 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage, sl
   }
 
   function read() {
+    const [base, scope] = slot.split('.');
     try {
-      const raw = getStorage().getItem(key);
+      const storage = getStorage();
+      let raw = storage.getItem(key);
+      if (!raw && cleared === null && (scope==='solo' || scope==='squad')) {
+        const legacyKey = `${KEY}.${base}`;
+        const legacyRaw = storage.getItem(legacyKey);
+        if (legacyRaw && decode(legacyRaw,slot)) {
+          raw = legacyRaw;
+          try {
+            storage.setItem(key,legacyRaw);
+            storage.removeItem(legacyKey);
+          } catch {}
+        }
+      }
       if (entry && entry !== saved && (!saved || raw === saved)) return entry;
       return raw === cleared ? null : raw;
     } catch { return entry; }

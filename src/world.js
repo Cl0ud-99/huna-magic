@@ -13,6 +13,7 @@ import { createContactShadows } from './world/contactShadows.js';
 import { createGroundDetail } from './world/groundDetail.js';
 import { createVista } from './world/vista.js';
 import { createElementStones } from './world/elementStones.js';
+import { ctx } from './spells/core.js';
 
 const POOL2 = ISLAND.poolRadius ** 2;
 const RIM2 = ISLAND.rimOuter ** 2;
@@ -73,12 +74,14 @@ export function createWorld({ scene, physics, particles }) {
   physics.on('splash', (e) => {
     particles.emit('splash', v.set(e.x, e.y, e.z), { strength: e.strength });
     fountain.ripple(e.x, e.z, 0.6 + e.strength * 0.08);
+    if (arena.floor === 1 && e.x * e.x + e.z * e.z <= POOL2) ctx.sfx('fountain', v, { gap: 240 });
   });
   physics.on('land', (e) => {
     const b = e.body;
     if (b.inWater) {
       particles.emit('splash', v.set(b.pos.x, ISLAND.waterY, b.pos.z), { strength: e.impact });
       fountain.ripple(b.pos.x, b.pos.z, 0.5 + e.impact * 0.05);
+      if (arena.floor === 1 && b.pos.x * b.pos.x + b.pos.z * b.pos.z <= POOL2) ctx.sfx('fountain', v, { gap: 240 });
     } else if (e.impact > 3) {
       particles.emit('land', v.copy(b.pos), { radius: b.radius, strength: e.impact });
     }

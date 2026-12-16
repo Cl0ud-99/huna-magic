@@ -20,10 +20,10 @@ function marker(root,geometry,tint,x,z,opacity){
 function pinball(model,physics){
   const rebounds=new WeakMap(),contacts=new WeakMap();
   const bonus=new Map();
-  let charge=0,boost=0,next=4,side=0,remaining;
+  let charge=0,boost=0,next=4,side=0,remaining,flipperWarnedAt=-Infinity;
   const rails=[],off=[];
   function start(stage,boss){
-    charge=boost=side=0;next=4;
+    charge=boost=side=0;next=4;flipperWarnedAt=-Infinity;
     remaining=stage===6&&boss?.skill==='charge'?new Set([0,3]):null;
     model.gate.visible=stage<4;
     const rail=(ax,az,bx,bz)=>rails.push(physics.addSegment({ax,az,bx,bz,height:2,thickness:.33,restitution:0}));
@@ -49,6 +49,7 @@ function pinball(model,physics){
       if(physics.time<(rebounds.get(body)??0))return;
       const enemy=actor.team==='enemy';
       rebounds.set(body,physics.time+(enemy ? .22 : 2));
+      ctx.sfx(rails.includes(src)?'rail':remaining?.has(src.bumper)?'litShroom':'mushroom',body.pos);
       const east=src.bumper!==undefined?body.pos.x-src.x:-body.pos.x;
       const south=src.bumper!==undefined?body.pos.z-src.z:-body.pos.z;
       const factor=(enemy?17:8)/(Math.hypot(east,south)||1);
@@ -82,10 +83,11 @@ function pinball(model,physics){
     if(boost>0){
       boost=Math.max(0,boost-dt);
       for(const [hero,token] of bonus)if(hero.shieldToken===token)hero.shieldT=boost;
-      if(!boost)clearBonus();
+      if(!boost){clearBonus();ctx.sfx('luckEnd',heroes[0]?.body?.pos);}
     }
     if(charge>=6){
       boost=8;charge=0;
+      ctx.sfx('luck',heroes[0]?.body?.pos);
       for(const hero of heroes.filter(active)){
         if(!hero.shield){
           hero.shieldToken=(hero.shieldToken??0)+1;hero.shield=1;hero.shieldT=hero.shieldDur=8;bonus.set(hero,hero.shieldToken);
@@ -99,7 +101,12 @@ function pinball(model,physics){
       const ready=stage>=4&&side===index&&time>=next-1;
       mesh.rotation.y=(index?1:-1)*(ready ? .36-.94*(time-next+1)**4 : .36);highlight(mesh,ready);
     });
+    if(stage>=4&&time>=next-1&&flipperWarnedAt!==next){
+      flipperWarnedAt=next;
+      ctx.sfx('flipperWarn',{x:side?7:-7,y:.2,z:14});
+    }
     if(stage>=4&&time>=next){
+      ctx.sfx('flipper',{x:side?7:-7,y:.2,z:14});
       for(const actor of [...heroes,...enemies]){
         const {pos,vel}=actor.body;
         if(!nearGround(actor)||Math.abs(pos.x-(side?7:-7))>4||Math.abs(pos.z-14)>2.9)continue;
@@ -117,16 +124,23 @@ function pinball(model,physics){
 }
 
 function valley(model){
-  let winds,charge,next,cursor,notice;
+  let winds,charge,next,cursor,notice,flagWarnedAt=-Infinity;
   function start(){
     winds=lanes.map(lane=>({...lane,sign:1,ready:0,entered:new Set()}));
-    charge=cursor=notice=0;next=12;
+    charge=cursor=notice=0;next=12;flagWarnedAt=-Infinity;
   }
   function step(time,dt,heroes,enemies,stage){
     const changing=stage===4?1:stage>=5?cursor%2*2:-1;
     model.busy=changing>=0&&time>=next-2;
+    if(changing>=0&&time>=next-2&&flagWarnedAt!==next){
+      flagWarnedAt=next;
+      const w=winds[changing];
+      ctx.sfx('flag',{x:w.x,y:.5,z:w.z});
+    }
     if(changing>=0&&time>=next){
-      winds[changing].sign*=-1;winds[changing].entered.clear();next+=12;cursor++;
+      const w=winds[changing];
+      w.sign*=-1;w.entered.clear();next+=12;cursor++;
+      ctx.sfx('reverse',{x:w.x,y:.5,z:w.z});
     }
     const actors=[...heroes,...enemies].filter(nearGround);
     for(const enemy of enemies){
@@ -149,14 +163,18 @@ function valley(model){
           vel.x+=east*dt*32;vel.z+=south*dt*32;
         }
         if(actor.team==='enemy')continue;
-        if(along<-3.5)lane.entered.add(actor);
+        if(along<-3.5){
+          if(!lane.entered.has(actor))ctx.sfx('lane',pos,{gap:350});
+          lane.entered.add(actor);
+        }
         if(along<5||!lane.entered.delete(actor))continue;
         const nearby=enemies.filter(enemy=>active(enemy)&&distance(pos,enemy.body.pos)<4.5);
         const target=nearby.find(enemy=>enemy.vulnerable)??nearby[0];
         if(target?.expose&&target.vulnerable)target.expose(target.elite?3:4);
         else if(target&&!target.expose){target.body.vel.set(east*11,3,south*11);target.body.stun=.42;}
         if(time<lane.ready)continue;
-        lane.ready=time+4;charge++;ctx.sfx('harp',pos);
+        lane.ready=time+4;charge++;
+        ctx.sfx(charge===3?'three':'gold',pos);
         if(charge===3){
           charge=0;notice=time+1.8;
           for(const hero of heroes.filter(active)){
@@ -181,7 +199,8 @@ function library(model,physics){
   const rings=quills.map(pen=>marker(model.root,new RingGeometry(2.86,3,32).rotateX(-Math.PI/2),'#fffb78',pen.x,pen.z,.92));
   const trail=marker(model.root,new BoxGeometry(.1,.12,1),'#ffcf39',0,0,.94);
   const slides=new WeakMap();
-  let ready,off,currentTime,targets,element,side,next,trailEnd,sequence,unlocked;
+  let ready,off,wallOff,currentTime,targets,element,side,next,trailEnd,sequence,unlocked;
+  let quillLit=[false,false,false,false],turnWarnedAt=-Infinity,inkCycle=-1;
   const barriers=[];
   function clearWalls(){
     for(const segment of barriers.splice(0))physics.removeSegment(segment);
@@ -213,18 +232,26 @@ function library(model,physics){
     trail.position.set((pen.x+pos.x)/2,1.15,(pen.z+pos.z)/2);
     trail.rotation.y=Math.atan2(pos.x-pen.x,pos.z-pen.z);trail.scale.z=distance(pen,pos);trailEnd=currentTime+.22;
     hit(target.body,{by:caster.body,spell:'quill',dmg:Math.max(1,Math.round((key.includes('+')?3:2)*.6))});
+    ctx.sfx('copy',{x:pen.x,y:1,z:pen.z});
     if(target.kind==='thrower')target.interrupt();
   }
   function start(stage){
     currentTime=trailEnd=0;ready=[0,0,0,0];targets=[];next=14;unlocked=stage>1;
+    quillLit=[false,false,false,false];turnWarnedAt=-Infinity;inkCycle=-1;
     sequence=stage===4?['火','冰']:stage===5?['岩','岩']:stage===6?['岩','火','岩','冰']:[];
     flip(sequence[0],-1);off=ctx.events.on('cast',cast);
+    wallOff=physics.on('wallHit',({body,src})=>{if(src?.paper)ctx.sfx('paperWall',body.pos,{gap:250});});
   }
   function step(time,dt,heroes,enemies,stage){
     currentTime=time;targets=enemies;trail.visible=time<trailEnd;
-    if(element&&time>=next){flip(sequence[Math.round(next/14)%sequence.length],-side);next+=14;}
+    if(element&&time>=next){
+      flip(sequence[Math.round(next/14)%sequence.length],-side);next+=14;
+      ctx.sfx('turn',{x:side*11,y:.3,z:0});
+      if(element==='冰')ctx.sfx('ink',{x:side*11,y:.2,z:0});
+    }
     const warning=element&&time>=next-2;
     model.busy=!!warning;
+    if(warning&&turnWarnedAt!==next){turnWarnedAt=next;ctx.sfx('turnWarn',{x:-side*11,y:.3,z:0});}
     const upcoming=sequence[Math.round(next/14)%sequence.length];
     pages.forEach((page,index)=>{
       const preview=warning&&side!==(index?1:-1);
@@ -234,11 +261,17 @@ function library(model,physics){
     });
     quills.forEach((pen,index)=>{
       const lit=(unlocked||index===1)&&time>=ready[index];
+      if(lit&&!quillLit[index]&&time>0)ctx.sfx('quill',{x:pen.x,y:.5,z:pen.z},{gap:300});
+      quillLit[index]=lit;
       rings[index].visible=lit;highlight(model.quills[index],lit);model.quills[index].position.y=lit ? .13*Math.sin(time*3) : 0;
     });
     line.visible=element==='火';line.position.x=side*11;
     line.position.z=fireRows[Math.floor(time/2)%fireRows.length];
     line.material.opacity=time%2<1 ? .38 : .92;
+    if(element==='火'&&time%2>=1&&time%2-dt<1){
+      const cyc=Math.floor(time/2);
+      if(cyc!==inkCycle){inkCycle=cyc;ctx.sfx('ink',{x:side*11,y:.2,z:line.position.z});}
+    }
     for(const actor of [...heroes,...enemies].filter(nearGround)){
       const {pos,vel}=actor.body;
       const east=pos.x*side;
@@ -255,7 +288,7 @@ function library(model,physics){
     return `复写笔 ${rings.filter(ring=>ring.visible).length}/4 · ${element?`${side===1?'左':'右'}页${element} · 书脊安全`:'亮圈内施法'}`;
   }
   function stop(){
-    off?.();clearWalls();targets=[];
+    off?.();wallOff?.();clearWalls();targets=[];
     for(const mesh of [...pages,line,...rings,trail])mesh.visible=false;
   }
   return {start,step,stop};

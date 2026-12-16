@@ -59,6 +59,12 @@ export const MENU_CSS = `
 .hm-warp i { position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; border: 3px dashed #ffd75e;
   box-shadow: 0 0 0 10px rgba(180,107,255,.25), inset 0 0 40px rgba(180,107,255,.6), 0 0 40px rgba(255,215,94,.6); }
 .hm-warp i + i { width: 42vmin; height: 42vmin; border: 6px double #c79bff; box-shadow: 0 0 24px rgba(180,107,255,.7), inset 0 0 18px rgba(180,107,255,.5); }
+.hm-warp.clear { background: radial-gradient(circle, rgba(255,220,102,.2), rgba(255,159,90,.14) 48%, transparent 74%); }
+.hm-warp.clear i { border-color: #ffe066; box-shadow: 0 0 0 10px rgba(255,224,102,.25), inset 0 0 40px rgba(255,180,84,.55), 0 0 42px rgba(255,224,102,.7); }
+.hm-warp.clear i + i { border-color: #ff9f5a; box-shadow: 0 0 24px rgba(255,159,90,.65), inset 0 0 18px rgba(255,224,102,.55); }
+.hm-warp.boss { background: radial-gradient(circle, rgba(255,75,102,.22), rgba(180,30,60,.18) 48%, transparent 74%); }
+.hm-warp.boss i { border-color: #ff4b66; box-shadow: 0 0 0 10px rgba(255,75,102,.24), inset 0 0 40px rgba(255,75,102,.6), 0 0 44px rgba(255,210,87,.65); }
+.hm-warp.boss i + i { border-color: #ffd257; box-shadow: 0 0 26px rgba(255,210,87,.7), inset 0 0 18px rgba(255,75,102,.55); }
 .hm-warp.go { visibility: visible; animation: hmWarp .9s ease-out forwards; }
 .hm-warp.go i { animation: hmWarpRing .9s ease-out forwards; }
 .hm-warp.go i + i { animation-name: hmWarpRing2; }
@@ -122,6 +128,7 @@ export const MENU_CSS = `
   .hm-menu:not(.zoomed) .hm-menu-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hm-warp { display: none !important; }
   .hm-menu-title, .hm-dust { animation: none; }
   .hm-menu-buttons button { transition: none; }
 }

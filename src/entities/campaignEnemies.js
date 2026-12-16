@@ -154,7 +154,9 @@ export class Hooker extends TrialEnemy {
       if(along+half<0||at>8||at>=firstAt)continue;
       first=body;firstAt=at;
     }
+    ctx.sfx('hook', this.body.pos);
     if(first) {
+      ctx.sfx('reeled', first.pos);
       const pull=this.body.pos.clone().sub(first.pos).setY(0).normalize();
       const limit=Math.min(4,Math.max(0,distance(first.pos,this.body.pos)-1));
       this.stopPull();this.pull={body:first,dir:pull.clone(),start:first.pos.clone(),limit,until:this.now()+.75};
@@ -243,7 +245,7 @@ export class RuneWarden extends TrialEnemy {
     if(!target){this.body.drive.set(0,0,0);return;}
     this.face(target);const d=distance(target.body.pos,this.body.pos);
     if(this.body.grounded&&near.length&&this.now()>=this.skillReadyAt&&this.begin(target,'ranged','runeWind',1)) {
-      this.skillReadyAt=this.now()+8;this.body.drive.set(0,0,0);this.warning.visible=true;this.warning.position.copy(this.body.pos).y+=.06;return;
+      this.skillReadyAt=this.now()+8;this.body.drive.set(0,0,0);this.warning.visible=true;this.warning.position.copy(this.body.pos).y+=.06;ctx.sfx('ritual',this.body.pos);return;
     }
     if(!companions.length||d<3){this.melee(target,d);return;}
     const front=companions.sort((a,b)=>distance(a.body.pos,this.body.pos)-distance(b.body.pos,this.body.pos))[0];

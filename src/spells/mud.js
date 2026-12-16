@@ -50,7 +50,7 @@ export function mudBall(caster, dir, mode) {
     stuck.push({ body: b, off: V() });
     ctx.say(b, '滚起来了——', '#c9a27a');
   }
-  ctx.sfx('splat', start);
+  ctx.sfx(self ? 'mudSuit' : 'mud', start);
   new Projectile({
     pos: start, vel: V().set(dir.x * MUD.speed, 1 + dir.y * MUD.speed, dir.z * MUD.speed), radius: 0.6, gravity: -20, life: LIFE,
     caster: b, immune: self ? 99 : 0.3, object: mesh, ground: 'roll', wall: 'end', pierce: true,

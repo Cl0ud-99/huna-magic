@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { hit } from '../spells/core.js';
+import { ctx, hit } from '../spells/core.js';
 import { clipSurface } from './workshop.js';
 
 export const TIP=28, BEAM_END=18, BEAM_HALF=.48, METEOR_RADIUS=2.3;
@@ -108,6 +108,7 @@ export function jumpStarBeam(hero){
   if(!body.grounded || body.stun>0 || !hero.canAct())return;
   body.vel.y=7.6;
   body.grounded=false;
+  ctx.sfx('jump',body.pos);
 }
 
 function beamDistance({x,z},angle){
@@ -120,15 +121,18 @@ export function starHazards(stage,particles){
   function step(time,heroes,enemies,rage,overload){
     if(!beam && time>=nextBeam && (stage===3 || stage===4 || stage===5 || (stage===6 && rage)) && !(stage===4 && meteor)){
       const angle=round++*2.4;
-      beam={angle,initial:angle,start:time+2,duration:overload?5:6,hit:new Set(),active:false};
+      beam={angle,initial:angle,start:time+2,duration:overload?5:6,hit:new Set(),active:false,sounded:false};
+      ctx.sfx('rayWarn',new Vector3(0,.2,0));
     }
     if(!meteor && heroes.length && time>=nextMeteor && [2,4,5].includes(stage) && !(stage===4 && beam)){
       const target=heroes[Math.floor(Math.random()*heroes.length)].body.pos;
       meteor={...discLanding(target,METEOR_RADIUS+.4),impact:time+1.6,progress:0};
+      ctx.sfx('meteorWarn',new Vector3(meteor.x,.1,meteor.z));
     }
     if(beam){
       const elapsed=time-beam.start;
       beam.active=elapsed>=0;
+      if(beam.active && !beam.sounded){beam.sounded=true;ctx.sfx('ray',new Vector3(0,.2,0));}
       beam.angle=beam.initial+Math.max(0,elapsed)*Math.PI*2/beam.duration;
       if(elapsed>=beam.duration){
         beam=null;
@@ -146,6 +150,7 @@ export function starHazards(stage,particles){
       meteor.progress=1-(meteor.impact-time)/1.6;
       if(time>=meteor.impact){
         const point=new Vector3(meteor.x,.1,meteor.z);
+        ctx.sfx('meteor',point);
         particles.emit('burst',point,{color:'#ff97bf',count:22,size:.17});
         particles.emit('ring',point,{color:'#ff7a68'});
         for(const actor of [...heroes,...enemies]){
@@ -172,7 +177,9 @@ export function starHazards(stage,particles){
     escape.normalize();return true;
   }
   function suppress(time){
+    const hadBeam=!!beam;
     beam=null;nextBeam=Math.max(nextBeam,time+4);
+    return hadBeam;
   }
   return {step,avoid,suppress};
 }

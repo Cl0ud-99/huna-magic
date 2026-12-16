@@ -14,9 +14,9 @@ export const conversations = {
   ],
   delivery: [
     [['postcoon','灭建国，签收！','plane','sly','sus'], ['spring','我没点外卖。',null,'sus','smirk'], ['postcoon','你的检讨，老师退回来了。',null,'laugh','sob']],
-    [['spring','我打个响指，作业少一半。',null,'smirk','shock'], ['postcoon','停！先让我把名字写完！',null,'angry'], ['spring','……浣红，谁叫浣红？',null,'sus','deadpan']],
+    [['spring','我打个响指，作业少一半。',null,'smirk','shock'], ['postcoon','停！先让我把名字写完！',null,'angry'], ['spring','……浣彩，谁叫浣彩？',null,'sus','deadpan']],
     [['postcoon','谁把我的包裹变小了？',null,'angry','smirk'], ['spring','好带吧？',null,'smirk','angry'], ['postcoon','你把快递柜也一起缩了！',null,'angry','shock']],
-    [['spring','红霞，把纸条传回来。'], ['postcoon','到付，两个鸡腿。','note','sly','sus'], ['spring','那我走过去拿。',null,'deadpan','laugh']],
+    [['spring','彩霞，把纸条传回来。'], ['postcoon','到付，两个鸡腿。','note','sly','sus'], ['spring','那我走过去拿。',null,'deadpan','laugh']],
     [['postcoon','收件人，紫色弹簧。',null,'smirk','angry'], ['spring','我有名字！',null,'rage'], ['postcoon','寄件人写的。',null,'deadpan'], ['spring','……我上周寄的。',null,'sad','laugh']],
     [['spring','帮我寄到昨天，急件。','note'], ['postcoon','昨天就退回来了。',null,'smirk'], ['spring','为什么？',null,'sus'], ['postcoon','昨天的你也没写完。',null,'sly','sob']],
     [['postcoon','摘下手套按个手印。'], ['spring','六颗宝石盖六个章行吗？',null,'smirk'], ['postcoon','上回你盖完，只剩半张单。',null,'deadpan','shock']],

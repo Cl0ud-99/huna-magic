@@ -3,20 +3,26 @@ import './stickers.css';
 import { badgeIcon } from '../ui/playerMarker.js';
 import { sticker } from '../ui/stickers.js';
 import { showMusicBox } from './musicBox.js';
-import { createKeybindPanel, KEYBIND_CSS } from '../ui/keybindPanel.js';
+import { createSettingsPanel, ensureSettingsStyle } from '../ui/settingsPanel.js';
+import { createShellFps } from '../ui/fpsPanel.js';
+import { applyDocumentSettings, getSettings, onSettingsChange } from '../settings.js';
 import { createSpellbook } from '../ui/spellbook.js';
 import schoolMarkup from './school.html?raw';
 import { assign, chooseVoice } from './seats.js';
-import { ClassTrip, partyRoles, tripSaves } from './trip.js';
-import { campaignProgress } from '../campaign/checkpoint.js';
+import { ClassTrip, partyRoles, partyScope, tripProgress, tripSaves } from './trip.js';
 import { DIFFICULTY, MAPS } from '../campaign/route.js';
-import { restoreStudentLooks } from '../cast.js';
+import { restoreStudentLooks, studentName } from '../cast.js';
 import { bounceHud, travel } from './passage.js';
-import { createSchoolMusic, schoolAudio } from './audio.js';
+import { createSchoolMusic } from './audio.js';
+import { createAmbientPlayer } from '../soundtrack.js';
+import { playUiSound, preloadSfxGroup } from '../soundBank.js';
 import { inputBus, routeMedia } from '../audioMix.js';
 import rollcall from './rollcall.mp3';
 import { clips, voiceReply } from '../studio/voices.js';
+import { signatures } from '../studio/signatures.js';
 
+applyDocumentSettings();
+ensureSettingsStyle();
 document.body.insertAdjacentHTML('beforeend',schoolMarkup);
 const get = selector => document.querySelector(selector);
 const register = get('#register');
@@ -28,43 +34,66 @@ const maps = get('#atlas');
 const loading = get('#loading');
 const sound = get('#sound');
 const music = createSchoolMusic(rollcall,.32,'rollcall');
+const schoolAmbient = createAmbientPlayer();
 const voice = new Audio();
 const lastVoices = new Map();
 const labels = ['玩家','人机 1','人机 2','人机 3'];
 const key = 'huna.classroom.v1';
 let muted = false, boost = false, solo = false, slot = 0;
 let team = Array(4).fill(null);
+let savedTeams = {solo:[null], squad:Array(4).fill(null)};
 let stage, looking, noticeTimer, createAtlas, atlas, game, gameReady;
-let bellTimer;
+let bellTimer, entryIntent = null, activeContinue = null, activeMode = null;
 let menu, handbook, settings;
 
-for (const button of classroom.querySelectorAll('[data-tool]')) button.innerHTML = sticker(button.dataset.tool);
+for (const button of school.querySelectorAll('[data-tool]:empty')) button.innerHTML = sticker(button.dataset.tool);
 for (const id of ['bell','book']) get(`#${id} span`).insertAdjacentHTML('afterbegin',sticker(id));
+const urlFps = new URLSearchParams(location.search).has('fps');
+const shellFps = createShellFps(() => {
+  if (!app.hidden) return { active: false };
+  if (menu && !get('#foyer')?.hidden) return { active: true, label: '主菜单' };
+  if (!maps.hidden) return { active: true, label: '选站地图', renderer: stage?.renderer };
+  return { active: true, label: '点名教室', renderer: stage?.renderer };
+}, { initialVisible: urlFps || getSettings().showFps });
+onSettingsChange(s => shellFps.setVisible(urlFps || s.showFps));
 school.addEventListener('click',event=>{
   const tool = event.target.closest('[data-tool]')?.dataset.tool;
   if (!tool) return;
   stopVoice();
   if (tool==='book') {
+    playUiSound('bookOpen',muted);
     handbook ??= createSpellbook(school,{muted:()=>muted, onVoice:playing=>{
       music.setDucked(playing);
       menu?.music.setDucked(playing);
+      schoolAmbient.setDucked(playing);
     }});
     handbook.set(true,'student');
   } else if (tool==='music') {
-    showMusicBox(school,music,menu,muted,setMuted);
+    playUiSound('select',muted);
+    showMusicBox(school,music,menu,muted,setMuted,schoolAmbient);
   } else if (tool==='settings') {
-    if (!settings) {
-      const style = document.createElement('style');
-      style.textContent = KEYBIND_CSS;
-      document.head.append(style);
-      settings = createKeybindPanel(document.body,{onChange:open=>school.inert=open});
-    }
+    playUiSound('select',muted);
+    settings ??= createSettingsPanel(document.body,{
+      onChange: open => { school.inert = open; },
+      getMuted: () => muted,
+      onToggleMute: next => {
+        if (menu) menu.updateSound(next);
+        else setMuted(next);
+      },
+      onVoiceDuck: playing => {
+        music.setDucked(playing);
+        menu?.music.setDucked(playing);
+        schoolAmbient.setDucked(playing);
+      },
+    });
     settings.open();
   }
 });
 
 function balanceMusic() {
-  music.setDucked(!!bellTimer || (!voice.paused && !voice.ended && !voice.error));
+  const ducked = !!bellTimer || (!voice.paused && !voice.ended && !voice.error);
+  music.setDucked(ducked);
+  schoolAmbient.setDucked(ducked);
 }
 
 for (const event of ['playing','pause','ended','error']) voice.addEventListener(event,balanceMusic);
@@ -115,7 +144,7 @@ function stopVoice() {
 
 function playVoice(actor,clip,answeringTo) {
   const reply = voiceReply(actor.id,clip);
-  const partner = answeringTo ?? (reply && stage.students.get(reply.look));
+  const partner = (reply && stage.students.get(reply.look)) || answeringTo;
   function finish() {
     if (voice.onended!==finish) return;
     stopVoice();
@@ -143,7 +172,13 @@ function pick(id) {
   const role = labels[slot];
   ({team,slot} = assign(team,slot,id));
   stopVoice();
-  if (!removed && !muted) {
+  if (removed) {
+    playUiSound('erase', muted);
+  } else if (!muted) {
+    playUiSound('seat', false);
+    const confirmedIdx = team.indexOf(id);
+    if (confirmedIdx >= 0) playUiSound(`seat${confirmedIdx + 1}`, false);
+    if (!team.includes(null)) playUiSound('register', false);
     const clip = chooseVoice(actor.voices,lastVoices.get(id));
     lastVoices.set(id,clip);
     playVoice(actor,clip);
@@ -152,11 +187,15 @@ function pick(id) {
   hint(removed ? `${actor.name}坐下了` : `${role} · ${actor.name}，到！`);
 }
 
-function changeMode(single) {
+function changeMode(single, silent = false) {
   if (solo===single) return;
+  if (!silent) playUiSound('shuffle', muted);
+  entryIntent = null;
+  savedTeams[solo?'solo':'squad'] = team.slice();
   solo = single;
-  team = solo ? [team[0]] : [team[0],null,null,null];
-  slot = !solo && team[0] ? 1 : 0;
+  const restored = savedTeams[solo?'solo':'squad'];
+  team = restored.some(Boolean) ? restored.slice() : solo ? [team[0] ?? null] : [team[0] ?? null,null,null,null];
+  slot = !solo && team.includes(null) ? team.indexOf(null) : 0;
   refresh();
 }
 
@@ -173,6 +212,7 @@ function list() {
     button.append(selected<0 ? actor.name : `✓ ${actor.name}`,skill);
     button.setAttribute('aria-pressed',selected>=0);
     button.onclick = () => {
+      playUiSound('chalk', muted, { gap: 180 });
       register.close();
       stage.center(actor.id);
       pick(actor.id);
@@ -186,36 +226,35 @@ function ring() {
   if (team.includes(null)) {
     slot = team.indexOf(null);
     refresh();
+    playUiSound('late', muted);
     hint(`还差 ${team.filter(id=>!id).length} 位同学`);
     return;
   }
   stopVoice();
-  const chime = !muted && schoolAudio();
-  if (chime) {
+  if (!muted) {
     clearTimeout(bellTimer);
     bellTimer = setTimeout(()=>{ bellTimer = null; balanceMusic(); },850);
     balanceMusic();
-    const now = chime.currentTime;
-    for (const tone of [880,1320,1778]) {
-      const note = chime.createOscillator(), gain = chime.createGain();
-      note.frequency.value = tone;
-      gain.gain.setValueAtTime(.072,now);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+1.24);
-      note.connect(gain).connect(inputBus('effects'));
-      note.start(); note.stop(now+1.25);
-    }
+    playUiSound('bellCall', false);
   }
-  try { localStorage.setItem(key,JSON.stringify({team,boost})); }
+  savedTeams[solo?'solo':'squad'] = team.slice();
+  try { localStorage.setItem(key,JSON.stringify({team,boost,soloTeam:savedTeams.solo,squadTeam:savedTeams.squad})); }
   catch { hint('当前浏览器无法保存阵容'); }
-  chooseStation();
+  const scope = partyScope(team);
+  const opts = entryIntent && entryIntent.scope === scope
+    ? { fresh: entryIntent.fresh, initialMode: entryIntent.mode }
+    : undefined;
+  chooseStation(undefined, undefined, { team, boost }, opts);
 }
 
 function setMuted(value) {
   muted = value;
   music.setMuted(muted);
+  schoolAmbient.setMuted(muted);
   if (muted) stopVoice();
   sound.setAttribute('aria-pressed',muted);
   sound.setAttribute('aria-label',muted?'开启声音':'静音');
+  settings?.sync();
 }
 
 function showSchool(view) {
@@ -225,9 +264,26 @@ function showSchool(view) {
   school.hidden = fighting;
   classroom.hidden = view!==null;
   maps.hidden = !view || fighting;
-  if (fighting) music.close();
-  else music.open();
-  stage.show(view);
+  if (fighting) {
+    music.close();
+    schoolAmbient.setScene(null);
+  } else {
+    music.open();
+    schoolAmbient.setScene(view ? 'amb.flight' : 'amb.classroom');
+  }
+  stage?.show(view);
+  shellFps.sync();
+}
+
+function syncContinuedTeam(clear = false) {
+  if (!activeContinue) return false;
+  solo = activeContinue.solo;
+  boost = activeContinue.boost;
+  team = activeContinue.team.slice();
+  savedTeams[solo ? 'solo' : 'squad'] = team.slice();
+  slot = 0;
+  if (clear) activeContinue = null;
+  return true;
 }
 
 function backToClass() {
@@ -235,7 +291,13 @@ function backToClass() {
     setMuted(game.audio.muted);
     game.audio.stopAll();
   }
-  return travel('classroom',()=>{
+  return travel('classroom',async ()=>{
+    if (!stage) await start();
+    if (syncContinuedTeam(true)) refresh();
+    if (activeMode === 'story' || activeMode === 'free') {
+      entryIntent = { scope: partyScope(team), mode: activeMode, fresh: false };
+    }
+    activeMode = null;
     showSchool(null);
     get('#bell').focus({preventScroll:true});
     hint();
@@ -254,14 +316,19 @@ function loadGame() {
   return gameReady;
 }
 
-async function chooseStation(run,advance,party={team,boost}) {
+async function chooseStation(run,advance,party={team,boost},opts={}) {
+  const scope = partyScope(party.team);
+  const saves = tripSaves[scope];
+  const progress = tripProgress[scope];
   const automatic = !!run?.linear;
-  const completed = campaignProgress.read();
+  const completed = progress.read();
+  const startMode = advance ? 'free' : (opts?.initialMode || 'story');
+  const startFresh = !run && Boolean(opts?.fresh);
   function present(mode,fresh=false) {
-    const store = tripSaves[mode];
+    const store = saves[mode];
     const point = !run && !fresh ? store?.peek() : null;
     const saved = point?.run;
-    const roster = point ? {team:point.solo ? point.looks.slice(0,1) : point.looks,boost:point.boost} : party;
+    const roster = party;
     const members = roster.team;
     const current = automatic ? run.current : saved?.current;
     atlas.open({
@@ -271,9 +338,9 @@ async function chooseStation(run,advance,party={team,boost}) {
       current,visited:advance ? run.route : saved?.route.slice(0,-1) ?? [],
       automatic,localOnly:point?.localOnly,
       onBack:run ? null : backToClass,
-      onSwitch:run ? null : present,
+      onSwitch:run ? null : target => present(target, startFresh && target === startMode),
       onRestart:point ? ()=>{
-        if (window.confirm('用这次点名的队伍重新出发？出发后会替换本模式的进度，已解锁的地图会保留。')) present(mode,true);
+        if (window.confirm(`用这次点名的队伍重新开始${scope==='solo'?'单人':'四人'}进度？出发后会替换本模式的进度，已解锁的地图会保留。`)) present(mode,true);
       } : null,
       onConfirm:(mapId,station)=>{
         const resume = point && store.resume();
@@ -286,11 +353,13 @@ async function chooseStation(run,advance,party={team,boost}) {
       },
     });
   }
-  await travel('atlas',()=>{
+  await travel('atlas',async ()=>{
+    if (!stage) await start();
     if (run) setMuted(game.audio.muted);
+    if (typeof playUiSound === 'function') playUiSound('mapOpen', muted);
     atlas ??= createAtlas();
     showSchool(atlas);
-    present(advance ? 'free' : 'story');
+    present(startMode,startFresh);
   });
   if (automatic) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise(resolve=>setTimeout(resolve,1150));
@@ -301,6 +370,7 @@ async function chooseStation(run,advance,party={team,boost}) {
 
 async function depart(mapId,station,{run,advance,mode,party,point}) {
   const map = MAPS.find(entry=>entry.id===mapId);
+  playUiSound('mapGo', muted);
   try {
     await travel('battle',async motion=>{
       get('#destination span').textContent = '正在前往' + map.arena + '…';
@@ -310,11 +380,17 @@ async function depart(mapId,station,{run,advance,mode,party,point}) {
       app.hidden = false;
       if (advance && !advance(mapId)) throw new Error('无法前往该地图');
       if (!run) {
+        entryIntent = null;
+        activeContinue = null;
+        activeMode = mode;
+        const scope = partyScope(party.team);
+        const store = tripSaves[scope][mode];
+        const progress = tripProgress[scope];
         const roles = partyRoles(party.team,party.boost);
-        const journey = point?.run ?? new ClassTrip(mapId,mode);
+        const journey = point?.run ?? new ClassTrip(mapId,mode,progress.read());
         game.ui.mute(game.audio.setMuted(muted));
         if (!muted) void game.audio.unlock();
-        game.startMatch('campaign',{trip:{run:journey,roles,store:tripSaves[mode],onExit:backToClass,
+        game.startMatch('campaign',{trip:{run:journey,roles,store,progress,onExit:backToClass,
           chooseStation:(next,select)=>chooseStation(next,select,party)}},point);
       }
       const arrival = game.prepareArrival();
@@ -334,19 +410,121 @@ async function depart(mapId,station,{run,advance,mode,party,point}) {
   }
 }
 
+function lookName(look) {
+  return stage?.students.get(look)?.name || studentName(look, signatures[look]?.[0] ?? look);
+}
+
+function describeSave(point) {
+  if (!point) return null;
+  const { station, stage: waveStage, floor } = point.run.current;
+  const map = MAPS.find(entry => entry.id === floor) ?? MAPS[0];
+  const looks = point.solo ? point.looks.slice(0, 1) : point.looks;
+  return {
+    station,
+    stage: waveStage,
+    floor,
+    arena: map.arena,
+    difficulty: DIFFICULTY[station - 1] ?? '',
+    solo: point.solo,
+    boost: point.boost,
+    localOnly: point.localOnly,
+    names: looks.map(lookName),
+  };
+}
+
+function getModeState(single) {
+  const scope = partyScope(single);
+  return {
+    completed: tripProgress[scope].read(),
+    story: describeSave(tripSaves[scope].story.peek()),
+    free: describeSave(tripSaves[scope].free.peek()),
+  };
+}
+
+async function continueRun(single, mode) {
+  const scope = partyScope(single);
+  const store = tripSaves[scope][mode];
+  const point = store?.resume();
+  if (!point) {
+    menu?.refresh?.();
+    menu?.showNote?.('该存档已失效，请重新开始');
+    return;
+  }
+  const party = {
+    team: point.solo ? point.looks.slice(0, 1) : point.looks.slice(),
+    boost: !!point.boost,
+  };
+  const map = MAPS.find(entry => entry.id === point.run.current.floor) ?? MAPS[0];
+  const { station, stage: waveStage } = point.run.current;
+  playUiSound('mapGo', muted);
+  entryIntent = null;
+  activeContinue = { solo: point.solo, boost: point.boost, team: party.team.slice() };
+  activeMode = mode;
+  try {
+    await travel('direct', async () => {
+      await loadGame();
+      menu?.close();
+      schoolAmbient.setScene(null);
+      app.inert = true;
+      app.hidden = false;
+      const progress = tripProgress[scope];
+      const roles = partyRoles(party.team, party.boost);
+      game.ui.mute(game.audio.setMuted(muted));
+      if (!muted) void game.audio.unlock();
+      game.startMatch('campaign', {
+        trip: {
+          run: point.run,
+          roles,
+          store,
+          progress,
+          onExit: backToClass,
+          chooseStation: (next, select) => chooseStation(next, select, party),
+        },
+      }, point);
+      const arrival = game.prepareArrival();
+      showSchool('battle');
+      arrival.land();
+    }, map.arena, `第 ${station} 站 · 第 ${waveStage}/6 关`);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bounceHud(game.ui.root);
+  } catch (error) {
+    console.error(error);
+    activeContinue = null;
+    if (game && !app.hidden) {
+      game.resetSandbox();
+      return;
+    }
+    app.hidden = true;
+    app.inert = false;
+    school.hidden = false;
+    menu?.open(muted);
+    menu?.showNote?.('传送门未打开，请重试');
+  }
+}
+
 async function start() {
   const [room,mapsModule] = await Promise.all([import('./stage.js'),import('./atlas.js')]);
   createAtlas = mapsModule.createAtlas;
   stage = await room.createStage(get('#stage'),get('#bubble'),pick,actor=>{looking=actor; hint();});
+  stage.setQuality?.(getSettings().graphicsQuality);
+  onSettingsChange(s => stage?.setQuality?.(s.graphicsQuality));
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    const ids = restoreStudentLooks(saved?.team);
-    if (Array.isArray(ids) && [1,4].includes(ids.length) && new Set(ids).size===ids.length && ids.every(id=>stage.students.has(id))) {
+    const validTeam = (arr, len) => {
+      const ids = restoreStudentLooks(arr);
+      return Array.isArray(ids) && ids.length===len && new Set(ids).size===ids.length && ids.every(id=>stage.students.has(id)) ? ids : null;
+    };
+    const soloIds = validTeam(saved?.soloTeam ?? (saved?.team?.length===1 ? saved.team : null), 1);
+    const squadIds = validTeam(saved?.squadTeam ?? (saved?.team?.length===4 ? saved.team : null), 4);
+    if (soloIds) savedTeams.solo = soloIds;
+    if (squadIds) savedTeams.squad = squadIds;
+    const ids = validTeam(saved?.team, saved?.team?.length===1 ? 1 : 4);
+    if (ids) {
       team = ids;
       solo = team.length===1;
       boost = saved.boost===true;
     }
   } catch {}
+  syncContinuedTeam(false);
   get('#left').onclick = () => stage.turn(1);
   get('#right').onclick = () => stage.turn(-1);
   window.addEventListener('keydown', event=>{
@@ -358,7 +536,7 @@ async function start() {
   });
   get('#solo').onclick = () => changeMode(true);
   get('#squad').onclick = () => changeMode(false);
-  get('#boost').onclick = () => { boost=!boost; refresh(); };
+  get('#boost').onclick = () => { boost=!boost; playUiSound('boost', muted); refresh(); };
   sound.onclick = () => setMuted(!muted);
   get('#book').onclick = () => {
     search.value='';
@@ -366,13 +544,37 @@ async function start() {
     register.showModal();
     search.focus();
   };
-  search.oninput = list;
+  search.oninput = () => { playUiSound('chalk', muted, { gap: 180 }); list(); };
+  let hoveredSchoolBtn = null;
+  school.addEventListener('pointerover', event => {
+    const btn = event.target.closest?.('button:not(.student):not(.isle)');
+    if (!btn || btn === hoveredSchoolBtn || btn.disabled) return;
+    hoveredSchoolBtn = btn;
+    playUiSound('hover', muted);
+  });
+  school.addEventListener('pointerout', event => {
+    if (!hoveredSchoolBtn) return;
+    if (event.relatedTarget?.closest?.('button:not(.student):not(.isle)') !== hoveredSchoolBtn) hoveredSchoolBtn = null;
+  });
+  school.addEventListener('pointerdown', event => {
+    for (const btn of school.querySelectorAll('button:not(.isle):disabled')) {
+      const r = btn.getBoundingClientRect();
+      if (r.width > 0 && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
+        playUiSound('disabled', muted);
+        break;
+      }
+    }
+  });
   get('#bell').onclick = ring;
   refresh();
   loading.hidden = true;
 }
 
 async function boot() {
+  preloadSfxGroup('ui', 'class');
+  const warmSchoolAudio = () => preloadSfxGroup('ui', 'class');
+  school.addEventListener('pointerdown', warmSchoolAudio, { once: true, passive: true });
+  school.addEventListener('keydown', warmSchoolAudio, { once: true });
   const version = location.hash.slice(1).toUpperCase();
   if (!document.documentElement.hasAttribute('data-menus') && !/^[ABC]$/.test(version)) {
     await start();
@@ -381,24 +583,33 @@ async function boot() {
   }
   classroom.hidden = true;
   const { createMenu } = await import('./menu/main.js');
-  menu = createMenu(school,version,setMuted,(single,extra)=>{
+  menu = createMenu(school,version,setMuted,(single,extra,targetMode='story',fresh=false)=>{
+    const intent = { scope: partyScope(single), mode: targetMode, fresh: !!fresh };
+    activeContinue = null;
+    entryIntent = intent;
+    playUiSound('door', muted);
     travel('classroom',async ()=>{
       if (!stage) await start();
-      if (single) boost = extra;
-      changeMode(single);
+      changeMode(single, true);
+      if (single && typeof extra === 'boolean') boost = extra;
+      entryIntent = intent;
       menu.close();
       showSchool(null);
       refresh();
     }).catch(loadFailed);
-  });
+  },{ getModeState, onContinue: continueRun });
   const home = get('#home');
   home.hidden = false;
   function openMenu() {
+    entryIntent = null;
+    activeMode = null;
     stopVoice();
     music.close();
     stage?.show('menu');
     classroom.hidden = true;
     menu.open(muted);
+    schoolAmbient.setScene('amb.hall');
+    shellFps.sync();
   }
   home.onclick = ()=>travel('menu',openMenu);
   openMenu();

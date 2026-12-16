@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { CAMERA, COMBAT, WAVES, ENEMY_TRIAL_WAVES } from '../src/config.js';
-import { ROLES, ROLE_ORDER } from '../src/roles.js';
+import { ROLES, ROLE_ORDER, studioRole } from '../src/roles.js';
 import { Battle } from '../src/battle.js';
 import { Hero } from '../src/entities/hero.js';
 import { Player } from '../src/entities.js';
@@ -190,4 +190,58 @@ test('学院转场前保存下一站，失败重试立即恢复，继续中途�
   assert.equal(read().campaign.current.stage,2);
   assert.equal(read().battle.wave,8);
   assert.deepEqual(arrivals,[2]);
+});
+
+test('单人旅程推进站数只计入单人进度，不影响四人解锁站数',task=>{
+  const map=new Map();
+  const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+  const {game,clear}=setup(task);
+  const soloProgress=createProgress(()=>storage,'solo');
+  const squadProgress=createProgress(()=>storage,'squad');
+  const store=createCheckpoints(()=>storage,'story.solo');
+  const trip={run:new CampaignRun({linear:true}),roles:[ROLES.master],store,progress:soloProgress,onExit(){},chooseStation(){}};
+  game.startMatch('campaign',{trip});
+  game.setGameState('PLAYING');
+  for (let wave=1;wave<=6;wave++) {
+    clear();
+    if (wave===3) game.choose('vitality');
+    if (wave===6) game.choose('fire');
+    else game.advance();
+  }
+  assert.equal(soloProgress.read(),1);
+  assert.equal(squadProgress.read(),0);
+});
+
+test('中途换角色或切换加强后继续存档：保留进度、限制上限血量、重设响应冷却并写回新阵容', task => {
+  const map = new Map();
+  const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) };
+  const { game, read, clear } = setup(task);
+  const store = createCheckpoints(() => storage, 'story.solo');
+  const firstRole = { ...studioRole('master', 'taffy'), hp: ROLES.master.hp + 1 };
+  const firstTrip = { run: new CampaignRun({ linear: true }), roles: [firstRole], store, onExit() {}, chooseStation() {} };
+  game.startMatch('campaign', { trip: firstTrip });
+  game.setGameState('PLAYING');
+  clear();
+  game.advance();
+  game.player.hp = ROLES.master.hp + 1;
+  game.player.energy = 6;
+  game.player.snapCooldown = 28;
+  store.save(read().campaign, read().battleHeroes, read().stats);
+  assert.equal(store.peek().looks[0], 'taffy');
+  assert.equal(store.peek().boost, true);
+
+  // 用新点名角色与普通属性续打同一个检查点：切角色后写回新阵容、钳制血量并清零响指冷却
+  const nextRole = studioRole('master', 'maodie');
+  const nextTrip = { run: store.peek().run, roles: [nextRole], store, onExit() {}, chooseStation() {} };
+  game.resetSandbox();
+  game.startMatch('campaign', { trip: nextTrip }, store.resume());
+  assert.equal(game.player.role.look, 'maodie');
+  assert.equal(game.player.hp, ROLES.master.hp);
+  assert.equal(game.player.maxHp, ROLES.master.hp);
+  assert.equal(game.player.energy, 6);
+  assert.equal(game.player.snapCooldown, 0);
+  const updated = store.peek();
+  assert.equal(updated.looks[0], 'maodie');
+  assert.equal(updated.boost, false);
+  assert.equal(updated.heroes.master.hp, ROLES.master.hp);
 });

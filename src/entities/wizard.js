@@ -15,7 +15,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class WizardVisual {
   constructor(scene, particles, opts = {}) {
     this.m = opts.look ? buildStudent({look:opts.look, accessories:true, ground:false}) : buildWizard(opts);
-    this.castTime = this.hurtTime = 0;
+    this.castTime = this.hurtTime = this.cheerTime = 0;
     this.tilt = new THREE.Euler();
     this.aim = buildAimRing();
     this.showAim = opts.aimRing !== false;
@@ -73,8 +73,8 @@ export class WizardVisual {
 
   kick(type, amount = 1) {
     if (type === 'recoil' || type === 'nova') this.castTime = .62;
-    if (type === 'hurt') this.hurtTime = .36;
-    if (type === 'respawn') this.castTime = this.hurtTime = 0;
+    if (type === 'hurt') { this.hurtTime = .36; this.cheerTime = 0; }
+    if (type === 'respawn') this.castTime = this.hurtTime = this.cheerTime = 0;
     const rnd = () => Math.random() * 2 - 1;
     if (type === 'land') {
       this.sq -= Math.min(0.5, amount * 0.035);
@@ -91,6 +91,11 @@ export class WizardVisual {
       this.sq -= 0.35;
       this.char = Math.max(this.char, 0.55);
       this.hat.forEach((h, i) => { h.vx += rnd() * 6 * (i + 1); h.vz += rnd() * 6 * (i + 1); });
+    } else if (type === 'cheer') {
+      this.cheerTime = 1.15;
+      this.sq = 0.28;
+      this.sqV = 3.6;
+      this.hat.forEach((h, i) => { h.vx -= 2.2 * (i + 1); h.vz += rnd() * 2.5 * (i + 1); });
     } else if (type === 'respawn') {
       this.tumble.set(0, 0);
       this.sq = 0;
@@ -139,8 +144,10 @@ export class WizardVisual {
       sy = THREE.MathUtils.lerp(sy, 0.12 + Math.sin(t * 30) * 0.008, this.pancake);
       sxz = THREE.MathUtils.lerp(sxz, 1.75, this.pancake);
     }
+    this.cheerTime = Math.max(0, this.cheerTime - dt);
+    const cheerHop = this.cheerTime > 0 && s.grounded && !s.downed ? Math.sin((1 - this.cheerTime / 1.15) * Math.PI * 2) ** 2 * 0.28 : 0;
     m.squash.scale.set(sxz, sy, sxz);
-    m.squash.position.y = hop * (1 - this.pancake);
+    m.squash.position.y = (hop + cheerHop) * (1 - this.pancake);
 
     // 身体朝移动方向微倾；坠崖时四脚朝天翻滚
     this.acc.subVectors(s.vel, this.prevVel).divideScalar(Math.max(dt, 1e-4)).clampLength(0, 60);
@@ -163,10 +170,11 @@ export class WizardVisual {
       this.castTime = Math.max(0,this.castTime-dt);
       this.hurtTime = Math.max(0,this.hurtTime-dt);
       const hurt = s.statuses.shock > 0 || this.hurtTime > 0;
-      const action = s.downed ? 'down' : hurt ? 'hit' : this.castTime ? 'cast' : mv > .12 ? 'run' : 'idle';
+      const cheering = this.cheerTime > 0 && !s.downed && !hurt && !this.castTime && this.pancake <= 0.35;
+      const action = s.downed ? 'down' : hurt ? 'hit' : this.castTime ? 'cast' : mv > .12 ? 'run' : cheering ? 'victory' : 'idle';
       const progress = action === 'cast' ? 1-this.castTime/.62 : undefined;
       this.tilt.copy(m.tilt.rotation);
-      m.face.react(s.downed ? 'sad' : this.pancake > .35 ? 'deadpan' : hurt || this.overload > 0 ? 'shock' : this.castTime ? 'angry' : null);
+      m.face.react(s.downed ? 'sad' : this.pancake > .35 ? 'deadpan' : hurt || this.overload > 0 ? 'shock' : this.castTime ? 'angry' : cheering ? 'laugh' : null);
       animateWizardRig(m,dt,{action,progress});
       if (!s.downed) m.tilt.rotation.copy(this.tilt);
       m.squash.scale.x *= sxz;

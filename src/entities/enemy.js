@@ -45,6 +45,7 @@ export class Enemy {
     this.flash = 0;
     this.burnT = 0;
     this.t = Math.random() * 5;
+    this.spawnAnim = 0;
     this.dead = false;
     this.lastBy = null;
     this.lastByT = -99;
@@ -180,6 +181,13 @@ export class Enemy {
     const sq = s.squashed > 0 ? 0.15 : 1 - bob * 0.1;
     m.squash.scale.set(s.squashed > 0 ? 1.7 : 1 + bob * 0.05, sq, s.squashed > 0 ? 1.7 : 1 + bob * 0.05);
     m.squash.position.y = bob * 0.08;
+    if (this.spawnAnim > 0) {
+      this.spawnAnim = Math.max(0, this.spawnAnim - dt);
+      const p = 1 - this.spawnAnim / 0.42;
+      const pop = p < 0.7 ? (0.15 + (p / 0.7) * 0.97) : (1.12 - ((p - 0.7) / 0.3) * 0.12);
+      m.squash.scale.multiplyScalar(pop);
+      m.squash.position.y += (1 - p) * 0.45;
+    }
     m.yaw.rotation.x = this.windT > 0 ? -0.35 : 0;
     if (s.shock > 0) { m.root.position.x += rnd(-0.06, 0.06); m.root.position.z += rnd(-0.06, 0.06); }
     this.flash = Math.max(0, this.flash - dt);

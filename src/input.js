@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GAME_TITLE, KEYS, PLAYER, CAMERA } from './config.js';
 import { isMoveCode, moveCodes, matches, elementFor } from './keybinds.js'; // 移动 / 冲刺 / 元素 / 大招键可自定义
+import { getSettings } from './settings.js';
 
 class Emitter {
   constructor() { this.listeners = new Map(); }
@@ -38,6 +39,13 @@ export class ElementSlots extends Emitter {
   take() {
     const out = [...this.list];
     this.clear();
+    return out;
+  }
+  pop() {
+    if (!this.list.length || this.locked) return null;
+    const out = this.list.pop();
+    this.emit('undo', out);
+    this.emit('change', [...this.list]);
     return out;
   }
   clear() {
@@ -166,7 +174,9 @@ export class Input extends Emitter {
   onPointer(e) {
     // 向右拖 = 视角向右看（与原先右边缘转向一致）
     if (this.dragHeld) {
-      this.turnDelta -= (e.clientX - this.dragX) * CAMERA.dragTurn;
+      const { cameraSensitivity, invertCameraDrag } = getSettings();
+      const sign = invertCameraDrag ? 1 : -1;
+      this.turnDelta += sign * (e.clientX - this.dragX) * CAMERA.dragTurn * cameraSensitivity;
       this.dragX = e.clientX;
     }
     // 禁用期间也记录位置：恢复时准星直接对应当前光标，而不是停在上次的位置。

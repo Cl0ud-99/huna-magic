@@ -484,3 +484,17 @@ test('非战役模式和波间没有场地伤害，真实 Battle 在清场时停
   battle.startWave(1);assert.ok(arena.status);battle.update(.01,0,[hero]);assert.equal(arena.status,null);
   battle.update(10,10,[hero]);assert.equal(hero.hp,10);battle.startWave(2);assert.equal(arena.floor,1);battle.clear();
 });
+
+test('工坊波间开怪时避开英雄当前站位而非仅避开出生槽', () => {
+  const bodies = [
+    { type: 'player', fallen: false, offIsland: false, pos: { x: 14, z: 0 } },
+    { type: 'apprentice', fallen: false, offIsland: false, pos: { x: -14, z: 4 } },
+  ];
+  const mockPhysics = { bodies, circles: [] };
+  const spawns = enemyStarts(10, mockPhysics, false, mulberry32(7));
+  for (const pt of spawns) {
+    for (const heroBody of bodies) {
+      assert.ok(Math.hypot(pt.x - heroBody.pos.x, pt.z - heroBody.pos.z) >= 2.5);
+    }
+  }
+});

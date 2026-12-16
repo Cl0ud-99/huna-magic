@@ -38,7 +38,7 @@ export class ShieldSoldier extends Enemy {
     if (this.now() - (this.blockedAt ?? -Infinity) >= 0.12) {
       this.blockedAt = this.now();
       this.env.particles.emit('spark', tmp.set(b.pos.x + Math.sin(this.yaw) * 0.5, b.pos.y + 0.6, b.pos.z + Math.cos(this.yaw) * 0.5), { count: 14, color: '#ffffff' });
-      ctx.say(b, '格挡！', '#cfd6e6'); ctx.sfx('clang', b.pos);
+      ctx.say(b, '格挡！', '#cfd6e6'); ctx.sfx('guard', b.pos);
     }
     return true;
   }
@@ -58,6 +58,7 @@ export class ShieldSoldier extends Enemy {
       }
       return dmg * 2;
     }
+    if (this.shieldOn && !this.blocksHit(h) && dmg > 0) ctx.sfx('rear', b.pos, { gap: 300 });
     return this.blocksHit(h) ? 0 : dmg;
   }
 
@@ -67,7 +68,7 @@ export class ShieldSoldier extends Enemy {
     const s = this.m.shield;
     this.env.scene.attach(s); // 保留掉落瞬间的世界位置、朝向和缩放
     this.lostShield = { obj: s, vel: new THREE.Vector3(rnd(-3, 3), 6, rnd(-3, 3)), t: 0 };
-    ctx.say(this.body, '盾…盾掉了！', '#cfd6e6'); ctx.sfx('clang', this.body.pos);
+    ctx.say(this.body, '盾…盾掉了！', '#cfd6e6'); ctx.sfx('shieldBreak', this.body.pos);
   }
 
   animate(dt) {
@@ -296,12 +297,13 @@ export class EliteGoblin extends Enemy {
       b.grounded = false;
       p.phase = 'air';
       p.t = 0;
-      ctx.sfx('whoosh', b.pos);
+      ctx.sfx('eliteJump', b.pos);
       return;
     }
     if ((b.grounded && p.t > 0.15) || p.t > 2) {
       this.leap = null;
       this.leapRing.visible = false;
+      ctx.sfx('eliteFall', b.pos);
       this.slam(L.radius, L.dmg, 9);
       this.attackT = Math.max(this.attackT, 0.6);
     }
@@ -315,6 +317,7 @@ export class EliteGoblin extends Enemy {
     this.cfg.attackCd *= f.attackCd ?? 1;
     ctx.say(b, `${this.name}暴怒了！`, '#ff5a3a');
     this.env.particles.emit('burst', tmp.set(b.pos.x, b.pos.y + 1, b.pos.z), { color: '#ff5a3a', count: 30, size: 0.15 });
+    ctx.sfx('eliteRage', b.pos);
     ctx.shake(0.3);
   }
 

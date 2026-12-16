@@ -1,4 +1,5 @@
 import { campaignProgress } from '../campaign/checkpoint.js';
+import { tripProgress } from '../classroom/trip.js';
 import { STATION_BOSSES } from '../cast.js';
 
 const storageKey = 'huna.encounters.v1';
@@ -11,7 +12,8 @@ try {
 const key = entry=>entry.look || `${entry.floor}.${entry.slot}`;
 
 export function encountered(entry) {
-  return unlocked.has(key(entry)) || !!entry.look && STATION_BOSSES.slice(0,campaignProgress.read()).includes(entry);
+  const cleared = Math.max(campaignProgress.read(),tripProgress.solo.read(),tripProgress.squad.read());
+  return unlocked.has(key(entry)) || !!entry.look && STATION_BOSSES.slice(0,cleared).includes(entry);
 }
 
 export function recordEnemies(enemies,boss) {
@@ -23,6 +25,7 @@ export function recordEnemies(enemies,boss) {
     recorded.add(enemy);
     unlocked.add(key(entry));
   }
-  if (unlocked.size===count) return;
+  if (unlocked.size===count) return false;
   try { localStorage.setItem(storageKey,JSON.stringify([...unlocked])); } catch {}
+  return true;
 }

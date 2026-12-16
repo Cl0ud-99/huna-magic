@@ -51,6 +51,7 @@ export class TrialEnemy extends Enemy {
   }
   interrupt() {
     const active = this.mode !== 'approach' && this.mode !== 'recover';
+    if (active) ctx.sfx('interrupt', this.body.pos, { gap: 220 });
     super.interrupt();
     if(active)this.recover(1);
   }
@@ -238,7 +239,7 @@ export class WarDrumPriest extends TrialEnemy {
     if(near.length>=2&&this.now()>=this.drumReadyAt&&this.body.grounded) {
       this.mode='drumWind';this.modeT=1;this.drumReadyAt=this.now()+8;this.halfBeat=false;
       this.body.drive.set(0,0,0);this.warning.visible=true;this.warning.position.copy(this.body.pos).y+=.05;
-      ctx.sfx('thud',this.body.pos);ctx.say(this.body,'咚、咚……','#d8a9ff');return;
+      ctx.sfx('chant',this.body.pos);ctx.say(this.body,'咚、咚……','#d8a9ff');return;
     }
     if(companions.length<2){this.melee(target,d);return;}
     if(d<4) {
@@ -303,7 +304,7 @@ export class GoblinThrower extends TrialEnemy {
       onStep(p){p.object.rotation.z+=.15;},
       onEnd(p,reason) {
         if(reason==='fell'||reason==='expire')return;
-        ctx.particles.emit('burst',p.pos,{count:12,color:'#d4a174',size:.12});ctx.sfx('bonk',p.pos);
+        ctx.particles.emit('burst',p.pos,{count:12,color:'#d4a174',size:.12});ctx.sfx('pot',p.pos);
         for(const body of [...ctx.physics.bodies]) {
           const actor=body.userData.actor;
           if(!actor||actor.dead||actor.hp<=0||body.fallen||body.offIsland)continue;

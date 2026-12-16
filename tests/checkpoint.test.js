@@ -268,3 +268,39 @@ test('主线拒绝改道和无标志的自由存档，单人加强只多一心�
     assert.equal(createCheckpoints(()=>storage,'story').peek(),null);
   }
 });
+
+test('单人与四人进度和检查点分键存储，旧单人存档只迁移到单人不污染四人组队',()=>{
+  const map=new Map();
+  const getStorage=()=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
+  const soloProgress=createProgress(getStorage,'solo');
+  const squadProgress=createProgress(getStorage,'squad');
+  const storySolo=createCheckpoints(getStorage,'story.solo');
+  const storySquad=createCheckpoints(getStorage,'story.squad');
+  const {stats}=fixture();
+  const soloTeam=[{role:ROLES.master,hp:ROLES.master.hp,energy:1}];
+  const squadTeam=ROLE_ORDER.map(id=>({role:ROLES[id],hp:ROLES[id].hp,energy:2}));
+  const soloRun=new CampaignRun({linear:true});
+  for (let w=1;w<=6;w++){ const r=soloRun.clearWave(w); if(r.options) soloRun.choose(r.options[0].id); soloProgress.record(soloRun); soloRun.advance(); }
+  assert.equal(soloProgress.read(),1);
+  assert.equal(squadProgress.read(),0);
+  assert.equal(storySquad.save(soloRun,soloTeam,stats),false);
+  assert.equal(storySolo.save(soloRun,squadTeam,stats),false);
+  assert.ok(storySolo.save(soloRun,soloTeam,stats));
+  assert.equal(storySquad.peek(),null);
+  assert.ok(storySquad.save(new CampaignRun({linear:true}),squadTeam,stats));
+  assert.equal(storySolo.peek().solo,true);
+  assert.equal(storySquad.peek().solo,false);
+
+  // 旧版单人存档 huna-magic.campaign.story：四人读取忽略，单人自动迁移并在通关清除后不复活
+  const legacySolo=map.get('huna-magic.campaign.story.solo');
+  map.clear();
+  map.set('huna-magic.campaign.story',legacySolo);
+  const freshSquad=createCheckpoints(getStorage,'story.squad');
+  assert.equal(freshSquad.peek(),null);
+  assert.equal(map.get('huna-magic.campaign.story'),legacySolo);
+  const freshSolo=createCheckpoints(getStorage,'story.solo');
+  assert.equal(freshSolo.resume().solo,true);
+  assert.equal(map.has('huna-magic.campaign.story'),false);
+  freshSolo.clear();
+  assert.equal(freshSolo.peek(),null);
+});

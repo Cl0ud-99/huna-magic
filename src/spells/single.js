@@ -26,20 +26,27 @@ export function fire(caster, dir, mode) {
     flash(c, '#ff7a2a', 18, 0.4);
     ctx.say(b, '烘干！', '#ff9a4a');
     ctx.shake(0.15);
+    ctx.sfx('fire.nova', c);
     return null;
   }
   // 左键：0.45 秒短距扇形火焰流，火焰方向跟随鼠标
   const seen = new Set();
   const light = grabLight('#ff7a2a', 9);
-  const o = V();
+  const o = originOf(caster, V());
+  ctx.sfx('fire.cast', o);
   let t = 0;
   let acc = 0;
+  let aired = false;
   return {
     caster, channel: true, done: false,
     update(dt) {
       t += dt;
       acc += dt;
       originOf(caster, o);
+      if (!aired && t >= 0.18) {
+        aired = true;
+        ctx.sfx('fire.air', o, { gap: 280 });
+      }
       const d = caster.aimDir ?? dir;
       for (let i = 0; i < 6; i++) {
         const a = rnd(-0.4, 0.4);
@@ -49,7 +56,9 @@ export function fire(caster, dir, mode) {
       if (light) { light.light.position.copy(o).addScaledVector(d, 1.6); light.light.intensity = 9 + Math.random() * 4; }
       if (acc >= 0.07) {
         acc = 0;
-        for (const { body } of cone(o, d, 4.6, 0.42, b)) {
+        const coneHits = cone(o, d, 4.6, 0.42, b);
+        if (coneHits.length) ctx.sfx('fire.hit', coneHits[0].body.pos, { gap: 140 });
+        for (const { body } of coneHits) {
           if (seen.has(body)) { hit(body, { by: b, fire: true }); continue; }
           seen.add(body);
           hit(body, { by: b, dmg: 1, fire: true, impulse: V().set(d.x * 2.6, 1.3, d.z * 2.6), stun: 0.25, spell: 'fire' });
@@ -72,6 +81,7 @@ export function water(caster, dir, mode) {
     }
     particles.emit('splash', b.pos, { strength: 6 });
     ctx.say(b, '透心凉~', '#7fe3ff');
+    ctx.sfx('water.nova', b.pos);
     return null;
   }
   const o = originOf(caster, V());
@@ -79,20 +89,26 @@ export function water(caster, dir, mode) {
   const slug = waterSlug();
   slug.lookAt(V().copy(o).add(dir));
   physics.applyImpulse(b, V().set(-dir.x * 1.2, 0, -dir.z * 1.2), 0.1);
+  ctx.sfx('water.cast', o);
+  let aired = false;
   new Projectile({
     pos: o, vel: V().copy(dir).multiplyScalar(24), radius: 0.36, gravity: -1.5, life: 0.62, caster: b, immune: 0.15,
     object: slug, light: '#29c7ff', lightPower: 4, pierce: true,
     buildingHit: { dmg: 0, water: true },
-    onStep(p) { p.object.lookAt(V().copy(p.pos).add(p.vel)); },
+    onStep(p) {
+      p.object.lookAt(V().copy(p.pos).add(p.vel));
+      if (!aired && p.age >= 0.14) { aired = true; ctx.sfx('water.air', p.pos, { gap: 260 }); }
+    },
     onBody(body, p) {
       hit(body, { by: b, dmg: 0, water: true, impulse: V().set(dir.x * 17, 4.5, dir.z * 17), stun: 0.7, spell: 'water' });
+      ctx.sfx('water.hit', p.pos, { gap: 120 });
       p.vel.multiplyScalar(0.85);
       return false;
     },
     trail(p) {
       particles.spawn({ pos: p.pos, vel: V().set(rnd(-1, 1), rnd(-0.5, 1.5), rnd(-1, 1)), life: 0.35, size: 0.09, sizeEnd: 0.03, color: pick(['#c4f5ff', '#7fe3ff']), gravity: -10 });
     },
-    onEnd(p) { particles.emit('splash', p.pos, { strength: 5 }); },
+    onEnd(p) { particles.emit('splash', p.pos, { strength: 5 }); ctx.sfx('water.hit', p.pos, { gap: 120 }); },
   });
   return null;
 }
@@ -116,9 +132,11 @@ export function lightning(caster, dir, mode) {
     if (b.inWater || physics.zonesAt(b.pos.x, b.pos.z, 'shock').length) conduct(b.pos, b);
     flash(c, '#ffe135', 22, 0.3);
     ctx.shake(0.15);
+    ctx.sfx('lightning.nova', c);
     return null;
   }
   const from = originOf(caster, V());
+  ctx.sfx('lightning.cast', from);
   const start = V().set(b.pos.x, b.pos.y + 0.7, b.pos.z);
   const range = caster.airAim ? Math.min(10, start.distanceTo(caster.aimPoint)) : 10;
   const { hits, length } = sweep(start, dir, range, 0.45, b);
@@ -131,14 +149,17 @@ export function lightning(caster, dir, mode) {
   flash(end, '#ffe135', 20, 0.25);
   particles.emit('spark', end, { color: '#fff6a8', count: 10 });
   if (first) {
+    ctx.sfx('lightning.hit', end);
     hit(first, { by: b, dmg: 1, shock: true, impulse: V().set(dir.x * 3, 2, dir.z * 3), stun: 0.3, spell: 'lightning' });
     if (first.inWater) conduct(first.pos, b);
     const second = nearest(end, 5, new Set([b, first]));
     if (second) {
       arcs.zap(end, chest(second, V()), { width: 0.06, life: 0.22 });
+      ctx.sfx('lightning.air', end);
       hit(second, { by: b, dmg: 1, shock: true, stun: 0.3, spell: 'lightning' });
     }
   } else {
+    ctx.sfx('lightning.air', end);
     conduct(end, b);
   }
   ctx.shake(0.1);
@@ -149,15 +170,21 @@ export function rock(caster, dir, mode) {
   if (mode === 'nova') return stoneShield(caster);
   const b = caster.body;
   const { particles, physics } = ctx;
+  const o = projectileOrigin(caster);
   physics.applyImpulse(b, V().set(-dir.x * 1.5, 0, -dir.z * 1.5), 0.1);
+  ctx.sfx('rock.cast', o);
+  let aired = false;
   new Projectile({
-    pos: projectileOrigin(caster), vel: V().set(dir.x * 13, 5.5 + dir.y * 13, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
+    pos: o, vel: V().set(dir.x * 13, 5.5 + dir.y * 13, dir.z * 13), radius: 0.4, gravity: -20, life: 3, caster: b, immune: 0.25,
     object: rockMesh(0.4), ground: 'bounce', maxBounces: 1, groundE: 0.45,
     buildingHit: { dmg: 2, heavy: true },
-    onStep(p, dt) { p.object.rotation.x += dt * 8; p.object.rotation.z += dt * 5; },
-    onBounce(p) { particles.emit('land', V().copy(p.pos).setY(p.pos.y - 0.4), { radius: 0.4, strength: 6 }); ctx.shake(0.08); },
-    onBody(body, p) { hit(body, { by: b, dmg: 2, heavy: true, impulse: V().set(p.vel.x * 0.75, 5, p.vel.z * 0.75), stun: 0.6, spell: 'rock' }); },
-    onEnd(p) { particles.emit('burst', p.pos, { color: '#9b7b5c', count: 16, size: 0.12 }); particles.emit('smoke', p.pos, { count: 6, size: 0.2, colors: ['#d9ccb4', '#bfb196'] }); },
+    onStep(p, dt) {
+      p.object.rotation.x += dt * 8; p.object.rotation.z += dt * 5;
+      if (!aired && p.age >= 0.18) { aired = true; ctx.sfx('rock.air', p.pos, { gap: 260 }); }
+    },
+    onBounce(p) { particles.emit('land', V().copy(p.pos).setY(p.pos.y - 0.4), { radius: 0.4, strength: 6 }); ctx.shake(0.08); ctx.sfx('rock.hit', p.pos, { gap: 120 }); },
+    onBody(body, p) { hit(body, { by: b, dmg: 2, heavy: true, impulse: V().set(p.vel.x * 0.75, 5, p.vel.z * 0.75), stun: 0.6, spell: 'rock' }); ctx.sfx('rock.hit', p.pos, { gap: 120 }); },
+    onEnd(p) { particles.emit('burst', p.pos, { color: '#9b7b5c', count: 16, size: 0.12 }); particles.emit('smoke', p.pos, { count: 6, size: 0.2, colors: ['#d9ccb4', '#bfb196'] }); ctx.sfx('rock.hit', p.pos, { gap: 120 }); },
   });
   return null;
 }
@@ -177,6 +204,7 @@ function stoneShield(caster) {
   particles.emit('land', V().copy(b.pos), { radius: 0.6, strength: 5 });
   particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.8, b.pos.z), { color: '#b5895a', count: 14, size: 0.1 });
   ctx.shake(0.15);
+  ctx.sfx('rock.nova', b.pos);
   const N = 6, rocks = [];
   for (let i = 0; i < N; i++) {
     const m = rockMesh(1);

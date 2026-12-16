@@ -5,11 +5,13 @@ import { destinations } from './trip.js';
 import { cloudscape, circleOfLight } from './clouds.js';
 import { island } from './islands.js';
 import { flyToIsland } from './flight.js';
+import { playUiSound } from '../soundBank.js';
 import './atlas.css';
 
 const angles = [.28,1.3,.48,-.21,.13,-.19];
 const pitch = [.68,.74,.77,.83,.77,.82];
 const get = selector=>document.querySelector(selector);
+const isMuted = () => get('#sound')?.getAttribute('aria-pressed') === 'true';
 
 function twilight(material) {
   if (Array.isArray(material)) return material.map(twilight);
@@ -35,7 +37,6 @@ export function createAtlas() {
   ring.rotation.x=-Math.PI/2;
   const grid = get('#map-grid');
   const lines = get('#route-lines');
-  const silhouette = new THREE.MeshBasicMaterial({color:'#7884ab',side:THREE.DoubleSide});
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let selected, hovered, time=0, stamp=0, view, flying=false;
   const entries = destinations().map(map=>{
@@ -75,8 +76,9 @@ export function createAtlas() {
     return item;
   });
 
-  function select(entry) {
+  function select(entry, silent = false) {
     if (!entry || entry.button.disabled) return;
+    if (!silent && selected && selected !== entry && typeof playUiSound === 'function') playUiSound('mapFocus', isMuted());
     selected = entry;
     for (const item of entries) item.button.setAttribute('aria-pressed',item===selected);
     entry.group.add(ring);
@@ -168,15 +170,16 @@ export function createAtlas() {
       button.dataset.state=state;
       button.classList.toggle('medal',mode!=='free' && index<completed);
       button.classList.toggle('unveiled',automatic && selectable);
+      const veiled = state === 'next' || state === 'locked';
       for (const part of parts) {
-        if (state==='next') part.preview ??= twilight(part.material);
-        part.child.material=state==='locked' ? silhouette : state==='next' ? part.preview : part.material;
+        if (veiled) part.preview ??= twilight(part.material);
+        part.child.material = veiled ? part.preview : part.material;
       }
       const note=button.querySelector('small');
       note.hidden=!status;
       note.textContent=status;
     });
-    select(entries.find(entry=>!entry.button.disabled));
+    select(entries.find(entry=>!entry.button.disabled), true);
     layout();
     if (!automatic) selected.button.focus({preventScroll:true});
   }
@@ -184,6 +187,15 @@ export function createAtlas() {
   get('#depart').onclick=()=>{
     if (!view.automatic && !flying) view.onConfirm(selected.map.id,selected.station);
   };
+  grid.addEventListener?.('pointerdown', event => {
+    for (const isle of grid.querySelectorAll?.('.isle:disabled') || []) {
+      const r = isle.getBoundingClientRect();
+      if (r.width > 0 && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
+        if (typeof playUiSound === 'function' && typeof isMuted === 'function') playUiSound('mapLock', isMuted());
+        break;
+      }
+    }
+  });
   function key(event) {
     if (view.automatic || flying) return;
     if (event.key==='Escape') view.onBack?.();
@@ -220,6 +232,7 @@ export function createAtlas() {
   }
   async function fly(renderer,arrival) {
     flying = true;
+    if (typeof playUiSound === 'function') playUiSound('takeoff', isMuted());
     try {
       await flyToIsland({renderer,scene,islands,entries,selected,ring},arrival);
     } finally {

@@ -26,7 +26,7 @@ const distance=(first,second)=>Math.hypot(first.x-second.x,first.z-second.z);
 
 export function enemyStarts(count,physics,reinforcing=false,random=Math.random){
   const firstSide=random()<.5?-1:1;
-  const occupied=reinforcing?physics.bodies.filter(body=>!body.fallen&&!body.offIsland).map(body=>body.pos):[];
+  const occupied=(physics?.bodies??[]).filter(body=>!body.fallen&&!body.offIsland&&(reinforcing||body.type==='player'||body.type==='apprentice')).map(body=>body.pos);
   const positions=[];
   const banks=[firstSide,-firstSide].map(side=>shuffle(candidates,random)
     .map(({x,z})=>({x:x*side,z}))

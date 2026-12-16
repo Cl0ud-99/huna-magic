@@ -2,12 +2,13 @@
 import { GAME_TITLE, ELEMENT_LIST, ULT } from './config.js';
 import { CSS } from './ui/style.js';
 import { ULT_CSS } from './ui/ultStyle.js';
-import { HUD_CSS, SEAT_COLORS } from './ui/hudStyle.js';
+import { HUD_CSS } from './ui/hudStyle.js';
 import { SUGAR_CSS } from './ui/sugarStyle.js';
 import { MENU_PAPER_CSS } from './ui/menuPaperStyle.js';
 import { createPausePanel } from './ui/pausePanel.js';
 import { createCampaignPanel, CAMPAIGN_CSS } from './ui/campaignPanel.js';
-import { KEYBIND_CSS, createKeybindPanel } from './ui/keybindPanel.js';
+import { createSettingsPanel, ensureSettingsStyle } from './ui/settingsPanel.js';
+import { activePalette, applyDocumentSettings, getSettings } from './settings.js';
 import { applyLabels, onBindsChange, label } from './keybinds.js';
 import { ultReady } from './ultimates.js';
 import { createFloaters } from './ui/floaters.js';
@@ -25,9 +26,9 @@ const LOW_HP = 2; // 玩家血量 ≤ 2 时屏幕边缘持续泛红、心形闪�
 const DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
 const playing = (s) => s === 'PLAYING' || s === 'WAVE_CLEAR';
 const DAMAGE = {
-  self: { label: '自伤 ', color: '#d7a2ff' },
-  friendly: { label: '误伤 ', color: '#ffa630' },
-  enemy: { label: '', color: '#ff4d61' },
+  self: { label: '自伤 ' },
+  friendly: { label: '误伤 ' },
+  enemy: { label: '' },
 };
 
 // 重播一次性 CSS 动画：去掉类、强制回流、再加回去
@@ -39,14 +40,18 @@ function replay(el, cls) {
 }
 
 import { recordEnemies } from './ui/encounters.js';
+import { playUiSound } from './soundBank.js';
+
+let hudMuted = false;
 
 export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampaign, getCheckpoint, getCompleted, onResume, onRetry, onRestart, onMute, onModalChange, onExit }) {
   const style = document.createElement('style');
-  style.textContent = CSS + ULT_CSS + KEYBIND_CSS + CAMPAIGN_CSS;
+  style.textContent = CSS + ULT_CSS + CAMPAIGN_CSS;
   document.head.appendChild(style);
+  applyDocumentSettings();
 
   const elementKeys = ELEMENT_LIST.map((e) =>
-    `<kbd class="el" style="--c:${e.color}" data-bind="${e.id}">${e.key}</kbd><span>${spellIcon(e.id)}${e.name}</span>`
+    `<kbd class="el" style="--c:var(--el-${e.id}, ${e.color})" data-bind="${e.id}">${e.key}</kbd><span>${spellIcon(e.id)}${e.name}</span>`
   ).join('');
 
   const root = document.createElement('div');
@@ -63,6 +68,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     <div class="hm-combo"><span class="hm-ult"><i></i><b data-bind="ult"></b></span></div>
     <div class="hm-debug">
       <button type="button" data-act="pause" title="暂停（Esc）" aria-label="暂停（Esc）">⏸ 暂停</button>
+      <button type="button" data-act="settings" title="游戏设置" aria-label="游戏设置" aria-haspopup="dialog">⚙ 设置</button>
       <button type="button" data-act="reset">重置沙盘 <kbd class="w">⌫</kbd></button>
       <button type="button" data-act="squash">测试压扁 <kbd>T</kbd></button>
     </div>`;
@@ -75,6 +81,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   bind('reset', onReset);
   bind('squash', onSquash);
   bind('pause', () => pause.open());
+  bind('settings', () => settingsPanel.open());
 
   const floaters = createFloaters(root);
   const banter = createBanterPanel(root);
@@ -86,8 +93,17 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     onModalChange?.(open);
   }
   const book = createSpellbook(root, { onChange: modalChanged, muted:()=>root.querySelector('[data-act="mute"]')?.getAttribute('aria-pressed')==='true' });
+  let reopenPause = false;
   // Esc 暂停窗：和图鉴一样是模态，打开期间 main 不推进模拟
-  const pause = createPausePanel(root, { onChange: modalChanged, onExit });
+  const pause = createPausePanel(root, {
+    onChange: modalChanged,
+    onExit,
+    onSettings: () => {
+      reopenPause = true;
+      settingsPanel.open();
+      pause.close(false);
+    },
+  });
   const campaign = createCampaignPanel(root, { onChange: modalChanged });
   const screens = createScreens(root, {
     onStart: () => { warp(); onStart?.(); },
@@ -104,19 +120,37 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   const ult = comboEl.querySelector('.hm-ult');
   const keys = root.querySelector('.hm-keys');
   const vignette = root.querySelector('.hm-vignette');
-  // 主菜单右上角「⌨ 改键」，和声音按钮放在一起
-  const keybinds = createKeybindPanel(root);
+  // 主菜单右上角「⚙ 设置」，和声音按钮放在一起
+  const settingsPanel = createSettingsPanel(root, {
+    onChange(open) {
+      if (!open && reopenPause) {
+        reopenPause = false;
+        if (playing(currentState)) { pause.open(); return; }
+      }
+      modalChanged(open);
+    },
+    getMuted: () => root.querySelector('[data-act="mute"]')?.getAttribute('aria-pressed') === 'true',
+    onToggleMute: () => onMute?.(),
+  });
   const kbBtn = document.createElement('button');
   kbBtn.type = 'button'; kbBtn.className = 'hm-btn'; kbBtn.dataset.act = 'keys';
-  kbBtn.textContent = '⌨ 改键'; kbBtn.title = '自定义按键'; kbBtn.setAttribute('aria-haspopup', 'dialog');
-  kbBtn.addEventListener('click', () => keybinds.open());
+  kbBtn.textContent = '⚙ 设置'; kbBtn.title = '游戏设置'; kbBtn.setAttribute('aria-haspopup', 'dialog');
+  kbBtn.addEventListener('click', () => settingsPanel.open());
   screens.menu.querySelector('.hm-menu-options')?.prepend(kbBtn);
   // 战斗 HUD 的羊皮纸皮肤：放在所有样式（含 screens 注入的主题）之后
   const hudStyle = document.createElement('style');
   hudStyle.textContent = HUD_CSS + MENU_PAPER_CSS + SUGAR_CSS;
   document.head.appendChild(hudStyle);
-  // 开始考核：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
-  function warp() { replay(root.querySelector('.hm-warp'), 'go'); }
+  ensureSettingsStyle();
+  // 开始考核 / 过关 / 首领：全屏魔法阵展开再淡出（纯 CSS，不挡点击、不动镜头）
+  function warp(kind = 'start') {
+    if (!getSettings().screenFlash) return;
+    const el = root.querySelector('.hm-warp');
+    if (!el) return;
+    flag(el, 'clear', kind === 'clear');
+    flag(el, 'boss', kind === 'boss');
+    replay(el, 'go');
+  }
 
   let player = null, ultP = -1;
   function paintUlt(h) {
@@ -141,7 +175,9 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     flag(root, 'hm-dev', dev);
     const hide = currentState === 'MENU' || !dev;
     for (const act of ['reset', 'squash']) root.querySelector(`[data-act="${act}"]`).style.display = hide ? 'none' : '';
-    root.querySelector('[data-act="pause"]').style.display = playing(currentState) ? '' : 'none';
+    const inPlay = playing(currentState);
+    root.querySelector('[data-act="pause"]').style.display = inPlay ? '' : 'none';
+    root.querySelector('[data-act="settings"]').style.display = inPlay ? '' : 'none';
   }
 
   window.addEventListener('keydown', (e) => {
@@ -170,14 +206,17 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   function state(s) {
     const was = currentState;
     currentState = s;
+    reopenPause = false;
     book.set(false);
     pause.close(false);
+    settingsPanel.close();
     campaign.close();
     screens.state(s);
     const inGame = playing(s);
     flag(root, 'hm-in-game', inGame);
-    if (s === 'PLAYING' && !playing(was)) { showHelp(true); helpT = HELP_TIME; }
-    else if (!inGame) {
+    if (s === 'PLAYING' && !playing(was)) {
+      if (getSettings().showControlsHint) { showHelp(true); helpT = HELP_TIME; }
+    } else if (!inGame) {
       player = null;
       castHint.hide();
       showHelp(false);
@@ -191,13 +230,15 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
 
   function onDamage({ victim, by, dmg } = {}, isPlayer = false) {
     if (!victim?.body || !(dmg > 0)) return;
+    const s = getSettings();
+    const pal = activePalette(s.colorblind);
     const from = by?.userData?.actor;
     const kind = from === victim ? 'self' : from && from.team === victim.team ? 'friendly' : 'enemy';
-    const { label, color } = DAMAGE[kind];
-    const tint = kind === 'friendly' ? SEAT_COLORS[from.seat - 1] ?? color : color;
-    floaters.say(victim.body, `${label}-${dmg}`, tint, { big: isPlayer || dmg >= 2 });
+    const { label } = DAMAGE[kind];
+    const tint = kind === 'friendly' ? pal.seats[from.seat - 1] ?? pal.damage.friendly : pal.damage[kind];
+    if (s.damageNumbers) floaters.say(victim.body, `${label}-${dmg}`, tint, { big: isPlayer || dmg >= 2 });
     if (victim.team === 'player') replay(root.querySelector(`[data-hero="${victim.statsId ?? 'master'}"]`), 'hurt');
-    if (isPlayer) replay(vignette, 'hit');
+    if (isPlayer && s.screenFlash) replay(vignette, 'hit');
   }
 
   state('MENU');
@@ -215,7 +256,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     pause,
     get paused() { return pause.isOpen; },
     campaign,
-    get modalOpen() { return book.open || pause.isOpen || campaign.isOpen; },
+    get modalOpen() { return book.open || pause.isOpen || campaign.isOpen || settingsPanel.isOpen; },
     onDamage,
     onCast: bars.onCast,
     update(dt, camera) {
@@ -223,7 +264,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
       const dialogue = banter.update(camera, placed);
       floaters.update(dt, camera, dialogue);
       edges.update(camera);
-      if (player) castHint.update(camera, player, cursor, pause.followCursor);
+      if (player) castHint.update(camera, player, cursor, getSettings().castHintMode === 'cursor');
       screens.update(dt);
       if (helpT > 0 && playing(currentState)) {
         helpT -= Math.max(0, dt || 0);
@@ -233,14 +274,15 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     clearFloaters: floaters.clear,
     setState: state,
     banner: screens.banner,
+    warp,
     updateHUD(d) {
-      recordEnemies(d.enemies,d.waveDef?.mapBoss);
+      if (recordEnemies(d.enemies,d.waveDef?.mapBoss)) playUiSound('found', hudMuted);
       screens.updateHUD(d);
       const allies = d.allies ?? [];
       bars.sync(playing(currentState) ? [d.player, ...allies, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);
       if (playing(currentState)) edges.sync(d.player, allies); else edges.clear();
       const p = d.player;
-      const low = playing(currentState) && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
+      const low = playing(currentState) && getSettings().screenFlash && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
       flag(vignette, 'low', low);
       const row = root.querySelector('.hm-hearts .me');
       if (row) {
@@ -255,7 +297,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
       }
     },
     showAwards: screens.showAwards,
-    mute: screens.mute,
+    mute(v) { hudMuted = !!v; screens.mute(v); settingsPanel.sync(); },
     pickRole: screens.pickRole,
     restoreLineup: screens.restoreLineup,
     menuLayout: screens.menuLayout,

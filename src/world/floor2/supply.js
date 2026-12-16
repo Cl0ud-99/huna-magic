@@ -19,7 +19,7 @@ function makeBoiler(root,side){
     const part=block(base,iron,1.34*Math.sin(angle),.055,1.34*Math.cos(angle),.67,.08,.22,.03);
     part.rotation.y=angle;return part;
   });
-  return {x,z,charge:0,last:-Infinity,draw(time){
+  return {x,z,charge:0,last:-Infinity,notified:false,draw(time){
     cross.position.y=.44+.11*Math.sin(time*3);
     ticks.forEach((part,index)=>{part.material=index<Math.floor(this.charge*10)?mint:iron;});
   }};
@@ -30,7 +30,7 @@ export function twinSupply(root){
   let unsubscribe,flashUntil=0;
   function stop(){
     unsubscribe?.();unsubscribe=null;flashUntil=0;
-    for(const station of stations){station.charge=0;station.last=-Infinity;station.draw(0);}
+    for(const station of stations){station.charge=0;station.last=-Infinity;station.notified=false;station.draw(0);}
   }
   function start(){
     stop();
@@ -50,17 +50,29 @@ export function twinSupply(root){
     }
     if(stations.every(station=>station.charge>=1-1e-8)){
       flashUntil=time+1.6;
+      ctx.sfx('both',new Vector3(0,.5,0));
+      let healed=false;
       for(const station of stations){
-        station.charge=0;
+        station.charge=0;station.notified=false;
         ctx.particles.emit('burst',new Vector3(station.x,.38,station.z),{color:'#68ffb9',count:18});
       }
       for(const hero of heroes){
         if(hero.state!=='alive'||hero.hp<=0)continue;
+        const before=hero.hp;
         if(hero.maxHp)hero.hp=Math.min(hero.maxHp,hero.hp+1);
+        if(hero.hp>before)healed=true;
         hero.body.statuses.burn=0;hero.body.userData.burnBy=null;
         for(const key of Object.keys(hero.cooldowns??{}))hero.cooldowns[key]=Math.max(ctx.physics.time,hero.cooldowns[key]-2);
         ctx.particles.emit('ring',hero.body.pos,{color:'#68ffb9'});
         ctx.say(hero.body,'补给！回血 · 灭火 · 减冷却','#68ffb9');
+      }
+      if(healed)ctx.sfx('heal',new Vector3(0,.5,0),{gap:200});
+    }else{
+      for(const station of stations){
+        if(station.charge>=1-1e-8&&!station.notified){
+          station.notified=true;
+          ctx.sfx('furnace',new Vector3(station.x,.4,station.z));
+        }
       }
     }
     stations.forEach(station=>station.draw(time));

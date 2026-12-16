@@ -1,0 +1,528 @@
+{
+  "land": {
+    "size": [
+      2400,
+      1350
+    ],
+    "layers": {
+      "castle": {
+        "file": "land-castle.webp",
+        "left": 13.875,
+        "top": 9.1852,
+        "width": 17.75,
+        "height": 19.7778
+      },
+      "giant-maodie": {
+        "file": "land-giant-maodie.webp",
+        "left": 0.0,
+        "top": 0.5185,
+        "width": 21.9583,
+        "height": 75.6296
+      },
+      "giant-nailong": {
+        "file": "land-giant-nailong.webp",
+        "left": 60.8333,
+        "top": 11.037,
+        "width": 39.1667,
+        "height": 70.3704
+      },
+      "armor": {
+        "file": "land-armor.webp",
+        "left": 13.6667,
+        "top": 0.0,
+        "width": 72.75,
+        "height": 39.4815
+      },
+      "far-clouds": {
+        "file": "land-far-clouds.webp",
+        "left": 0.0,
+        "top": 20.5185,
+        "width": 100.0,
+        "height": 46.0
+      },
+      "digger": {
+        "file": "land-digger.webp",
+        "left": 5.6667,
+        "top": 23.2593,
+        "width": 18.25,
+        "height": 35.1852
+      },
+      "leopard": {
+        "file": "land-leopard.webp",
+        "left": 21.8333,
+        "top": 30.7407,
+        "width": 15.9583,
+        "height": 41.1852
+      },
+      "nailong": {
+        "file": "land-nailong.webp",
+        "left": 63.6667,
+        "top": 34.0741,
+        "width": 10.625,
+        "height": 38.0741
+      },
+      "berry": {
+        "file": "land-berry.webp",
+        "left": 71.4167,
+        "top": 25.2593,
+        "width": 16.7083,
+        "height": 35.3333
+      },
+      "doubao": {
+        "file": "land-doubao.webp",
+        "left": 80.3333,
+        "top": 22.1481,
+        "width": 15.2917,
+        "height": 28.963
+      },
+      "mid-clouds-back": {
+        "file": "land-mid-clouds-back.webp",
+        "left": 0.0,
+        "top": 48.5185,
+        "width": 100.0,
+        "height": 37.4074
+      },
+      "lubi": {
+        "file": "land-lubi.webp",
+        "left": 1.2917,
+        "top": 49.4815,
+        "width": 19.9167,
+        "height": 32.0741
+      },
+      "laoda": {
+        "file": "land-laoda.webp",
+        "left": 8.5,
+        "top": 33.7778,
+        "width": 19.4167,
+        "height": 43.3333
+      },
+      "dario_xmas": {
+        "file": "land-dario_xmas.webp",
+        "left": 15.6667,
+        "top": 41.8519,
+        "width": 18.875,
+        "height": 44.4444
+      },
+      "gugugaga": {
+        "file": "land-gugugaga.webp",
+        "left": 67.3333,
+        "top": 45.1111,
+        "width": 20.0833,
+        "height": 40.6667
+      },
+      "zhuzhuxia": {
+        "file": "land-zhuzhuxia.webp",
+        "left": 74.9167,
+        "top": 35.7037,
+        "width": 23.75,
+        "height": 35.9259
+      },
+      "chili": {
+        "file": "land-chili.webp",
+        "left": 75.4583,
+        "top": 48.3704,
+        "width": 22.3333,
+        "height": 42.2222
+      },
+      "mid-clouds-front": {
+        "file": "land-mid-clouds-front.webp",
+        "left": 0.0,
+        "top": 68.963,
+        "width": 100.0,
+        "height": 31.037
+      },
+      "anon": {
+        "file": "land-anon.webp",
+        "left": 24.75,
+        "top": 50.5926,
+        "width": 21.5833,
+        "height": 47.037
+      },
+      "xuewang": {
+        "file": "land-xuewang.webp",
+        "left": 51.875,
+        "top": 48.6667,
+        "width": 23.6667,
+        "height": 42.5185
+      },
+      "taffy": {
+        "file": "land-taffy.webp",
+        "left": 38.125,
+        "top": 36.7407,
+        "width": 23.9583,
+        "height": 52.2222
+      },
+      "guest": {
+        "file": "land-guest.webp",
+        "left": 17.5833,
+        "top": 65.4074,
+        "width": 13.0417,
+        "height": 27.7037
+      },
+      "postcoon": {
+        "file": "land-postcoon.webp",
+        "left": 4.5833,
+        "top": 61.7037,
+        "width": 27.5,
+        "height": 38.2963
+      },
+      "maodie": {
+        "file": "land-maodie.webp",
+        "left": 71.7917,
+        "top": 62.0741,
+        "width": 24.2083,
+        "height": 37.9259
+      },
+      "low-clouds": {
+        "file": "land-low-clouds.webp",
+        "left": 0.0,
+        "top": 71.8519,
+        "width": 100.0,
+        "height": 28.1481
+      }
+    },
+    "blinks": {
+      "armor": {
+        "file": "land-armor-blink.webp",
+        "left": 37.6861,
+        "top": 17.0732,
+        "width": 23.9404,
+        "height": 14.0713
+      },
+      "xuewang": {
+        "file": "land-xuewang-blink.webp",
+        "left": 37.6761,
+        "top": 24.3902,
+        "width": 20.9507,
+        "height": 13.5889
+      },
+      "taffy": {
+        "file": "land-taffy-blink.webp",
+        "left": 25.2174,
+        "top": 35.0355,
+        "width": 36.5217,
+        "height": 13.1915
+      },
+      "postcoon": {
+        "file": "land-postcoon-blink.webp",
+        "left": 23.6364,
+        "top": 26.499,
+        "width": 19.0909,
+        "height": 11.7988
+      },
+      "maodie": {
+        "file": "land-maodie-blink.webp",
+        "left": 30.1205,
+        "top": 20.7031,
+        "width": 29.0878,
+        "height": 16.9922
+      }
+    },
+    "guestEyes": {
+      "left": 17.358,
+      "top": 3.9895,
+      "width": 59.8526,
+      "height": 33.3937,
+      "angle": -5
+    },
+    "stones": [
+      {
+        "name": "power",
+        "color": "#c874ff",
+        "x": 76.52,
+        "y": 10.32
+      },
+      {
+        "name": "space",
+        "color": "#5cd4ff",
+        "x": 80.27,
+        "y": 11.97
+      },
+      {
+        "name": "time",
+        "color": "#64ff9e",
+        "x": 84.13,
+        "y": 13.6
+      },
+      {
+        "name": "reality",
+        "color": "#ff5e68",
+        "x": 88.03,
+        "y": 16.15
+      },
+      {
+        "name": "soul",
+        "color": "#ffad42",
+        "x": 88.8,
+        "y": 37.35
+      },
+      {
+        "name": "mind",
+        "color": "#fff8b8",
+        "x": 81.33,
+        "y": 30.82
+      }
+    ],
+    "pennants": [
+      {
+        "left": 23.77,
+        "top": 9.632,
+        "width": 1.701
+      },
+      {
+        "left": 21.993,
+        "top": 11.239,
+        "width": 1.257
+      },
+      {
+        "left": 24.32,
+        "top": 12.815,
+        "width": 1.057
+      }
+    ]
+  },
+  "port": {
+    "size": [
+      1080,
+      2160
+    ],
+    "layers": {
+      "armor": {
+        "file": "port-armor.webp",
+        "left": 0.0,
+        "top": 0.0,
+        "width": 100.0,
+        "height": 49.1204
+      },
+      "far-clouds": {
+        "file": "port-far-clouds.webp",
+        "left": 0.0,
+        "top": 20.3704,
+        "width": 100.0,
+        "height": 20.2778
+      },
+      "digger": {
+        "file": "port-digger.webp",
+        "left": 0.5556,
+        "top": 28.287,
+        "width": 24.9074,
+        "height": 13.8426
+      },
+      "nailong": {
+        "file": "port-nailong.webp",
+        "left": 18.2407,
+        "top": 26.6667,
+        "width": 14.6296,
+        "height": 14.1204
+      },
+      "leopard": {
+        "file": "port-leopard.webp",
+        "left": 27.5926,
+        "top": 27.963,
+        "width": 21.7593,
+        "height": 15.3704
+      },
+      "guest": {
+        "file": "port-guest.webp",
+        "left": 40.2778,
+        "top": 27.0833,
+        "width": 22.7778,
+        "height": 10.787
+      },
+      "berry": {
+        "file": "port-berry.webp",
+        "left": 58.9815,
+        "top": 26.7593,
+        "width": 24.8148,
+        "height": 14.6759
+      },
+      "doubao": {
+        "file": "port-doubao.webp",
+        "left": 77.4074,
+        "top": 26.8519,
+        "width": 22.5926,
+        "height": 12.5463
+      },
+      "mid-clouds-back": {
+        "file": "port-mid-clouds-back.webp",
+        "left": 0.0,
+        "top": 35.7407,
+        "width": 100.0,
+        "height": 10.9722
+      },
+      "lubi": {
+        "file": "port-lubi.webp",
+        "left": 0.0,
+        "top": 40.8333,
+        "width": 27.6852,
+        "height": 13.9352
+      },
+      "laoda": {
+        "file": "port-laoda.webp",
+        "left": 12.6852,
+        "top": 37.5,
+        "width": 29.2593,
+        "height": 18.2407
+      },
+      "dario_xmas": {
+        "file": "port-dario_xmas.webp",
+        "left": 27.1296,
+        "top": 37.7315,
+        "width": 27.963,
+        "height": 18.5648
+      },
+      "gugugaga": {
+        "file": "port-gugugaga.webp",
+        "left": 48.7037,
+        "top": 38.9815,
+        "width": 28.3333,
+        "height": 16.3889
+      },
+      "zhuzhuxia": {
+        "file": "port-zhuzhuxia.webp",
+        "left": 61.1111,
+        "top": 36.8981,
+        "width": 34.8148,
+        "height": 14.7685
+      },
+      "chili": {
+        "file": "port-chili.webp",
+        "left": 68.0556,
+        "top": 40.463,
+        "width": 31.9444,
+        "height": 17.6389
+      },
+      "mid-clouds-front": {
+        "file": "port-mid-clouds-front.webp",
+        "left": 0.0,
+        "top": 50.0,
+        "width": 100.0,
+        "height": 11.0648
+      },
+      "postcoon": {
+        "file": "port-postcoon.webp",
+        "left": 0.0,
+        "top": 57.3611,
+        "width": 37.8704,
+        "height": 18.9352
+      },
+      "anon": {
+        "file": "port-anon.webp",
+        "left": 15.1852,
+        "top": 54.9537,
+        "width": 29.8148,
+        "height": 18.4722
+      },
+      "taffy": {
+        "file": "port-taffy.webp",
+        "left": 34.0741,
+        "top": 46.8981,
+        "width": 37.1296,
+        "height": 22.7315
+      },
+      "xuewang": {
+        "file": "port-xuewang.webp",
+        "left": 54.3519,
+        "top": 54.0741,
+        "width": 33.8889,
+        "height": 17.2222
+      },
+      "maodie": {
+        "file": "port-maodie.webp",
+        "left": 75.1852,
+        "top": 58.287,
+        "width": 24.8148,
+        "height": 18.6111
+      },
+      "low-clouds": {
+        "file": "port-low-clouds.webp",
+        "left": 0.0,
+        "top": 61.8519,
+        "width": 100.0,
+        "height": 38.1481
+      }
+    },
+    "blinks": {
+      "armor": {
+        "file": "port-armor-blink.webp",
+        "left": 38.4259,
+        "top": 18.0961,
+        "width": 22.8704,
+        "height": 4.7125
+      },
+      "postcoon": {
+        "file": "port-postcoon-blink.webp",
+        "left": 20.0489,
+        "top": 21.2714,
+        "width": 21.2714,
+        "height": 10.7579
+      },
+      "taffy": {
+        "file": "port-taffy-blink.webp",
+        "left": 24.1895,
+        "top": 35.0305,
+        "width": 37.4065,
+        "height": 13.6456
+      },
+      "xuewang": {
+        "file": "port-xuewang-blink.webp",
+        "left": 37.1585,
+        "top": 24.1935,
+        "width": 22.4044,
+        "height": 14.5161
+      },
+      "maodie": {
+        "file": "port-maodie-blink.webp",
+        "left": 38.4328,
+        "top": 16.1692,
+        "width": 40.2985,
+        "height": 14.4279
+      }
+    },
+    "guestEyes": {
+      "left": 22.2672,
+      "top": 14.8242,
+      "width": 40.8315,
+      "height": 28.7397,
+      "angle": 0
+    },
+    "stones": [
+      {
+        "name": "power",
+        "color": "#c874ff",
+        "x": 74.94,
+        "y": 16.44
+      },
+      {
+        "name": "space",
+        "color": "#5cd4ff",
+        "x": 78.44,
+        "y": 16.92
+      },
+      {
+        "name": "time",
+        "color": "#64ff9e",
+        "x": 82.04,
+        "y": 17.39
+      },
+      {
+        "name": "reality",
+        "color": "#ff5e68",
+        "x": 85.67,
+        "y": 18.13
+      },
+      {
+        "name": "soul",
+        "color": "#ffad42",
+        "x": 86.39,
+        "y": 24.27
+      },
+      {
+        "name": "mind",
+        "color": "#fff8b8",
+        "x": 79.43,
+        "y": 22.38
+      }
+    ]
+  }
+}

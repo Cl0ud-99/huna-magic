@@ -153,7 +153,7 @@ export function updateIntro(a, dt, heroes) {
   a.env.particles.emit('ring', V.set(b.pos.x, gy + 0.05, b.pos.z), { color: boss ? '#d9a8ff' : '#ffc94a' });
   a.env.particles.emit('burst', V.set(b.pos.x, gy + 0.3, b.pos.z), { color: '#c9a36a', count: 28, size: 0.15 });
   ctx.shake(boss ? 0.8 : 0.5);
-  ctx.sfx('anvil', b.pos);
+  ctx.sfx(boss ? 'bossLand' : 'eliteFall', b.pos);
   ctx.say(b, `${a.name}${boss ? '驾到' : '登场'}！`, boss ? '#e8d4ff' : '#ffb347');
   return false;
 }

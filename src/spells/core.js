@@ -97,15 +97,19 @@ export function hit(body, h) {
   const s = body.statuses;
   const { particles } = ctx;
   if (h.water) {
+    const wasBurn = s.burn > 0, wasWet = s.wet > 0;
     body.userData.burnBy = null;
-    if (s.burn > 0) particles.emit('smoke', chest(body), { count: 6, size: 0.25, colors: ['#ffffff', '#eef4ff'] });
+    if (wasBurn) particles.emit('smoke', chest(body), { count: 6, size: 0.25, colors: ['#ffffff', '#eef4ff'] });
     s.burn = 0;
     s.wet = Math.max(s.wet, 3);
+    if (wasBurn) ctx.sfx('extinguish', body.pos, { gap: 180 });
+    else if (!wasWet && body.userData.actor) ctx.sfx('wet', body.pos, { gap: 220 });
   }
   if (h.fire) {
     if (s.wet > 0) {
       s.wet = 0; // 湿身挡下一次点火，冒一股白汽
       particles.emit('smoke', chest(body), { count: 8, size: 0.28, colors: ['#ffffff', '#f1f4ff'] });
+      ctx.sfx('extinguish', body.pos, { gap: 180 });
     } else {
       s.burn = Math.max(s.burn, 2.5);
       body.userData.burnBy = h.by ?? body.userData.burnBy ?? null;
@@ -123,10 +127,17 @@ export function hit(body, h) {
       s.shock = Math.max(s.shock, (wet ? 1.5 : 0.6) * ctrlScale(body));
       if (wet && ally) body.wetShockUntil = now + WET_SHOCK_GUARD;
       if (wet && body.type !== 'barrel' && body.type !== 'crate') ctx.say(body, '潮湿导电！', '#ffe135');
+      ctx.sfx('shock', body.pos, { gap: 180 });
     }
     ctx.arcs?.burst(chest(body), wet ? 5 : 3);
   }
-  if (h.impulse) ctx.physics.applyImpulse(body, h.impulse, h.stun ?? 0.45);
+  if (h.impulse) {
+    const prevStun = body.stun ?? 0;
+    ctx.physics.applyImpulse(body, h.impulse, h.stun ?? 0.45);
+    if (body.userData.actor?.team === 'player' && (h.stun ?? 0) >= 0.25 && prevStun <= 0) {
+      ctx.sfx('stun', body.pos, { gap: 350 });
+    }
+  }
   const prop = body.userData.prop;
   if (prop && !prop.dead) {
     if (prop.kind === 'barrel' && (h.fire || shocked || h.blast || h.laser)) ctx.world.props.ignite(prop, h.by);
@@ -168,6 +179,7 @@ export function conduct(pos, by) {
     : null;
   const puddles = physics.zonesAt(pos.x, pos.z, 'shock').filter(zone => !zone.dead && atZoneHeight(physics, zone, pos));
   if (!water && !puddles.length) return false;
+  ctx.sfx('conduct', pos, { gap: 220 });
   for (const b of physics.bodies) {
     if (b.offIsland || b.fallen) continue;
     const connected = water && b.inWater && Number.isFinite(physics.groundAt(b.pos.x, b.pos.z))

@@ -1,5 +1,6 @@
 import { ELEMENTS } from '../config.js';
 import { Headmaster } from './boss.js';
+import { ctx } from '../spells/core.js';
 import { groundTarget } from '../spells/aim.js';
 import { BOSS_PROFILES } from '../campaign/bossProfiles.js';
 
@@ -35,6 +36,10 @@ class CampaignBoss extends Headmaster {
 
   control(dt, heroes) {
     super.control(dt, heroes);
+    if (this.overloaded && !this.deadlineAnnounced) {
+      this.deadlineAnnounced = true;
+      ctx.sfx('deadline', this.body.pos);
+    }
     if (this.channelCast && this.channelT <= 0) {
       this.channelCast.dead = true;
       this.channelCast = null;
@@ -64,12 +69,14 @@ class CampaignBoss extends Headmaster {
   startWind(spell, delay, chain = false) {
     if (chain && spell.lockTarget) this.aim(this.heroes ?? []);
     super.startWind(spell, delay, chain);
+    if (this.profileId === 'archmage' && spell.id === 'anvil') ctx.sfx('judge', this.body.pos);
     if (!spell.lockTarget) return;
     // 预警一出现即固定落点：英雄有完整 .9 秒离圈，而不是被追踪圈逼中。
     this.wind.target = groundTarget(this, spell.range);
     this.warning.position.copy(this.wind.target).setY(this.wind.target.y + .06);
     this.warning.scale.setScalar(spell.radius);
     this.warning.visible = true;
+    if (this.profileId === 'alchemist') ctx.sfx('crownLock', this.wind.target);
   }
 
   enrage() {
@@ -93,7 +100,15 @@ class CampaignBoss extends Headmaster {
     let result;
     try { result = super.cast(spell); }
     finally { this.aimPoint.copy(aim); }
-    if (result && this.enraged) this.lastRageSpell = spell.id;
+    if (result) {
+      if (this.profileId === 'alchemist') {
+        const sfxId = ({ iceRink: 'crownIce', shockPuddle: 'crownZap', anvil: 'crownDrop' })[spell.id];
+        if (sfxId) ctx.sfx(sfxId, target ?? this.body.pos);
+      } else if (this.profileId === 'archmage' && spell.id === 'laser') {
+        ctx.sfx('verdict', this.body.pos);
+      }
+      if (this.enraged) this.lastRageSpell = spell.id;
+    }
     // castSpell 的湿身反噬返回 true；不能误当成功施法继续连招。
     const s = this.body.statuses;
     if (this.downed || s.shock > 0 || s.sheep > 0 || s.squashed > 0 || this.body.stun > 0) {

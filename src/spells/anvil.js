@@ -33,7 +33,7 @@ export function dropAnvil(pos, o = {}) {
   const FALL = 0.35, STAY = 1.5, SINK = 0.45;
   let t = 0;
   let phase = 'warn';
-  ctx.sfx('warn', pos);
+  ctx.sfx('anvilMark', pos);
   return {
     caster: o.caster ?? null, done: false,
     get anchor() { return ring.parent ? ring.position : null; },

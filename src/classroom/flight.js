@@ -1,6 +1,9 @@
 import { MathUtils } from 'three';
 import { ISLAND } from '../config.js';
 import { flightClouds } from './clouds.js';
+import { playUiSound } from '../soundBank.js';
+
+const muted = () => document.querySelector('#sound')?.getAttribute('aria-pressed') === 'true';
 
 const { smoothstep, lerp, degToRad } = MathUtils;
 const nextFrame = () => new Promise(resolve=>requestAnimationFrame(resolve));
@@ -81,14 +84,21 @@ export async function flyToIsland({renderer,scene,islands,entries,selected,ring}
     aim(.47);
     arrival.render(view);
     draw(0);
+    let clouded = false;
     let previous = await nextFrame();
     let elapsed = 0;
     while (elapsed<duration) {
       const now = await nextFrame();
       elapsed += Math.min(now-previous,120);
       previous = now;
-      if (elapsed<duration) draw(elapsed/duration);
+      const progress = elapsed / duration;
+      if (!clouded && progress >= 0.36) {
+        clouded = true;
+        playUiSound('cloud', muted());
+      }
+      if (elapsed<duration) draw(progress);
     }
+    playUiSound('touchdown', muted());
   } finally {
     clouds.remove();
     atlas.style.opacity = canvas.style.opacity = canvas.style.maskImage = title.style.opacity = '';

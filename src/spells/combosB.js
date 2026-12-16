@@ -25,7 +25,7 @@ export function steamCannon(caster, dir, mode) {
     addZone('fog', b.pos.x, b.pos.z, b);
     b.statuses.burn = 0;
     ctx.shake(0.3);
-    ctx.sfx('steam', c);
+    ctx.sfx('surf', c);
     return null;
   }
   for (const { body, f } of cone(o, dir, 7, 0.62, b)) {
@@ -101,7 +101,7 @@ export function laser(caster, dir, mode) {
       shakeT -= dt;
       if (shakeT <= 0) { shakeT = 0.1; ctx.shake(0.05); }
       sfxT -= dt;
-      if (sfxT <= 0) { sfxT = 0.12; ctx.sfx('laser', from); }
+      if (sfxT <= 0) { sfxT = 0.22; ctx.sfx(spin ? 'laserSpin' : 'laser', from, { gap: 220 }); }
       if (t >= LIFE) this.dispose();
     },
     dispose() { releaseLight(head); releaseLight(tail); this.done = true; },

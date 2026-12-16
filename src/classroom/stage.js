@@ -86,6 +86,11 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     target = clamp(target + direction * Math.min(limit,.34),-limit,limit);
     look('');
   }
+  let qualityCap = 1.5;
+  function setQuality(q) {
+    qualityCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
+    resize();
+  }
   function resize() {
     const aspect = innerWidth/innerHeight;
     const halfHeight = clamp(.89/aspect,.467,.64);
@@ -96,7 +101,7 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     camera.rotation.y = target;
     document.getElementById('classroom').classList.toggle('narrow',limit>0);
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(1.25,devicePixelRatio,Math.sqrt(2200000/(innerWidth*innerHeight))));
+    renderer.setPixelRatio(Math.min(qualityCap,devicePixelRatio,Math.sqrt(2200000/(innerWidth*innerHeight))));
     renderer.setSize(innerWidth,innerHeight,false);
   }
   resize();
@@ -229,7 +234,7 @@ export async function createStage(canvas, bubble, onPick, onLook) {
         mood = caughtTime<.35 ? 'shock' : caught[gaze].includes('！') ? 'sad' : 'deadpan';
         amount = mouthLevel(caught[gaze],caughtTime,1.65);
       } else if (rollCall && student===partner && rollCall.track.currentTime>.25) {
-        mood = rollCall.clip==='snapAntWhere' ? 'smirk' : 'shock';
+        mood = (rollCall.clip==='snapAntWhere' || rollCall.clip==='snapAntHalfDay') ? 'smirk' : 'shock';
       } else if (chatting && student===speaker) {
         mood = faces.speaking;
         amount = mouthLevel(text,beat);
@@ -248,7 +253,7 @@ export async function createStage(canvas, bubble, onPick, onLook) {
     renderer.render(scene,camera);
   }
   frame(performance.now());
-  return {renderer,students,select,turn,center,voice,show(next) {
+  return {renderer,students,select,turn,center,voice,setQuality,show(next) {
     voice();
     look('');
     cancelAnimationFrame(frameId);

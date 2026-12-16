@@ -4,6 +4,15 @@ import { GAME_TITLE } from '../config.js';
 import { REWARDS } from '../campaign/content.js';
 import { sticker } from './stickers.js';
 import { badgeIcon } from './playerMarker.js';
+import { playUiSound } from '../soundBank.js';
+
+export const AWARD_SFX = {
+  头号内鬼: 'traitor',
+  自爆卡车: 'bomber',
+  物理学圣剑: 'physics',
+  人类高质量薄饼: 'pancake',
+  全职救火队员: 'lifesaver',
+};
 
 const TRAITOR_QUOTES = {
   master: '口口声声说失手，其实早就想清理门户了吧。',
@@ -34,7 +43,7 @@ function awards(stats) {
   ];
 }
 
-export function renderAwards(card, result, stats, onRestart, onRetry) {
+export function renderAwards(card, result, stats, onRestart, onRetry, muted = false) {
   const m = Math.floor(stats.elapsed / 60), s = Math.floor(stats.elapsed % 60);
   const me = stats.playerRole;
   const campaign=stats.mode==='campaign';
@@ -48,16 +57,27 @@ export function renderAwards(card, result, stats, onRestart, onRetry) {
     <div class="hm-award-head"><small>${GAME_TITLE} · ${won ? '成绩单' : '检讨书'}</small><h2>${title}</h2><p>${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} · ${progress}</p>
       <span class="hm-stamp ${won?'pass':'fail'}">${sticker(won?'trophy':'enemy')}${won?'合格':'重写'}</span></div>
     ${campaign && rewards.length ? `<div class="hm-earned">${rewards.map(id=>`<span title="${REWARDS[id].name}">${sticker(id)}×${stats.build.filter(key=>key===id).length}</span>`).join('')}</div>` : ''}
-    <div class="hm-award-grid">${awards(stats).map(award=>`<article><div>${badgeIcon(ROLES[award.winner]?.look)}</div><b>${award.title}</b><strong>${who(award.winner,me)}</strong><small>${award.data}</small><details><summary>评语</summary><p>${award.quote}</p></details></article>`).join('')}</div>
+    <div class="hm-award-grid">${awards(stats).map(award=>`<article><div>${badgeIcon(ROLES[award.winner]?.look)}</div><b>${award.title}</b><strong>${who(award.winner,me)}</strong><small>${award.data}</small><details data-sfx="${AWARD_SFX[award.title] || ''}"><summary>评语</summary><p>${award.quote}</p></details></article>`).join('')}</div>
     ${campaign && stats.linear && !stats.practice && won ? '<p>自由挑战已解锁！</p>' : ''}
     ${campaign && !stats.practice && result === 'DEFEAT' && onRetry ? '<button type="button" class="hm-restart" data-act="retry">重试本关</button>' : ''}
     <button type="button" class="hm-restart" data-act="restart">${stats.tripTotal ? '回教室' : campaign && !stats.practice ? '从头开始' : '再来一局'}</button>`;
-  card.querySelector('[data-act="retry"]')?.addEventListener('click', () => onRetry());
-  card.querySelector('[data-act="restart"]').addEventListener('click', () => onRestart?.());
+  const isMuted = () => (typeof muted === 'function' ? muted() : !!muted);
+  playUiSound('score', isMuted());
+  const medalTimer = setTimeout(() => {
+    if (card.isConnected && !card.closest('[hidden]')) playUiSound('medal', isMuted());
+  }, 260);
+  medalTimer.unref?.();
+  for (const d of card.querySelectorAll('details[data-sfx]')) {
+    d.addEventListener('toggle', () => {
+      if (d.open && d.dataset.sfx) playUiSound(d.dataset.sfx, isMuted());
+    });
+  }
+  card.querySelector('[data-act="retry"]')?.addEventListener('click', () => { playUiSound('retry', isMuted()); onRetry(); });
+  card.querySelector('[data-act="restart"]').addEventListener('click', () => { playUiSound('retry', isMuted()); onRestart?.(); });
   if(campaign && !stats.tripTotal && stats.canPractice!==false){
     const retry=document.createElement('button');retry.type='button';retry.className='hm-restart';retry.dataset.act='retry-floor';
     retry.textContent=`第 ${stats.station??stats.floor} 站重新演练`;
-    retry.addEventListener('click',()=>onRestart?.({floor:stats.floor,practice:true}));card.appendChild(retry);
+    retry.addEventListener('click',()=>{ playUiSound('retry', isMuted()); onRestart?.({floor:stats.floor,practice:true}); });card.appendChild(retry);
     const note=document.createElement('p');note.textContent='演练使用固定成长，不影响战役存档。';card.appendChild(note);
   }
 }

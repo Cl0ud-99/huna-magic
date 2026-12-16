@@ -76,11 +76,16 @@ export class RouteEnemy extends Enemy {
   get vulnerable(){return this.skill==='suction'&&this.mode==='warn';}
   expose(seconds){
     this.interrupt();this.body.stun=seconds;this.body.vel.set(0,0,0);
-    this.exposedUntil=this.now()+seconds;
+    this.exposedUntil=this.now()+seconds;this.wasExposed=true;
+    if(this.skill==='suction')ctx.sfx('catFall',this.body.pos);
+    else if(this.skill==='charge')ctx.sfx('riceWall',this.body.pos);
+    else if(this.skill==='copy')ctx.sfx('missPage',this.body.pos);
+    ctx.sfx('expose',this.body.pos,{gap:300});
     ctx.say(this.body,`破绽 ${seconds} 秒！`,'#ffdf4a');
   }
   modifyDamage(event,amount){return this.now()<this.exposedUntil&&amount>0?amount+1:amount;}
   interrupt(){
+    if(this.mode==='warn')ctx.sfx('interrupt',this.body.pos,{gap:220});
     super.interrupt();this.ring.visible=false;this.mode='follow';this.attackT=.85;
     this.body.drive.set(0,0,0);
     if(this.m.shell)this.m.shell.position.y=0;
@@ -94,6 +99,7 @@ export class RouteEnemy extends Enemy {
   }
   update(dt){
     if(this.dead)return;
+    if(this.wasExposed&&this.now()>=this.exposedUntil){this.wasExposed=false;ctx.sfx('recover',this.body.pos);}
     if(this.m.studio){
       const hurt=this.flash>0||this.body.stun>0||this.body.statuses.shock>0;
       const moving=this.mode==='charge'||this.body.drive.lengthSq()>.5;
@@ -113,7 +119,10 @@ export class RouteEnemy extends Enemy {
     this.aimPoint.set(point.x,0,point.z);this.ring.position.set(point.x,.22,point.z);
     this.ring.material.color.set(tint);this.ring.visible=true;this.ring.scale.setScalar(radius);
     this.body.drive.set(0,0,0);
-    ctx.sfx('warn',this.body.pos);
+    if(this.skill==='suction')ctx.sfx('catBreath',this.body.pos);
+    else if(this.skill==='charge')ctx.sfx(this.bounced?'riceTwice':'riceWind',this.body.pos);
+    else if(this.skill==='copy')ctx.sfx(this.copy?'imprint':'thread',this.body.pos);
+    else ctx.sfx('warn',this.body.pos);
   }
   impact(heroes,center,radius,power,copy){
     let landed=false;
@@ -181,12 +190,17 @@ export class RouteEnemy extends Enemy {
       if(kind==='boss')ctx.events.emit('bossCast',{boss:this,spell:this.copy?'inkCopy':skill==='copy'?'slam':skill,result:true});
       if(ballKing){
         this.mode='charge';this.windT=this.away?(distance(pos,this.aimPoint)+3)/19:1.9;this.struck=new Set();
+        ctx.sfx('riceRush',pos);
         body.drive.subVectors(this.aimPoint,pos).setY(0).setLength(19);return;
+      }
+      if(!magnet){
+        if(suction)ctx.sfx('catQuake',pos);
+        else if(skill==='copy')ctx.sfx('print',pos);
       }
       const landed=!magnet&&this.impact(heroes,this.aimPoint,this.radius,suction?11:6,this.copy);
       if(this.away&&!landed&&!this.copy)return this.expose(suction?4:5);
       if(skill==='jump'&&this.env.physics.circles.some(circle=>circle.bumper!==undefined&&distance(circle,this.aimPoint)<3))return this.expose(3);
-      if(skill==='copy'&&!this.copy&&this.env.physics.segments.some(wall=>wall.paper&&Math.abs(this.aimPoint.z-wall.az)<this.radius&&this.aimPoint.x>=wall.ax-1&&this.aimPoint.x<=wall.bx+1))return this.expose(5);
+      if(skill==='copy'&&!this.copy&&this.env.physics.segments.some(wall=>wall.paper&&Math.abs(this.aimPoint.z-wall.az)<this.radius&&this.aimPoint.x>=wall.ax-1&&this.aimPoint.x<=wall.bx+1)){ctx.sfx('paperWall',this.aimPoint);return this.expose(5);}
       this.interrupt();this.attackT=magnet?4:this.enraged?1.15:2;return;
     }
     const target=this.pickTarget(heroes);
@@ -198,6 +212,7 @@ export class RouteEnemy extends Enemy {
     const reach=windLane?1.2:suction||magnet?6:ballKing?21:14;
     if(distance(goal,pos)>reach||ballKing&&this.away&&!this.clearRun(goal)){
       body.drive.set(goal.x-pos.x,0,goal.z-pos.z).setLength(suction?6:3.7);
+      if(suction&&kind==='boss')ctx.sfx('catStep',pos,{gap:950});
       if(windLane){this.target=null;this.aimPoint.set(goal.x,0,goal.z);}
       return;
     }

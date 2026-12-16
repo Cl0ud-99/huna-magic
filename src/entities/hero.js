@@ -145,6 +145,7 @@ export class Hero {
       this.shield -= soak;
       dmg -= soak;
       this.invuln = protection;
+      ctx.sfx(this.shield <= 0 ? 'shieldBreak' : 'block', this.body.pos);
       ctx.events.emit('shieldHit', { victim: this, by: h.by ?? null, soaked: soak, broken: this.shield <= 0 });
       if (this.shield <= 0) ctx.say(this.body, '石甲碎了！', '#d9ccb4');
       if (dmg <= 0) return;
@@ -173,7 +174,7 @@ export class Hero {
   fall() {
     this.state = 'falling';
     this.fallTimer = 0;
-    ctx.sfx('whistle', this.body.pos);
+    ctx.sfx(ctx.world?.arena?.floor === 5 ? 'hole' : 'whistle', this.body.pos);
     ctx.events.emit('heroFell', { hero: this });
   }
 
@@ -185,10 +186,12 @@ export class Hero {
   // 能行动的队友站在 2.6 米内即自动拉人：每帧推进，满 1.4 秒复活（救人者有 reviveMul 特长时按倍率加速）；走开或被控当帧中断
   reviveTick(by, dt) {
     if (!this.canRevive(by)) return false;
+    const prevProgress = this.reviveProgress;
     this.reviveHeld = true;
     this.reviveBy = by;
     const duration = by.campaignPerks?.reviveTime ?? COMBAT.reviveTime;
     this.reviveProgress = Math.min(1, this.reviveProgress + (dt * (by.perks?.reviveMul ?? 1)) / duration);
+    if (prevProgress === 0 && this.reviveProgress > 0) ctx.sfx('rescueStart', this.body.pos);
     ctx.sfx('harp', this.body.pos, { progress: this.reviveProgress });
     if (this.reviveProgress >= 1) this.revive(by);
     return true;
@@ -230,6 +233,7 @@ export class Hero {
     this.body.restitution = PLAYER.respawnRestitution;
     this.state = 'respawning';
     this.respawnT = 0;
+    ctx.sfx('return', this.body.pos);
     this.pillar.play(x, z);
   }
 
@@ -307,7 +311,10 @@ export class Hero {
   }
 
   finishReviveFrame(dt) {
-    if (!this.reviveHeld) { this.reviveProgress = 0; this.reviveBy = null; }
+    if (!this.reviveHeld) {
+      if (this.reviveProgress > 0.02) ctx.sfx('rescueStop', this.body.pos);
+      this.reviveProgress = 0; this.reviveBy = null;
+    }
     this.reviveHeld = false;
   }
 
@@ -327,6 +334,8 @@ export class Hero {
     if (this.invuln > 0 && this.state === 'alive') this.visualRoot.visible = b.statuses.sheep > 0 ? false : Math.sin(t * 40) > -0.3;
     else if (b.statuses.sheep <= 0) this.visualRoot.visible = true;
     if (this.wasSquashed && b.statuses.squashed <= 0) ctx.sfx('boing', b.pos);
+    if ((this.wasSquashed && b.statuses.squashed <= 0) || (this.wasSheep && b.statuses.sheep <= 0)) ctx.sfx('unflat', b.pos);
     this.wasSquashed = b.statuses.squashed > 0;
+    this.wasSheep = b.statuses.sheep > 0;
   }
 }

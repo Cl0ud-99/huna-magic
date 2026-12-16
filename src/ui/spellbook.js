@@ -12,6 +12,7 @@ import { badgeIcon } from './playerMarker.js';
 import { spellIcon } from './spellIcons.js';
 import { encountered } from './encounters.js';
 import { routeMedia } from '../audioMix.js';
+import { playUiSound } from '../soundBank.js';
 import { BOOK_CSS } from './bookStyle.js';
 
 const students = RELEASED.map(look=>studioRole('master',look));
@@ -117,7 +118,10 @@ export function createSpellbook(root,options={}) {
       `<button draggable="true" data-element="${element.id}" title="点或拖动${element.name}">${spellIcon(element.id)}<kbd>${label(element.id)}</kbd></button>`).join('')}</div>
       <div class="sugar-recipe">${spellIcon(combo[0])}<span>＋</span>${combo[1] ? spellIcon(combo[1]) : '<i>?</i>'}<span>→</span>${spellIcon(key)}</div>
       <div class="sugar-spells">${selection('spell',spells,spells.indexOf(key),id=>`<span title="${SPELL_BOOK[id].name}" aria-label="${SPELL_BOOK[id].name}">${spellIcon(id)}</span>`)}</div>`;
-    right.style.setProperty('--tone',spell.color);
+    const tone = !combo[1] || combo[0] === combo[1]
+      ? `var(--el-${combo[0]}, ${spell.color})`
+      : `color-mix(in srgb, var(--el-${combo[0]}, #ff5a2a) 50%, var(--el-${combo[1]}, #29c7ff))`;
+    right.style.setProperty('--tone', tone);
     right.innerHTML = `<div class="sugar-title">${spellIcon(key)}${spell.name}</div>
       <div class="sugar-stage demo ${side ? 'self' : 'aim'}" data-magic="${key}"><div class="sugar-caster">${sticker('hat')}</div><div class="sugar-target">${sticker('enemy')}</div><div class="sugar-shot">${spellIcon(key)}</div><i></i></div>
       <div class="sugar-tip"><div class="sugar-cast">${selection('side',['左键 · 瞄准','右键 · 自己'],side,name=>name)}</div><span>${(effects[side] || effects[0]).replace(/^[左右][：:]/,'')}</span></div>`;
@@ -159,6 +163,7 @@ export function createSpellbook(root,options={}) {
       draw(tab);
       close.focus({preventScroll:true});
     } else {
+      playUiSound('bookClose', options.muted?.());
       stop();
       viewer?.dispose();
       viewer = null;
@@ -175,8 +180,9 @@ export function createSpellbook(root,options={}) {
     if (button===close || event.target===el) return set(false);
     if (!button) return;
     const data = button.dataset;
-    if (data.tab) return draw(data.tab);
-    if (data.element) return fill(data.element);
+    const isMuted = !!options.muted?.();
+    if (data.tab) { playUiSound('page', isMuted); return draw(data.tab); }
+    if (data.element) { playUiSound('select', isMuted); return fill(data.element); }
     if ('react' in data) {
       viewer?.react();
       const pool = voicePool(student.look);
@@ -192,8 +198,10 @@ export function createSpellbook(root,options={}) {
     if ('rival' in data) {
       map = 6;
       enemy = STATION_BOSSES.findIndex(boss=>boss.student===student.look);
+      playUiSound('page', isMuted);
       return draw('enemy');
     }
+    if (data.student || data.station || data.enemy || data.spell || data.side) playUiSound('page', isMuted);
     if (data.student) student = students.find(role=>role.look===data.student);
     if (data.station) { map = Number(data.station); enemy = Math.max(0,pages[map].findIndex(encountered)); }
     if (data.enemy) enemy = Number(data.enemy);

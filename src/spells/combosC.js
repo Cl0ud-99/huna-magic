@@ -23,7 +23,7 @@ export function bowling(caster, dir, mode) {
     hit(b, { by: b, dmg: 1, fire: true, spell: 'fire+rock' });
     caster.flip?.();
     ctx.say(b, '翻车了！', '#ffb35a');
-    ctx.sfx('boom', c);
+    ctx.sfx('rubble', c);
     return null;
   }
   const g = new THREE.Group();
@@ -46,12 +46,12 @@ export function bowling(caster, dir, mode) {
       const gy = physics.groundAt(p.pos.x, p.pos.z);
       if (zoneT <= 0 && gy !== -Infinity && p.pos.y < gy + 0.7) { zoneT = 0.25; addZone('fire', p.pos.x, p.pos.z, b); }
     },
-    onWall(p) { ctx.shake(0.12); ctx.sfx('thud', p.pos); particles.emit('spark', p.pos, { count: 8 }); },
+    onWall(p) { ctx.shake(0.12); ctx.sfx('bowling', p.pos); particles.emit('spark', p.pos, { count: 8 }); },
     onBody(body, p) {
       const l = Math.max(0.5, Math.hypot(p.vel.x, p.vel.z));
       hit(body, { by: b, dmg: 2, heavy: true, fire: true, impulse: V().set((p.vel.x / l) * 10, 6, (p.vel.z / l) * 10), stun: 0.8, spell: 'fire+rock' });
       if (body === b) ctx.say(b, '怎么弹回来了！', '#ffb35a');
-      ctx.sfx('thud', p.pos);
+      ctx.sfx('bowling', p.pos);
       return false;
     },
     trail(p) { particles.spawn({ pos: p.pos, vel: V().set(rnd(-0.6, 0.6), rnd(0.6, 1.6), rnd(-0.6, 0.6)), life: 0.35, size: 0.22, sizeEnd: 0.04, color: Math.random() < 0.5 ? '#ff7a2a' : '#ffc24a', glow: true }); },
@@ -67,8 +67,7 @@ export function shockPuddle(caster, dir, mode) {
   ctx.arcs.burst(V().set(p.x, p.y + 0.3, p.z), 6);
   if (mode !== 'nova') ctx.arcs.zap(originOf(caster, V()), V().set(p.x, p.y + 0.15, p.z), { color: '#bff6ff', width: 0.05, life: 0.18 });
   else ctx.say(b, '脚底麻麻的…', '#bff6ff');
-  ctx.sfx('splash', p);
-  ctx.sfx('zap', p);
+  ctx.sfx(mode === 'nova' ? 'selfPool' : 'pool', p);
   return null;
 }
 
@@ -86,7 +85,7 @@ export function magnet(caster, dir, mode) {
   scene.add(orb);
   const R = 6.5, LIFE = 1.2;
   let t = 0;
-  ctx.sfx('magnet', center);
+  ctx.sfx(self ? 'magnetSelf' : 'magnet', center);
   if (self) ctx.say(b, '我…我是磁铁？', '#d9a8ff');
   const pullTo = V(), tmp = V();
   return {

@@ -159,6 +159,10 @@ test('原声提问立即打断嘴炮，自动接话结束前不抢表情',()=>{
   assert.equal(faceOf(heroes[1]).mode,'sly');
   assert.equal(lines.length,2);
   track.onended();
+  step(3);
+  assert.equal(faceOf(heroes[0]).mode,'angry');
+  assert.equal(lines.length,2);
+  track.onended();
   step(.1);
   assert.equal(voice.active,false);
   assert.equal(lines.length,3);

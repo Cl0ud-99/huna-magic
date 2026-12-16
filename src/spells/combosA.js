@@ -21,7 +21,7 @@ export function bigFireball(caster, dir, mode) {
     hit(b, { by: b, dmg: 1, fire: true, spell: 'fire+fire' });
     physics.applyImpulse(b, V().set(dir.x * 3, 17, dir.z * 3), 0.9);
     ctx.say(b, '起飞——！', '#ffb35a');
-    ctx.sfx('boom', c);
+    ctx.sfx('rocket', c);
     return null;
   }
   const o = projectileOrigin(caster);
@@ -64,10 +64,12 @@ export function iceRink(caster, dir, mode) {
   if (mode === 'nova') {
     physics.applyImpulse(b, V().set(dir.x * 9, 0.5, dir.z * 9), 0.6);
     ctx.say(b, '刹…刹不住！', '#bff0ff');
+    ctx.sfx('iceDash', point);
   } else {
     ctx.arcs.zap(originOf(caster, V()), point.clone().setY(point.y + 0.2), { color: '#bff0ff', width: 0.05, life: 0.15, branches: false });
+    ctx.sfx('ice', point);
   }
-  ctx.sfx('ice', point);
+  ctx.sfx('freeze', point, { gap: 240 });
   return null;
 }
 
@@ -81,7 +83,7 @@ export function crazyBall(caster, dir, mode) {
   } else {
     spawnBall(caster, dir, { size: 0.4, speed: 6.5, every: 0.45, life: 4, range: 7, air: caster.airAim });
   }
-  ctx.sfx('zap', caster.body.pos);
+  ctx.sfx(mode === 'nova' ? 'orbPair' : 'orb', caster.body.pos);
   return null;
 }
 

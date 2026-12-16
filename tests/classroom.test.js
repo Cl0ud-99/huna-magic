@@ -7,7 +7,7 @@ import { ClassTrip, destinations, partyRoles } from '../src/classroom/trip.js';
 import { RELEASED, ROLES } from '../src/roles.js';
 import { MAP_BOSSES, STATION_BOSSES, restoreStudentLooks } from '../src/cast.js';
 import { signatures } from '../src/studio/signatures.js';
-import { clips, voicePool } from '../src/studio/voices.js';
+import { clips, voiceChoices, voicePool, voiceReply } from '../src/studio/voices.js';
 
 test('教室每人一座，空位不进名册，语音与气泡都对应在座学生',()=>{
   const students = seats.map(seat=>seat.id).filter(Boolean);
@@ -21,7 +21,7 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
   const actors = scenes[0].nodes.map(index=>nodes[index]);
   assert.deepEqual(actors.map(actor=>actor.name),students);
   const names = actors.map(actor=>actor.extras.name);
-  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 奶龙 灭建国 牢大 嘉然 神乐七奈 理塘丁真 浣红霞 范小勤'.split(' ').sort());
+  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 奶龙 灭建国 牢大 嘉然 神乐七奈 理塘丁真 浣彩霞 范小勤'.split(' ').sort());
   const clips = new Set();
   for (const {extras} of actors) {
     assert.ok(extras.voices.length > 0);
@@ -31,14 +31,22 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
       assert.ok(existsSync(new URL(`voices/${clip}.mp3`,folder)));
     }
   }
-  assert.equal(clips.size,85);
+  assert.equal(clips.size,112);
   assert.deepEqual(actors.find(actor=>actor.name==='nailong').extras.voices,voicePool('nailong'));
+  assert.deepEqual(actors.find(actor=>actor.name==='spring').extras.voices,voicePool('spring'));
+  assert.deepEqual(actors.find(actor=>actor.name==='postcoon').extras.voices,voicePool('postcoon'));
   const owners = clip => actors.filter(actor=>actor.extras.voices.includes(clip)).map(actor=>actor.name);
   assert.deepEqual(owners('anonCry'),['anon_school']);
   assert.deepEqual(owners('snapNow'),['spring']);
   assert.deepEqual(owners('snapAntWhere'),['spring']);
+  assert.deepEqual(owners('snapAntHalfDay'),['spring']);
+  assert.deepEqual(owners('snapSquirrel'),['spring']);
   assert.deepEqual(owners('snapAntPlace'),['postcoon']);
+  assert.deepEqual(owners('snapIntro'),['postcoon']);
+  assert.deepEqual(owners('snapTooFar'),['postcoon']);
+  assert.deepEqual(owners('snapBully'),['postcoon']);
   assert.deepEqual(owners('snapLaugh'),['postcoon']);
+  assert.deepEqual(owners('coonToday'),['postcoon']);
   assert.deepEqual(new Set(Object.values(conversations).flat(2).map(([speaker])=>speaker)),new Set(students));
   assert.deepEqual(new Set(Object.keys(caught)),new Set(students));
 });
@@ -185,13 +193,22 @@ test('说话时口型随音节变化，省略号和句尾闭嘴',()=>{
   assert.equal(mouthLevel(text,1.6,1.65),0);
 });
 
-test('点名与战斗共用录音，响指归灭建国，浣红霞的答句不单独抽取',()=>{
-  assert.equal(Object.keys(clips).length,93);
+test('点名与战斗共用录音，响指归灭建国，浣彩霞答句与反呛仅随对话触发不单独抽取',()=>{
+  assert.equal(Object.keys(clips).length,120);
   const responses = voicePool('postcoon');
-  assert.deepEqual(responses,['rollCall','snapLaugh','zhapiSnow','snapAntPlace']);
+  assert.equal(responses.length,18);
+  assert.equal(responses.at(-1),'snapAntPlace');
   assert.equal(chooseVoice(responses,undefined,()=>.999),'zhapiSnow');
   assert.equal(chooseVoice(responses,'zhapiSnow',()=>.999),'snapLaugh');
+  assert.equal(voicePool('spring').length,24);
   assert.equal(chooseVoice(voicePool('spring'),undefined,()=>.999),'snapAntWhere');
+  assert.ok(!voiceChoices(voicePool('spring')).includes('snapSquirrel'));
+  assert.ok(!voiceChoices(responses).includes('snapAntPlace'));
+  assert.deepEqual(voiceReply('spring','snapAntWhere'),{look:'postcoon',clip:'snapAntPlace'});
+  assert.deepEqual(voiceReply('armor','snapAntHalfDay'),{look:'postcoon',clip:'snapAntPlace'});
+  assert.deepEqual(voiceReply('spring','snapAntHalfDay'),{look:'postcoon',clip:'snapAntPlace'});
+  assert.deepEqual(voiceReply('postcoon','snapAntPlace'),{look:'spring',clip:'snapSquirrel'});
+  assert.equal(voiceReply('spring','snapSquirrel'),null);
   const looks = Object.keys(signatures);
   assert.deepEqual(new Set(looks.filter(id=>voicePool(id).includes('snapNow'))),new Set(['spring','armor']));
   assert.deepEqual(new Set(looks.flatMap(voicePool)),new Set(Object.keys(clips)));

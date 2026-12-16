@@ -1,9 +1,20 @@
 import { CampaignRun } from '../campaign/run.js';
 import { CAMPAIGN_MAPS, CAMPAIGN_ORDER } from '../campaign/route.js';
-import { campaignProgress, createCheckpoints } from '../campaign/checkpoint.js';
+import { campaignProgress, createCheckpoints, createProgress } from '../campaign/checkpoint.js';
 import { DEFAULT_LOOKS, ROLE_ORDER, ROLES, setLineup } from '../roles.js';
 
-export const tripSaves = {story:createCheckpoints(undefined,'story'),free:createCheckpoints(undefined,'free')};
+export const partyScope = (teamOrSolo) => (
+  typeof teamOrSolo === 'boolean' ? (teamOrSolo ? 'solo' : 'squad')
+    : Array.isArray(teamOrSolo) && teamOrSolo.length === 1 ? 'solo' : 'squad'
+);
+export const tripProgress = {
+  solo: createProgress(undefined,'solo'),
+  squad: createProgress(undefined,'squad'),
+};
+export const tripSaves = {
+  solo: {story:createCheckpoints(undefined,'story.solo'), free:createCheckpoints(undefined,'free.solo')},
+  squad: {story:createCheckpoints(undefined,'story.squad'), free:createCheckpoints(undefined,'free.squad')},
+};
 
 export function destinations({mode='story',completed=0,current,visited=[]}={}) {
   return CAMPAIGN_MAPS.map((map,index)=>{

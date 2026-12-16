@@ -10,6 +10,7 @@
     <button id="home" hidden>主菜单</button>
     <button data-tool="book" aria-label="图鉴" title="捣蛋手册"></button>
     <button data-tool="music" aria-label="音乐盒" title="音乐盒"></button>
+    <button data-tool="settings" aria-label="设置" title="游戏设置"></button>
     <nav aria-label="模式">
       <button id="solo" aria-pressed="false">单人</button>
       <button id="squad" aria-pressed="true">四人</button>
@@ -38,7 +39,10 @@
     <div id="map-top">
       <button id="back-class"><svg viewBox="0 0 24 24"><path d="M9 5 2 12 9 19M3 12H15Q21 12 21 19"/></svg>回教室</button>
       <h2>冒险进度</h2>
-      <div id="party"></div>
+      <div class="atlas-right">
+        <div id="party"></div>
+        <button data-tool="settings" aria-label="设置" title="游戏设置"></button>
+      </div>
     </div>
     <div id="journey-modes" role="group" aria-label="挑战模式">
       <button data-mode="story">主线</button>
