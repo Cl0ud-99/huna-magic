@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { ctx } from '../spells/core.js';
 import { glowMaterial } from '../util.js';
 import { runEffect } from '../spells.js';
-import { topper } from './entities/toppers.js';
+import { effectProp } from './entities/toppers.js';
+import { race, buildRace } from './snowbell.js';
 
 const TAU = Math.PI * 2;
+export const landingTimes = {berry:.3, xuewang_ball:.28, nailong_baby:.32};
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, ...extra });
 const glow = (color, extra = {}) => glowMaterial(color, { transparent: true, depthWrite: false, ...extra });
 
 export function spawnUltModel(object, duration, advance) {
   let elapsed = 0;
+  advance(0,0,0);
   ctx.scene.add(object);
   return runEffect({
     done: false,
@@ -33,17 +36,6 @@ export function spawnUltModel(object, duration, advance) {
       for (const r of resources) r.dispose();
     },
   });
-}
-
-// 将 topper（原本嵌于法杖顶端）平移回自身中心附近再整体缩放，避免 mount 偏移在 10x 下放大数米
-function wrappedTopper(key, scale = 10, stamp = false) {
-  const holder = new THREE.Group();
-  const model = topper(key, stamp);
-  model.position.set(0, 0, 0);
-  model.traverse((n) => { if (n.isMesh) n.castShadow = true; });
-  holder.add(model);
-  holder.scale.setScalar(scale);
-  return { holder, model };
 }
 
 function torusRing(radius, tube, color, opacity = 0.85) {
@@ -159,7 +151,7 @@ function gachaCapsule(color) {
 
 export function buildDarioDrop(key = 'dario') {
   const actual = key === 'dario_xmas' ? 'dario_xmas' : 'dario';
-  const { holder, model } = wrappedTopper(actual, 1, false);
+  const { holder, model } = effectProp(actual, 1, false);
   const field = model.getObjectByName('lockField');
   if (field) field.scale.setScalar(1.35);
   holder.userData.field = field;
@@ -176,8 +168,8 @@ export function castUltVisual(key, opts) {
   if (key === 'spring' || key === 'armor') {
     const g = new THREE.Group();
     g.name = `ult-model-${key}`;
-    const { holder, model } = wrappedTopper(key, 10.5);
-    holder.position.y = 0.6;
+    const { holder, model } = effectProp(key, 10.5);
+    holder.position.y = 3.7;
     const finger = model.getObjectByName('snapFinger');
     const thumb = model.getObjectByName('snapThumb');
     const ring = torusRing(1, 0.16, key === 'armor' ? '#ffd75a' : '#d58cff', 0.92);
@@ -193,11 +185,13 @@ export function castUltVisual(key, opts) {
     g.position.copy(origin);
     spawnUltModel(g, 1.35, (p, elapsed) => {
       const rise = Math.sin(Math.min(1, p * 2.2) * Math.PI * 0.5);
-      holder.position.y = 1.6 + rise * 2.4;
-      holder.rotation.y = elapsed * 1.4;
+      holder.position.y = 3.8 + rise * 1.3;
+      holder.rotation.y = facing + Math.sin(elapsed * 3.8) * .48;
+      holder.position.x = dir.x*1.7;
+      holder.position.z = dir.z*1.7;
       const snap = elapsed >= 0.32 ? Math.sin(Math.min(1, (elapsed - 0.32) / 0.18) * Math.PI) : 0;
-      if (finger) finger.rotation.x = snap * 0.85;
-      if (thumb) thumb.rotation.x = snap * 0.7;
+      if (finger) finger.rotation.x = -.88 + snap * 1.66;
+      if (thumb) thumb.rotation.z = -.26 - snap * .92;
       for (const [i, gem] of gems.entries()) {
         const a = elapsed * 3.4 + (i / gems.length) * TAU;
         const r = elapsed < 0.32 ? 2.4 - elapsed * 2.5 : 1.6 + (elapsed - 0.32) * 8;
@@ -207,8 +201,8 @@ export function castUltVisual(key, opts) {
       }
       const waveP = THREE.MathUtils.clamp((elapsed - 0.32) / 0.78, 0, 1);
       ring.visible = ringOuter.visible = waveP > 0;
-      ring.scale.setScalar(1 + waveP * 17);
-      ringOuter.scale.setScalar(1 + waveP * 18.5);
+      ring.scale.set(1 + waveP*17, .65, 1 + waveP*17);
+      ringOuter.scale.set(1 + waveP*18.5, .65, 1 + waveP*18.5);
       ring.material.opacity = (1 - waveP) * 0.9;
       ringOuter.material.opacity = (1 - waveP) * 0.65;
       const fade = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
@@ -221,8 +215,8 @@ export function castUltVisual(key, opts) {
     case 'taffy': {
       const g = new THREE.Group();
       g.name = 'ult-model-taffy';
-      const { holder, model } = wrappedTopper('taffy', 10.5);
-      holder.rotation.x = Math.PI / 2;
+      const { holder, model } = effectProp('taffy', 10.5);
+      holder.rotation.x = -Math.PI / 2;
       holder.position.y = 2.9;
       const cog = model.getObjectByName('cog');
       const outer = torusRing(3.9, 0.14, color, 0.9);
@@ -233,15 +227,15 @@ export function castUltVisual(key, opts) {
       spawnUltModel(g, 1.15, (p, elapsed) => {
         if (cog) cog.rotation.z = elapsed * 14;
         holder.rotation.z = -elapsed * 3.5;
-        holder.position.y = 2.8 + Math.sin(elapsed * 12) * 0.22;
+        holder.position.y = 1.65 + Math.cos(elapsed * Math.PI/.15) * -.52;
         if (elapsed < 0.6) {
           const pull = 1 - (elapsed % 0.3) / 0.3;
           outer.scale.setScalar(0.55 + 0.45 * pull);
           inner.scale.setScalar(0.5 + 0.5 * pull);
         } else {
           const boom = (elapsed - 0.6) / 0.55;
-          outer.scale.setScalar(0.9 + boom * 0.9);
-          inner.scale.setScalar(1 + boom * 1.2);
+          outer.scale.set(.9+boom*.9,1,.9+boom*.9);
+          inner.scale.set(1+boom*1.2,1,1+boom*1.2);
           outer.material.opacity = inner.material.opacity = Math.max(0, 1 - boom);
         }
         if (p > 0.75) holder.scale.setScalar(10.5 * (1 - (p - 0.75) / 0.25));
@@ -253,12 +247,12 @@ export function castUltVisual(key, opts) {
       const g = new THREE.Group();
       g.name = 'ult-model-taffy_cat';
       const mochi = new THREE.Mesh(
-        new THREE.SphereGeometry(2.15, 22, 14, 0, TAU, 0, Math.PI * 0.55),
+        new THREE.SphereGeometry(2.15, 22, 14, 0, TAU, 0, Math.PI * 0.5),
         std('#fff8e6', { roughness: 0.48 })
       );
       mochi.scale.set(1, 0.68, 1);
       mochi.castShadow = true;
-      const { holder } = wrappedTopper('taffy_cat', 10);
+      const { holder } = effectProp('taffy_cat', 10);
       holder.position.set(0, 3.6, 0);
       const shock = torusRing(3.4, 0.14, color, 0.85);
       shock.position.y = 0.18;
@@ -269,8 +263,8 @@ export function castUltVisual(key, opts) {
         const bt = (elapsed % 0.42) / 0.42;
         const swing = elapsed < 1.26 ? Math.sin(bt * Math.PI) : 0;
         const squash = elapsed < 1.26 ? Math.max(0, Math.sin(Math.max(0, bt - 0.45) / 0.55 * Math.PI)) : 0;
-        holder.position.y = 3.2 - swing * 1.65 + (beat % 2) * 0.12;
-        holder.rotation.z = -0.9 + swing * 1.45;
+        holder.position.y = 4.6 - swing * 1.6 + (beat % 2) * 0.12;
+        holder.rotation.z = -1.12 + swing * .85;
         holder.rotation.y = beat * 1.05;
         mochi.scale.set(1 + squash * 0.42, 0.68 * (1 - squash * 0.48), 1 + squash * 0.42);
         shock.scale.setScalar(0.35 + bt * 0.85);
@@ -287,7 +281,7 @@ export function castUltVisual(key, opts) {
     case 'doubao': {
       const g = new THREE.Group();
       g.name = 'ult-model-doubao';
-      const { holder, model } = wrappedTopper('doubao', 9.5);
+      const { holder, model } = effectProp('doubao', 9.5);
       holder.position.y = 2.6;
       const dots = [0, 1, 2].map((i) => model.getObjectByName('dot' + i));
       const reply = model.getObjectByName('reply');
@@ -316,8 +310,8 @@ export function castUltVisual(key, opts) {
     case 'anon': {
       const g = new THREE.Group();
       g.name = 'ult-model-anon';
-      const { holder, model } = wrappedTopper('anon', 9.5);
-      holder.position.y = 3.1;
+      const { holder, model } = effectProp('anon', 9.5);
+      holder.position.y = 4.15;
       const spool = model.getObjectByName('spool');
       const needle = new THREE.Mesh(new THREE.ConeGeometry(0.24, 3.6, 12), std('#e6edf7', { metalness: 0.75, roughness: 0.22 }));
       needle.rotation.x = Math.PI;
@@ -336,14 +330,14 @@ export function castUltVisual(key, opts) {
         if (spool) spool.rotation.z = elapsed * 12;
         if (elapsed < 0.92) {
           const orbitA = elapsed * 8;
-          holder.position.set(Math.cos(orbitA) * 1.4, 2.8, Math.sin(orbitA) * 1.4);
+          holder.position.set(Math.cos(orbitA) * 2.4, 4.17, Math.sin(orbitA) * 2.4);
           ring.scale.setScalar(1 - ((elapsed % 0.46) / 0.46) * 0.55);
           needle.position.set(Math.cos(-orbitA) * 1.2, 4.1, Math.sin(-orbitA) * 1.2);
           needle.rotation.z = 0.3;
         } else {
           const stab = Math.min(1, (elapsed - 0.92) / 0.24);
           needle.rotation.z = 0;
-          needle.position.set(0, 4.1 - stab * 2.4, 0);
+          needle.position.set(0, 4.1 - stab * 2.25, 0);
           stitchA.scale.x = stitchB.scale.x = stab;
           ring.scale.setScalar(0.55 + stab * 0.75);
           ring.material.opacity = (1 - stab) * 0.9;
@@ -361,7 +355,7 @@ export function castUltVisual(key, opts) {
         glow(color, { opacity: 0.32, side: THREE.DoubleSide })
       );
       funnel.position.y = 1.65;
-      const dusters = [0, 1].map(() => wrappedTopper('maodie_maid', 8.5));
+      const dusters = [0, 1].map(() => effectProp('maodie_maid', 6));
       for (const d of dusters) g.add(d.holder);
       g.add(funnel);
       g.position.copy(origin);
@@ -372,10 +366,10 @@ export function castUltVisual(key, opts) {
         funnel.scale.set(rad / 4, 1, rad / 4);
         funnel.material.opacity = pull ? 0.36 : Math.max(0, 0.42 * (1 - (elapsed - 0.46) / 0.59));
         for (const [i, d] of dusters.entries()) {
-          const a = elapsed * (pull ? 7 : 12) + i * Math.PI;
-          d.holder.position.set(Math.cos(a) * rad * 0.72, 2.2, Math.sin(a) * rad * 0.72);
+          const a = elapsed*7 + Math.max(0,elapsed-.46)*5 + i*Math.PI;
+          d.holder.position.set(Math.cos(a)*rad, 2.42, Math.sin(a)*rad);
           d.holder.rotation.set(0.55, -a, Math.sin(elapsed * 18) * 0.4);
-          if (p > 0.75) d.holder.scale.setScalar(8.5 * Math.max(0.01, 1 - (p - 0.75) / 0.25));
+          if (p > 0.75) d.holder.scale.setScalar(6 * Math.max(0.01, 1 - (p - 0.75) / 0.25));
         }
       });
       break;
@@ -384,7 +378,7 @@ export function castUltVisual(key, opts) {
     case 'maodie': {
       const g = new THREE.Group();
       g.name = 'ult-model-maodie';
-      const { holder, model } = wrappedTopper('maodie', 12);
+      const { holder, model } = effectProp('maodie', 12);
       holder.rotation.x = Math.PI * 0.38;
       for (let i = 0; i < 4; i++) {
         const toe = model.getObjectByName('toe' + i);
@@ -405,7 +399,7 @@ export function castUltVisual(key, opts) {
       g.rotation.y = facing;
       spawnUltModel(g, 0.85, (p) => {
         const dash = Math.min(1, p / 0.55);
-        holder.position.set(0, 1.5, 1.2 + dash * 5.2);
+        holder.position.set(0, 2.18, 1.85 + dash * 4.65);
         holder.scale.setScalar(12 * (1 + Math.sin(dash * Math.PI) * 0.25) * (p > 0.72 ? Math.max(0.01, 1 - (p - 0.72) / 0.28) : 1));
         for (const [i, a] of arcs.entries()) {
           a.position.z = 1.8 + dash * (4.4 + i * 0.9);
@@ -421,16 +415,16 @@ export function castUltVisual(key, opts) {
       if (idx === 0) {
         const g = new THREE.Group();
         g.name = 'ult-model-anon_school-guitar';
-        const { holder, model } = wrappedTopper('anon_school', 7.5);
+        const { holder, model } = effectProp('anon_school', 7.5);
         const chord = model.getObjectByName('chord');
         if (chord) chord.scale.setScalar(1.3);
         holder.position.set(0, 2.2, 0);
         g.add(holder);
-        g.position.copy(origin).addScaledVector(dir, 0.8);
+        g.position.copy(origin).addScaledVector(dir, 1.8);
         g.rotation.y = facing + 0.6;
         spawnUltModel(g, 1.05, (p, elapsed) => {
           holder.rotation.z = Math.sin(elapsed * 22) * 0.24;
-          holder.position.y = 2.2 + Math.sin(elapsed * 12) * 0.25;
+          holder.position.y = 2.52 + Math.sin(elapsed * 12) * 0.2;
           if (p > 0.75) holder.scale.setScalar(7.5 * Math.max(0.01, 1 - (p - 0.75) / 0.25));
         });
       }
@@ -467,11 +461,11 @@ export function castUltVisual(key, opts) {
       ring.position.copy(land).setY(origin.y + 0.16);
       g.add(egg, ring);
       spawnUltModel(g, 0.78, (p, elapsed) => {
-        const fly = Math.min(1, p / 0.42);
+        const fly = Math.min(1, elapsed/landingTimes.nailong_baby);
         egg.position.lerpVectors(origin, land, fly);
-        egg.position.y = origin.y + 1.0 + Math.sin(fly * Math.PI) * 3.2;
+        egg.position.y = origin.y + 1.54 + Math.sin(fly * Math.PI) * 3.2;
         egg.rotation.set(elapsed * 8, elapsed * 5, 0);
-        const pop = p > 0.42 ? (p - 0.42) / 0.58 : 0;
+        const pop = THREE.MathUtils.clamp((elapsed-landingTimes.nailong_baby)/(.78-landingTimes.nailong_baby),0,1);
         egg.scale.setScalar(1.05 * (1 + pop * 0.45) * (p > 0.72 ? Math.max(0.01, 1 - (p - 0.72) / 0.28) : 1));
         ring.scale.setScalar(0.2 + pop * 0.95);
         ring.material.opacity = (1 - pop) * 0.9;
@@ -484,7 +478,7 @@ export function castUltVisual(key, opts) {
       if (idx === 0) {
         const g = new THREE.Group();
         g.name = 'ult-model-xuewang';
-        const { holder } = wrappedTopper('xuewang', 9.5);
+        const { holder } = effectProp('xuewang', 9.5);
         holder.position.y = 2.6;
         const notes = [0, 1, 2].map((i) => {
           const n = musicNoteMesh(i % 2 ? '#7cefff' : '#ffe975');
@@ -496,7 +490,7 @@ export function castUltVisual(key, opts) {
         g.add(holder, ring);
         g.position.copy(origin);
         spawnUltModel(g, 1.15, (p, elapsed) => {
-          holder.position.y = 2.5 + Math.sin(elapsed * 7) * 0.35;
+          holder.position.y = 3.26 + Math.sin(elapsed * 7) * 0.35;
           holder.rotation.y = elapsed * 2.8;
           for (const [i, n] of notes.entries()) {
             const a = elapsed * 4 + (i * TAU) / 3;
@@ -530,7 +524,7 @@ export function castUltVisual(key, opts) {
       const idx = opts.beatIndex ?? 0;
       const g = new THREE.Group();
       g.name = 'ult-model-xuewang_ball';
-      const { holder } = wrappedTopper('xuewang_ball', 8.5);
+      const { holder } = effectProp('xuewang_ball', 8.5);
       holder.position.y = 7;
       const cubes = Array.from({ length: 6 }, () => {
         const c = new THREE.Mesh(
@@ -543,13 +537,12 @@ export function castUltVisual(key, opts) {
       const ring = torusRing(4, 0.14, color, 0.88);
       ring.position.y = 0.16;
       g.add(holder, ring);
-      const scatter = new THREE.Vector3(Math.cos(idx * 2.1) * 0.7, 0, Math.sin(idx * 2.1) * 0.7);
-      g.position.copy(target).add(scatter);
+      g.position.copy(target);
       spawnUltModel(g, 0.78, (p, elapsed) => {
-        const fall = Math.min(1, p / 0.38);
-        holder.position.y = 8.5 * (1 - fall * fall) + 1.2;
+        const fall = Math.min(1, elapsed/landingTimes.xuewang_ball);
+        holder.position.y = 6.8 * (1 - fall * fall) + 1.65;
         holder.rotation.set((1 - fall) * 0.4, idx * 2 + elapsed * 2, fall > 0.99 ? Math.sin(elapsed * 12) * 0.28 : 0);
-        const splat = p > 0.38 ? (p - 0.38) / 0.62 : 0;
+        const splat = THREE.MathUtils.clamp((elapsed-landingTimes.xuewang_ball)/(.78-landingTimes.xuewang_ball),0,1);
         for (const [i, c] of cubes.entries()) {
           c.visible = splat > 0;
           const a = (i / cubes.length) * TAU + idx;
@@ -559,7 +552,9 @@ export function castUltVisual(key, opts) {
         }
         ring.scale.setScalar(0.25 + splat * 0.9);
         ring.material.opacity = (1 - splat) * 0.88;
-        if (p > 0.76) holder.scale.setScalar(8.5 * Math.max(0.01, 1 - (p - 0.76) / 0.24));
+        const melt = THREE.MathUtils.smoothstep(splat,.06,.6);
+        holder.scale.setScalar(8.5*(1-melt));
+        holder.position.y += melt*.8;
       });
       break;
     }
@@ -567,7 +562,7 @@ export function castUltVisual(key, opts) {
     case 'lubi': {
       const g = new THREE.Group();
       g.name = 'ult-model-lubi';
-      const { holder, model } = wrappedTopper('lubi', 11.5);
+      const { holder, model } = effectProp('lubi', 11.5);
       holder.position.y = 2.4;
       const lb = model.getObjectByName('leftBell');
       const rb = model.getObjectByName('rightBell');
@@ -579,7 +574,7 @@ export function castUltVisual(key, opts) {
       g.position.copy(origin);
       spawnUltModel(g, 1.05, (p, elapsed) => {
         const jump = Math.sin(Math.min(1, p * 2.5) * Math.PI);
-        holder.position.y = 2.3 + jump * 1.3;
+        holder.position.y = 3.55 + jump * 1.08;
         holder.rotation.z = Math.sin(elapsed * 38) * 0.16 * (1 - p);
         if (lb) lb.position.y = 0.164 + Math.abs(Math.sin(elapsed * 42)) * 0.04;
         if (rb) rb.position.y = 0.164 + Math.abs(Math.cos(elapsed * 42)) * 0.04;
@@ -596,7 +591,7 @@ export function castUltVisual(key, opts) {
       for (const ally of opts.allies ?? []) {
         const g = new THREE.Group();
         g.name = 'ult-model-zhuzhuxia';
-        const { holder } = wrappedTopper('zhuzhuxia', 7.5);
+        const { holder } = effectProp('zhuzhuxia', 7.5);
         const r1 = torusRing(3.5, 0.13, color, 0.9);
         const r2 = torusRing(2.1, 0.1, '#fff3b8', 0.85);
         r1.position.y = r2.position.y = 0.18;
@@ -604,7 +599,7 @@ export function castUltVisual(key, opts) {
         g.position.copy(ally.pos);
         spawnUltModel(g, 0.95, (p, elapsed) => {
           const a = elapsed * 10;
-          holder.position.set(Math.cos(a) * 1.35, 2.2 + Math.sin(p * Math.PI) * 0.6, Math.sin(a) * 1.35);
+          holder.position.set(Math.cos(a) * 2.13, 2.06 + Math.sin(p * Math.PI) * 0.6, Math.sin(a) * 2.13);
           holder.rotation.set(0.35, -a, elapsed * 6);
           r1.scale.setScalar(0.3 + p * 0.85);
           r2.scale.setScalar(0.25 + p * 0.95);
@@ -619,8 +614,8 @@ export function castUltVisual(key, opts) {
       const idx = opts.beatIndex ?? 0;
       const g = new THREE.Group();
       g.name = 'ult-model-fizz';
-      const size = idx === 2 ? 12 : 8.5;
-      const { holder, model } = wrappedTopper('fizz', size);
+      const size = idx === 2 ? 8 : 6.5;
+      const { holder, model } = effectProp('fizz', size);
       holder.rotation.x = Math.PI / 2;
       const ring = torusRing(2, 0.14, idx === 2 ? '#ffd24d' : color, 0.92);
       ring.position.set(0, 0.2, 2 + idx * 2);
@@ -629,7 +624,7 @@ export function castUltVisual(key, opts) {
       g.rotation.y = facing;
       spawnUltModel(g, 0.62, (p, elapsed) => {
         const thrust = Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5);
-        holder.position.set(0, 1.3, 0.8 + (idx * 1.7 + 2.2) * thrust);
+        holder.position.set(0, 2.6, 1.2 + (idx * 2 + .8) * thrust);
         for (let bar = 0; bar < 5; bar++) {
           const b = model.getObjectByName('level' + bar);
           if (b) b.scale.y = 0.7 + Math.abs(Math.sin(elapsed * 24 + bar));
@@ -644,15 +639,15 @@ export function castUltVisual(key, opts) {
     case 'postcoon': {
       const blaster = new THREE.Group();
       blaster.name = 'ult-model-postcoon-gun';
-      const { holder } = wrappedTopper('postcoon', 8.5);
+      const { holder } = effectProp('postcoon', 5.1);
       holder.position.set(0, 1.8, 0.5);
       blaster.add(holder);
-      blaster.position.copy(origin);
+      blaster.position.copy(origin).addScaledVector(dir,2.1);
       blaster.rotation.y = facing - Math.PI / 2;
       spawnUltModel(blaster, 0.85, (p, elapsed) => {
         holder.position.x = -Math.sin(Math.min(1, p * 2.5) * Math.PI) * 0.55;
         holder.rotation.z = Math.sin(elapsed * 16) * 0.14;
-        if (p > 0.72) holder.scale.setScalar(8.5 * Math.max(0.01, 1 - (p - 0.72) / 0.28));
+        if (p > 0.72) holder.scale.setScalar(5.1 * Math.max(0.01, 1 - (p - 0.72) / 0.28));
       });
 
       for (const body of marked ?? []) {
@@ -665,22 +660,22 @@ export function castUltVisual(key, opts) {
         pg.add(parcel, lock, burst);
         pg.position.copy(body.pos);
         spawnUltModel(pg, 2.38, (_, elapsed) => {
-          if (body.pos && !body.fallen) { pg.position.x = body.pos.x; pg.position.z = body.pos.z; }
-          const baseY = body.pos?.y ?? 0;
+          if (body.fallen || body.offIsland || body.userData?.actor?.dead) return true;
+          pg.position.copy(body.pos);
           if (elapsed < 1.85) {
-            parcel.position.y = baseY + 2.5 + Math.sin(elapsed * 5) * 0.2;
+            parcel.position.y = 2.5 + Math.sin(elapsed * 5) * 0.2;
             parcel.rotation.y = elapsed * 2.2;
-            lock.position.y = baseY + 0.16;
+            lock.position.y = 0.16;
             lock.material.opacity = 0.55 + 0.35 * Math.sin(elapsed * 14);
           } else if (elapsed < 2.0) {
             const dropK = (elapsed - 1.85) / 0.15;
-            parcel.position.y = baseY + 2.5 * (1 - dropK * dropK) + 0.42;
+            parcel.position.y = 2.5 * (1 - dropK * dropK) + 0.42;
           } else {
             const popK = Math.min(1, (elapsed - 2.0) / 0.38);
-            parcel.position.y = baseY + 0.35;
+            parcel.position.y = .47;
             parcel.scale.set(1 + popK * 0.45, Math.max(0.15, 1 - popK * 0.78), 1 + popK * 0.45);
             lock.visible = false;
-            burst.position.y = baseY + 0.18;
+            burst.position.y = 0.18;
             burst.scale.setScalar(0.5 + popK * 1.35);
             burst.material.opacity = (1 - popK) * 0.95;
           }
@@ -708,9 +703,8 @@ export function castUltVisual(key, opts) {
         const roll = Math.min(1, elapsed / 0.54);
         const endPos = origin.clone().addScaledVector(dir, 1.5 + roll * 5.4);
         if (elapsed < 0.54) {
-          fruit.position.set(endPos.x - origin.x, 1.1, endPos.z - origin.z);
-          fruit.rotation.x += 0.22;
-          fruit.rotation.y = facing;
+          fruit.position.set(endPos.x - origin.x, 1.38, endPos.z - origin.z);
+          fruit.rotation.set(elapsed*10,facing,0,'YXZ');
         } else {
           fruit.visible = false;
           const splat = (elapsed - 0.54) / 0.58;
@@ -718,7 +712,7 @@ export function castUltVisual(key, opts) {
           for (const [i, w] of wedges.entries()) {
             w.visible = true;
             const a = (i / wedges.length) * TAU + facing;
-            w.position.set(cx + Math.cos(a) * splat * 3.1, 0.5 + Math.sin(splat * Math.PI) * 1.5, cz + Math.sin(a) * splat * 3.1);
+            w.position.set(cx + Math.cos(a) * splat * 3.1, 1.06 + Math.sin(splat * Math.PI) * 1.5, cz + Math.sin(a) * splat * 3.1);
             w.rotation.set(elapsed * 8 + i, a, elapsed * 5);
             w.scale.setScalar(1.1 * (1 - splat * 0.65));
           }
@@ -735,7 +729,7 @@ export function castUltVisual(key, opts) {
       const point = opts.point ?? target;
       const g = new THREE.Group();
       g.name = 'ult-model-berry';
-      const { holder, model } = wrappedTopper('berry', 5.8);
+      const { holder, model } = effectProp('berry', 5.8);
       const cake = model.getObjectByName('shortcake');
       if (cake) cake.scale.setScalar(1.45);
       holder.position.y = 9;
@@ -744,13 +738,14 @@ export function castUltVisual(key, opts) {
       g.add(holder, ring);
       g.position.copy(point);
       spawnUltModel(g, 0.72, (p, elapsed) => {
-        const fall = Math.min(1, p / 0.42);
-        holder.position.y = 9 * (1 - fall * fall) + 1.4;
+        const fall = Math.min(1,elapsed/landingTimes.berry);
+        holder.position.y = 8 * (1 - fall * fall) + .16;
         holder.rotation.y = idx * 1.4 + elapsed * 3;
-        const splat = p > 0.42 ? (p - 0.42) / 0.58 : 0;
+        const splat = THREE.MathUtils.clamp((elapsed-landingTimes.berry)/(.72-landingTimes.berry),0,1);
         const squash = Math.sin(Math.min(1, splat * 2) * Math.PI);
         holder.scale.set(5.8 * (1 + squash * 0.35), 5.8 * (1 - squash * 0.42), 5.8 * (1 + squash * 0.35));
-        if (p > 0.7) holder.scale.multiplyScalar(Math.max(0.01, 1 - (p - 0.7) / 0.3));
+        const fade = 1-THREE.MathUtils.smoothstep(splat,.15,.86);
+        holder.scale.multiplyScalar(fade);
         ring.scale.setScalar(0.2 + splat * 0.95);
         ring.material.opacity = (1 - splat) * 0.85;
       });
@@ -760,7 +755,7 @@ export function castUltVisual(key, opts) {
     case 'chili': {
       const g = new THREE.Group();
       g.name = 'ult-model-chili';
-      const { holder } = wrappedTopper('chili', 10);
+      const { holder } = effectProp('chili', 10);
       holder.position.y = 4.6;
       const chunks = Array.from({ length: 18 }, (_, i) => {
         const a = (i / 18) * TAU * 2.1, r = 0.7 + (i % 5) * 0.65;
@@ -790,8 +785,8 @@ export function castUltVisual(key, opts) {
         }
         const fade = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
         for (const c of chunks) {
-          c.position.y = 0.2 + Math.abs(Math.sin(elapsed * 5 + c.userData.ph)) * 0.42;
-          c.rotation.y += 0.06;
+          c.position.y = 0.38 + Math.abs(Math.sin(elapsed * 5 + c.userData.ph)) * 0.42;
+          c.rotation.y = c.userData.ph + elapsed*3.6;
           c.scale.setScalar(fade);
         }
       });
@@ -801,7 +796,7 @@ export function castUltVisual(key, opts) {
     case 'leopard': {
       const g = new THREE.Group();
       g.name = 'ult-model-leopard';
-      const { holder, model } = wrappedTopper('leopard', 11.5);
+      const { holder, model } = effectProp('leopard', 11.5);
       const jaw = model.getObjectByName('cubJaw');
       if (jaw) jaw.scale.y = 0.95;
       holder.position.set(0, 1.5, 1.2);
@@ -837,49 +832,11 @@ export function castUltVisual(key, opts) {
       break;
     }
 
-    case 'digger': {
-      const g = new THREE.Group();
-      g.name = 'ult-model-digger';
-      const { holder, model } = wrappedTopper('digger', 10.5);
-      const boom = model.getObjectByName('boom');
-      const stick = model.getObjectByName('stick');
-      const scoop = model.getObjectByName('scoop');
-      const ring = torusRing(2.8, 0.16, '#ffb82e', 0.92);
-      const clods = Array.from({ length: 10 }, () => {
-        const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), std('#7c5738', { roughness: 0.9 }));
-        c.visible = false;
-        g.add(c);
-        return c;
-      });
-      g.add(holder, ring);
-      g.position.copy(origin).addScaledVector(dir, 2.5);
-      g.rotation.y = facing - Math.PI / 2;
-      spawnUltModel(g, 0.95, (p, elapsed) => {
-        if (elapsed < 0.45) {
-          const pull = elapsed / 0.45;
-          holder.position.set(-1.6, 1.7, 0);
-          if (boom) boom.rotation.z = 0.25 - pull * 0.45;
-          if (stick) stick.rotation.z = -0.35 + pull * 0.45;
-          if (scoop) scoop.rotation.z = pull * 0.6;
-          ring.scale.setScalar(1.75 - pull * 0.75);
-        } else {
-          const slam = (elapsed - 0.45) / 0.5;
-          holder.position.set(-1.4, 1.45 - Math.sin(Math.min(1, slam * 3) * Math.PI) * 0.35, 0);
-          if (boom) boom.rotation.z = -0.65;
-          if (stick) stick.rotation.z = 0.45;
-          if (scoop) scoop.rotation.z = 0.85;
-          for (const [i, c] of clods.entries()) {
-            c.visible = true;
-            const a = (i / clods.length) * TAU;
-            c.position.set(Math.cos(a) * slam * 2.8, 0.3 + Math.sin(slam * Math.PI) * 2.1, Math.sin(a) * slam * 2.8);
-            c.rotation.set(elapsed * 9 + i, elapsed * 6, i);
-            c.scale.setScalar(1 - slam * 0.75);
-          }
-          ring.scale.setScalar(0.9 + slam * 0.6);
-          ring.material.opacity = (1 - slam) * 0.92;
-        }
-        if (p > 0.76) holder.scale.setScalar(10.5 * Math.max(0.01, 1 - (p - 0.76) / 0.24));
-      });
+    case 'snowbell': {
+      const {track,advance} = buildRace();
+      track.position.copy(origin);
+      track.rotation.y = facing;
+      spawnUltModel(track, race.duration+.44, (progress,elapsed) => advance(elapsed));
       break;
     }
 
@@ -888,13 +845,13 @@ export function castUltVisual(key, opts) {
       if (idx === 0) {
         const hornG = new THREE.Group();
         hornG.name = 'ult-model-gugugaga-horn';
-        const { holder, model } = wrappedTopper('gugugaga', 9.5);
+        const { holder, model } = effectProp('gugugaga', 9.5);
         const fc = model.getObjectByName('fishCall');
         if (fc) fc.scale.setScalar(1.1);
         holder.position.y = 2.4;
         hornG.add(holder);
-        hornG.position.copy(origin);
-        hornG.rotation.y = facing;
+        hornG.position.copy(origin).addScaledVector(dir,1.74);
+        hornG.rotation.y = facing - Math.PI / 2;
         spawnUltModel(hornG, 1.15, (p, elapsed) => {
           holder.rotation.y = Math.sin(elapsed * 11) * 0.55;
           holder.scale.setScalar(9.5 * (1 + Math.abs(Math.sin(elapsed * 14)) * 0.14) * (p > 0.78 ? Math.max(0.01, 1 - (p - 0.78) / 0.22) : 1));

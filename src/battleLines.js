@@ -39,7 +39,7 @@ export const classmates = {
   zhuzhuxia:['超级棒棒糖，借我力量！','借完记得还！','smirk','laugh'],
   laoda:['这个角度，三分！','篮筐在另一边！','smirk','shock'],
   xuewang_ball:['今天全场免费加冰！','地上也加了？','laugh','shock'],
-  digger:['让一让，倒车请注意！','你先把铲子抬高！','talk','shock'],
+  snowbell:['叮铃！最后一个弯！','直道，咱们跑的是直道！','talk','shock'],
 };
 
 export const solo = [

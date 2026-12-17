@@ -50,6 +50,7 @@ export function laser(caster, dir, mode) {
   const b = caster.body;
   const { arcs, particles, physics } = ctx;
   const spin = mode === 'nova';
+  const boss = b.userData.actor?.kind==='boss' ? b.userData.actor : null;
   let ang = Math.atan2(dir.x, dir.z);
   let pitch = spin ? 0 : Math.asin(dir.y);
   const start = ang;
@@ -74,9 +75,10 @@ export function laser(caster, dir, mode) {
         ang += diff * follow;
         pitch += (Math.asin(aim.y) - pitch) * follow;
       }
-      ang += rnd(-0.08, 0.08);
+      if (!boss) ang += rnd(-0.08, 0.08);
       const horizontal = Math.cos(pitch);
       d.set(Math.sin(ang) * horizontal, Math.sin(pitch), Math.cos(ang) * horizontal);
+      if (boss) boss.beamDir = d;
       originOf(caster, from);
       low.set(b.pos.x, b.pos.y + 0.75, b.pos.z);
       const { hits, length } = sweep(low, d, 14, 0.3, b);
@@ -104,6 +106,11 @@ export function laser(caster, dir, mode) {
       if (sfxT <= 0) { sfxT = 0.22; ctx.sfx(spin ? 'laserSpin' : 'laser', from, { gap: 220 }); }
       if (t >= LIFE) this.dispose();
     },
-    dispose() { releaseLight(head); releaseLight(tail); this.done = true; },
+    dispose() {
+      if (boss?.beamDir===d) boss.beamDir=null;
+      releaseLight(head);
+      releaseLight(tail);
+      this.done=true;
+    },
   };
 }

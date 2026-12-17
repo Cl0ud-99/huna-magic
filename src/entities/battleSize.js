@@ -22,7 +22,7 @@ const proportions = {
   xuewang_ball: [1.23, 1.25],
   maodie:       [1.34, 1.24],
   nailong:      [1.28, 1.16, 1.44],
-  digger:       [1.27, 1.18, 1.32],
+  snowbell:     [1.26, 1.13, 1.29],
   chili:        [1.31, 1.16, 1.35],
   leopard:      [1.34, 1.17, 1.42],
   berry:        [1.30, 1.18, 1.35],

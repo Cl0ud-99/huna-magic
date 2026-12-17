@@ -69,10 +69,10 @@ const designs = {
     outline('#f1fbff','M4 18C5 3 27 3 28 18C31 31 1 31 4 18Z') +
     line('M11 10L12 12M16 8V10M21 10L20 12M5 19L7 20M27 19L25 20','#687196',2.7) +
     dot(11,17,1.9,ink,'none') + dot(21,17,1.9,ink,'none') + outline('#ffa5ae','M14 21H18L16 23Z')],
-  digger: ['#ffe59c',
-    outline('#ffad20','M15 14L21 4L25 5L29 19L26 21L22 11L18 19H4V11H8V7H15Z') +
-    outline('#80dbff','M9 8H15V15H9Z') + outline('#ffbf34','M21 17L29 18Q28 26 21 23L19 21L23 20Z') +
-    outline('#68617d','M6 21H17A3 3 0 0 1 17 27H6A3 3 0 0 1 6 21Z') + line('M8 24H14',cream)],
+  snowbell: ['#acf7ee',
+    outline('#762e4e','M6 14Q2 7 6 2Q11 3 12 10H20Q22 3 27 2Q30 8 26 14Q31 28 16 29Q1 28 6 14Z') +
+    outline('#ffe0bd','M6 18L13 11Q17 17 26 16Q28 27 16 28Q5 27 6 18Z') +
+    line('M11 20V21M21 20V21') + line('M13 8L17 13','#60ecd9',3) + dot(7,11,3,'#ffd44d')],
 };
 
 const fallback = ['#ffefa0',outline('#ffab36','M16 3L20 11L29 13L22 20L24 28L16 24L8 28L10 20L3 13L12 11Z')];
@@ -85,13 +85,24 @@ function lookHash(look) {
   return h >>> 0;
 }
 
+function headMotion(key) {
+  const hash = lookHash(key);
+  const duration = (2.5 + (hash % 9) * 0.1).toFixed(1);
+  const delay = (-((hash % 31) * 0.1)).toFixed(1);
+  return `--sway-t:${duration}s;--sway-d:${delay}s`;
+}
+
+export function enemyBadge({look,floor,slot}) {
+  if (look) return badgeIcon(look);
+  const sheet = new URL(`./enemyHeads/${floor}.webp`,import.meta.url).href;
+  const position = `${slot%7/6*100}% ${Math.floor(slot/7)*100}%`;
+  return `<i class="hm-badge hm-avatar-head sugar-enemy-head" aria-hidden="true" style="${headMotion(floor+'.'+slot)};background-image:url('${sheet}');background-position:${position}"></i>`;
+}
+
 export function badgeIcon(look) {
   const portrait = look ? getStudentPortrait(look) : null;
   if (portrait) {
-    const h = lookHash(look);
-    const swayT = (2.5 + (h % 9) * 0.1).toFixed(1);
-    const swayD = (-((h % 31) * 0.1)).toFixed(1);
-    return `<img class="hm-badge hm-avatar-head" data-look="${look}" src="${portrait}" style="--sway-t:${swayT}s;--sway-d:${swayD}s" alt="" draggable="false">`;
+    return `<img class="hm-badge hm-avatar-head" data-look="${look}" src="${portrait}" style="${headMotion(look)}" alt="" draggable="false">`;
   }
   const [tint,icon] = Object.hasOwn(designs,look) ? designs[look] : fallback;
   return `<svg class="hm-badge" viewBox="0 0 36 36" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="${tint}"/><g transform="translate(2 2)">${icon}</g></svg>`;

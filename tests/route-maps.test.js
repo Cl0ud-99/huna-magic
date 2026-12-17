@@ -291,7 +291,10 @@ test('弹球计分触发护盾，增援分批预告，换图不保留护盾',tas
   const {arena,physics,battle,hero}=setup(task);
   battle.waves=stationWaves(4,6);battle.startWave(5);
   const bumper=physics.circles.find(circle=>circle.bumper===0);
-  for(const enemy of battle.enemies)physics.emit('wallHit',{body:enemy.body,src:bumper});
+  for(const enemy of battle.enemies){
+    if(enemy.intro)physics.teleport(enemy.body,enemy.body.pos.x,0,enemy.body.pos.z);
+    physics.emit('wallHit',{body:enemy.body,src:bumper});
+  }
   battle.update(.1,.1,[hero]);assert.equal(hero.shield,1);
   assert.equal(battle.pendingCount,7);
   for(const enemy of battle.enemies.slice(2))enemy.remove();

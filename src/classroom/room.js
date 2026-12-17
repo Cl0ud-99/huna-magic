@@ -450,7 +450,7 @@ export function buildRoom(scene) {
     box('#845140',[0,floor-.025,center],[14.1,.05,depth]);
   }
   const wad = new THREE.IcosahedronGeometry(1,0);
-  const books = {maodie:1,anon_school:2,zhuzhuxia:1,gugugaga:1,postcoon:2,digger:1};
+  const books = {maodie:1,anon_school:2,zhuzhuxia:1,gugugaga:1,postcoon:2,snowbell:1};
   for (const [index, {x,floor,z,level,column,id}] of seats.entries()) {
     const top = floor+.84, front = z+.53+.046*Math.sin(index*3.9);
     const width = [1.215,1.165,1.285][level];

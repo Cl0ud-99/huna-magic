@@ -87,6 +87,7 @@ export function water(caster, dir, mode) {
   const o = originOf(caster, V());
   o.y = b.pos.y + 0.75;
   const slug = waterSlug();
+  slug.position.copy(o);
   slug.lookAt(V().copy(o).add(dir));
   physics.applyImpulse(b, V().set(-dir.x * 1.2, 0, -dir.z * 1.2), 0.1);
   ctx.sfx('water.cast', o);

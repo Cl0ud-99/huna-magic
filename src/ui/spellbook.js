@@ -8,7 +8,7 @@ import { clips, voicePool } from '../studio/voices.js';
 import { comboKey } from '../spells/core.js';
 import { label } from '../keybinds.js';
 import { sticker } from './stickers.js';
-import { badgeIcon } from './playerMarker.js';
+import { badgeIcon, enemyBadge } from './playerMarker.js';
 import { spellIcon } from './spellIcons.js';
 import { encountered } from './encounters.js';
 import { routeMedia } from '../audioMix.js';
@@ -73,7 +73,7 @@ export function createSpellbook(root,options={}) {
       target.classList.toggle('silhouette',locked);
     } catch (error) {
       console.warn('模型预览不可用',error);
-      target.innerHTML = entry.look ? badgeIcon(entry.look) : sticker('enemy');
+      target.innerHTML = enemyBadge(entry);
     }
   }
   function studentPage() {
@@ -102,13 +102,14 @@ export function createSpellbook(root,options={}) {
       <div class="sugar-stations">${selection('station',pages,map,(_,index)=>index===6 ? sticker('enemy') : index+1)}</div>
       <div class="sugar-bestiary ${boss ? 'chiefs' : ''}">${selection('enemy',list,enemy,(unit,index)=>{
         const known = encountered(unit);
-        const icon = boss ? 'trophy' : ['enemy','mobility','settings','music','supply','hat','haste','heart','music','rescue','bell','book','trophy','star'][index];
-        return `<span class="${known ? '' : 'unknown'}">${known && boss ? badgeIcon(unit.look || unit.student) : sticker(icon)}</span><small>${known ? unit.name.split('·')[0] : `? ${String(index+1).padStart(2,'0')}`}</small>`;
+        return `<span class="${known ? '' : 'unknown'}">${enemyBadge(unit)}</span><small>${known ? unit.name.split('·')[0] : `? ${String(index+1).padStart(2,'0')}`}</small>`;
       })}</div>`;
+    const discovery = boss ? `第 ${enemy+1} 站首领关遇见后点亮` :
+      `${title} · ${entry.slot>=12 ? '第 3 或第 5 关' : '前五关'}遇见后点亮`;
     right.style.setProperty('--tone',boss ? '#ff8b77' : '#a393f0');
-    right.innerHTML = `<div class="sugar-title">${sticker(boss ? 'trophy' : 'enemy')}${seen ? entry.name : '神秘来客'}</div>
+    right.innerHTML = `<div class="sugar-title">${seen ? enemyBadge(entry) : sticker('enemy')}${seen ? entry.name : '神秘来客'}</div>
       <div class="sugar-stage"><div class="sugar-preview ${seen ? '' : 'silhouette'}"></div>${seen ? '<button data-react>动一下</button>' : ''}</div>
-      <div class="sugar-tip"><b>${seen ? '躲招笔记' : '还没碰面'}</b><span>${seen ? entry.hint || tips[entry.slot] : `在第 ${boss ? enemy+1 : map+1} 站${boss ? '首领关' : ''}遇见后点亮`}</span></div>`;
+      <div class="sugar-tip"><b>${seen ? '躲招笔记' : '还没碰面'}</b><span>${seen ? entry.hint || tips[entry.slot] : discovery}</span></div>`;
     display(entry,!seen);
   }
   function skillPage() {

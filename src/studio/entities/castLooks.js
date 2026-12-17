@@ -232,28 +232,78 @@ function leopard(tools){
   orb(spine,gold,[0,.528,.18],[.038,.034,.012]);
 }
 
-function digger(tools){
-  const skin='#f2ae82',hair='#241e24',coat='#1d2332';
-  const person=portrait(tools,body(tools,{
-    skin,coat,trim:'#4a576e',pants:'#383e50',shoe:'#1b202b',width:.294,depth:.226,waist:.316,neck:.815,step:.41,cuff:.101,hand:.087,boot:.119,lace:silver
-  }),{skin,hair,center:1.077,width:.354,height:.329,depth:.321,eyes:[.135,1.084,.063,.012,'#512824'],mouth:[.945,.099,.011,.016],jaw:.973,chin:.41,tilt:.069,grin:.037,nose:[.077,.045,.032],arch:[.061,-.006,.013,.014,.009,.01],brow:'#65382a'});
-  const {spine,seam,orb,band,chest,curve,head,panel}=person;
-  crop(person,hair,'#855f52',.037,.007);
-  for(let index=-4;index<=4;index++){
-    const lateral=index*.055,drop=(index/4)**2;
-    person.strand(head,index%2?'#2b252f':hair,[[lateral-.03,1.295-.032*drop,.217-.085*drop],[lateral,1.39-.073*drop,.14],[lateral+.032,1.426-.107*drop,.032],[lateral+.041,1.365-.122*drop,-.076]],.057);
+function snowbell(tools) {
+  const hair = '#552a49', berry = '#8c3f59', shine = '#c0696a', mint = '#51f4de';
+  const jacket = '#028d9b', navy = '#203354', coral = '#fc455c', skin = '#ffdbbf';
+  const person = portrait(tools, body(tools, {
+    skin, coat:jacket, trim:coral, pants:navy, sock:cream, shoe:coral, sole:navy, lace:white,
+    width:.202, depth:.155, waist:.402, neck:.867, step:.72, legWidth:.074, boot:.094, tail:true,
+  }), {
+    skin, hair, center:1.174, width:.328, height:.327, depth:.298, anime:true, jaw:.925,
+    eyes:[.134,1.137,.079,.09,'#da7923'], mouth:[.989,.059,.021], tilt:.06, lip:'#762543',
+  });
+  const {head, rig, spine, cap, orb, band, strand, seam, panel, chest} = person;
+  cap(hair, angle => 1.84 - 1.04 * Math.cos(angle), .036, .01);
+  orb(head,hair,[0,1.136,-.181],[.35,.369,.188]);
+
+  for (const side of sides) {
+    const ear = tools.group(head,[side*.17,1.435,-.028]);
+    ear.name = side < 0 ? 'lockL' : 'lockR';
+    tools.form(ear,hair,[[0,.045,.046],[.105,.087,.07],[.226,.072,.054],[.345,.023,.022],[.365,0,0]],
+      0,0,([across,rise,depth])=>[side*(.17+rise*.28)+across,1.435+rise,depth-.028-rise*.11]);
+    const inside = orb(ear,'#ff9c98',[side*.22,1.615,.005],[.043,.135,.023]);
+    inside.rotation.set(-.28,0,-side*.27);
+    orb(ear,'#ffd7b1',[side*.206,1.568,.029],[.02,.052,.013]).rotation.copy(inside.rotation);
+    const lock = [[.17,1.48,.122],[.292,1.324,.151],[.317,1.076,.13],[.35,.947,.108],[.284,.884,.161]];
+    strand(head,berry,lock.map(([across,level,depth])=>[side*across,level,depth]),.084,.88);
+    strand(head,shine,[[side*.25,1.39,.207],[side*.302,1.24,.21],[side*.32,1.078,.191]],.018);
+    for (const offset of [0,.103]) {
+      strand(head,hair,[[side*.221,1.384,-.12],[side*(.32-offset),1.145,-.185],
+        [side*(.307-offset),.957,-.212],[side*(.391-offset),.855+offset,-.26]],.098,.94);
+    }
+    panel(cream,side,[[.823,.051,.113],[.745,.011,.15],[.661,.008,.076],[.572,.006,.012]],.012);
+    seam(coral,[[side*.163,.728],[side*.096,.639],[side*.037,.592]],.013,.022);
+    const leg = side < 0 ? rig.legL : rig.legR;
+    band(leg,jacket,[side*.091,.209,0],.074,.074,.028,1.12);
+    band(leg,coral,[side*.091,.174,0],.073,.073,.014,1.12);
+    orb(leg,gold,[side*.168,.089,.061],[.017,.026,.025]);
   }
-  band(spine,'#292d3d',[0,.31,0],.294,.275,.052,.766);
-  seam(silver,[[0,.765],[0,.71],[0,.551],[0,.307]],.006);
-  for(const side of sides){
-    curve('#c57953',[[side*.131,1.048],[side*.185,1.052],[side*.213,1.073]],.004).name='restBrow';
-    orb(spine,'#343b50',[side*.143,.741,-.033],[.136,.094,.169]);
-    seam('#3a465d',[[.14*side,.778],[.109*side,.694],[.016*side,.643]],.03,.018);
-    panel('#94a2bc',side,[[.629,.182,.19],[.611,.143,.246],[.587,.11,.215],[.565,.087,.149],[.526,.061,.099]],.011);
-    seam('#3c475d',[[.229*side,.479],[.133*side,.395]],.012);
+  for (const [offset,size] of [[-.19,.083],[-.087,.098],[.054,.077],[.157,.083]]) {
+    const arc = Math.abs(offset);
+    strand(head,berry,[[offset*.44,1.494,.087],[offset,1.433,.201-arc*.17],
+      [offset+.046,1.337,.304-arc*.29],[offset+.104,1.243+arc*.38,.331-arc*.45]],size,.84);
   }
-  orb(spine,silver,[0,.606,chest(0,.606)+.017],[.018,.03,.009]);
-  tools.mesh(spine,new THREE.TorusGeometry(.016,.005,5,16),gold,[0,.572,chest(0,.572)+.02]);
+  strand(head,mint,[[-.093,1.5,.125],[-.058,1.437,.231],[.002,1.327,.331],[.083,1.257,.329]],.037,.75);
+  for (const side of sides) {
+    orb(head,coral,[-.255+side*.071,1.438+side*.038,.225],[.085,.056,.04]).rotation.z=side*.48;
+  }
+  orb(head,gold,[-.255,1.438,.259],.057);
+  orb(head,cream,[-.267,1.458,.303],.013);
+  tools.line(head,hair,[[-.265,1.398,.298],[-.255,1.425,.315],[-.219,1.444,.295]],.006);
+
+  for (const [color,start,end] of [[navy,0,.69],[mint,.69,.8],[navy,.8,.92],[cream,.92,1]]) {
+    tools.sheet(spine,color,(around,down)=>{
+      const angle = around*tau, fold = start+(end-start)*down;
+      const radius = .207+fold*(.081+.015*Math.cos(14*angle));
+      return [Math.sin(angle)*radius,.519-fold*.192,Math.cos(angle)*radius*.824];
+    },70,4);
+  }
+  band(spine,coral,[0,.527,0],.207,.214,.047,.822);
+  band(spine,coral,[0,.836,0],.162,.188,.095,.91);
+  for (const side of sides) {
+    orb(spine,coral,[side*.055,.761,.157],[.069,.037,.033]).rotation.z=side*.38;
+  }
+  orb(spine,gold,[0,.749,.182],.038);
+  seam(gold,[[0,.7],[0,.628],[0,.541]],.006,.019);
+  orb(spine,cream,[0,.531,chest(0,.531)+.023],[.05,.034,.016]);
+  tools.line(spine,navy,[[-.027,.547,.195],[.019,.547,.195],[-.006,.512,.195]],.007);
+
+  const {tail} = rig;
+  orb(tail,coral,[0,.478,-.194],[.099,.083,.092]);
+  for (const [offset,color,radius] of [[0,hair,.138],[-.071,berry,.085],[.075,berry,.077],[.138,mint,.027]]) {
+    strand(tail,color,[[offset*.35,.457,-.17],[offset,.534,-.329],
+      [offset-.033,.415,-.495],[offset-.128,.227,-.629],[offset-.232,.239,-.746]],radius,.94);
+  }
 }
 
 function host(tools,rose){
@@ -410,4 +460,4 @@ function postcoon(tools){
   orb(rig.tail,dark,path.getPoint(1).toArray(),radius(1));
 }
 
-export const castLooks={fizz,postcoon,melon,berry:tools=>host(tools,true),chili:tools=>host(tools,false),leopard,digger};
+export const castLooks={fizz,postcoon,melon,berry:tools=>host(tools,true),chili:tools=>host(tools,false),leopard,snowbell};

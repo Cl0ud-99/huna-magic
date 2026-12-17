@@ -489,7 +489,7 @@ function prepareCampaignWave(full) {
 function makeBattle() {
   battle = new Battle({ scene, physics, particles, world, ui, player,
     trial: matchMode === 'trial', waves: campaign?.waves ?? (matchMode === 'trial' ? ENEMY_TRIAL_WAVES : WAVES) });
-  battle.onReinforcement = () => { ui.banner('援军来啦!', '小心后排!', { kind: 'reinforce', kicker: '援军' }); audio.play('backup'); audio.play('portal'); };
+  battle.onReinforcement = () => { audio.play('backup'); audio.play('portal'); };
   const activeBattle = battle;
   battle.onWaveClear = (wave) => {
     if (battle !== activeBattle || state !== 'PLAYING') return;
@@ -694,9 +694,9 @@ function announceWave(nextStation = false) {
   const shortTitle = def?.title ? (def.arena ? def.title.replace(`${def.arena} · `, '') : def.title) : '第 1 波';
   const shortTip = def?.boss
     ? (def.sub?.split('。')[0] ?? '')
-    : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.stage === 3 ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
+    : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.eliteHp ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
   ui.banner(campaign || matchMode === 'trial' ? shortTitle : '第 1 波', shortTip, {
-    kind: def?.boss ? 'boss' : 'start',
+    kind: def?.boss ? 'boss' : 'start', duration: def?.boss ? 1.38 : 1.24,
     kicker: def?.boss ? '首领来袭' : nextStation ? '新站抵达' : '开打!',
   });
   if (nextStation) startFx();
@@ -911,9 +911,9 @@ function tick(dt) {
       const shortTitle = def?.title ? (def.arena ? def.title.replace(`${def.arena} · `, '') : def.title) : `第 ${next} 波`;
       const shortTip = def?.boss
         ? (def.sub?.split('。')[0] ?? '')
-        : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.stage === 3 ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
+        : def?.stage === 1 ? (def.sub?.split(' · ')[0] ?? '') : def?.eliteHp ? '精英出没!' : def?.reinforcements?.length ? '小心援军!' : '';
       ui.banner(shortTitle, shortTip, {
-        kind: def?.boss ? 'boss' : 'start',
+        kind: def?.boss ? 'boss' : 'start', duration: def?.boss ? 1.38 : 1.24,
         kicker: def?.boss ? '首领来袭' : '开打!',
       });
       ui.warp?.(def?.boss ? 'boss' : 'start');
@@ -977,6 +977,7 @@ function updateBattleHUD(team) {
   ui.updateHUD({ player, allies: team, boss: battle?.champion, state,
     wave: battle?.wave ?? 0, enemyCount: battle?.enemies.length ?? 0, enemies: battle?.enemies ?? [], waveBreakT, waveBreakTotal: COMBAT.waveBreak,
     campaign: campaign?.snapshot(), waveDef: battle?.waves[(battle?.wave ?? 1)-1], pendingCount: battle?.pendingCount ?? 0,
+    incoming: battle?.pendingReinforcements?.[0]?.markers?.length ?? 0,
     arenaStatus: world.arena.status });
 }
 

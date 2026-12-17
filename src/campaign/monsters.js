@@ -8,12 +8,12 @@ const names = [
 ];
 
 const plans = [
-  ['aaaa','aaae','maa','aacc','aaace'],
-  ['aaaaa','aaaag','maaa','aacce','aaceg/aa'],
-  ['aaaab','aaaei','maaae','aacce/ab','aacegi/ab'],
-  ['aaabb','aaaak','maabc','aacegi/aab','abceek/aag'],
-  ['aaabbe','aabcik','maabce','abcegi/bbf','abceik/aagh'],
-  ['aaabbe','abbcek/aa','mabceg','abcegi/bbfh','bcfgik/adeh/abb'],
+  ['aaaab','aabcei','maabf','abdgk/aah','nabjl/acf'],
+  ['aaabbc','aabde/af','maabg/ah','abcfik/ag','nabjl/abef'],
+  ['aaabe/ab','aabcd/afg','mabhi/aaf','abcfgk/abh','nabcjl/adeh'],
+  ['aaabce/ag','aabdfk/abe','mabegi/abh','abcghl/adef','nabcj/afg/abd'],
+  ['aabcge/abh','abdfik/abeg','mabcgl/abfh','abcehj/abf/ag','nabfik/adh/abe'],
+  ['aabcef/abgh','abcgjl/aef/ab','mabdhk/abef/aa','abcegi/abfh/aad','nabfjk/adeh/abb'],
 ];
 
 const kinds = ['goblin','goblin','shield','shield','thrower','thrower','boar','slime','priest','priest','hooker','hooker','elite','elite'];

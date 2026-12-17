@@ -25,8 +25,8 @@
 </div></div>
 <details><summary>编队规则　·　如何换怪、控制压力和保留解法</summary>
 <p><b>同一套节奏。</b>每图 6 个小关。开场熟悉地形，第二关拆阵，第三关打一只精英，第四、五关练组合，第六关面对地图首领。每次进入陌生地图，先单独展示当地机关，再加入干扰。</p>
-<p><b>两套候选。</b>每图按近战、防护、投射、冲阵、支援、干扰、精英分成七对。A、B 对调每一对的优先顺序。实装时可逐对独立选择，重试与读档保留抽取结果。特殊机制缺少对应地形时先换同组备选，仍无安全落点就延迟出场。</p>
-<p><b>限制叠加。</b>第 1 站只教基础动作和躲精英，第 2 站增加冲阵，第 3 站开始拆支援，第 4 站开始解干扰。前四站首次出现的特殊动作先单独展示。第 5、6 站再考验目标优先级和增援处理。站次调节战斗数值，地图只提供敌人和地形。</p>
+<p><b>两套编队。</b>每图有近战、防护、投射、冲阵、支援、干扰、精英七对敌人。A、B 对调每一对的出场顺序，五关都打完就能遇齐 14 种。重试和读档沿用本局编队。</p>
+<p><b>分批进场。</b>第三关面对第一位精英，第五关面对另一位精英和混编援军。难度跟随挑战顺序，图鉴按敌人的所属地图记录。</p>
 <p><b>保留退路。</b>同屏最多 6 名敌人，支援、干扰各最多 1 名。只剩 2 名或更少才补援军，精英和首领的召唤也计入上限。位移、封路和场地大招错峰，场上留一条安全路线。首站精英只展示一次单段动作再停顿，末站才允许连续两段，每段都单独预警。</p>
 <p><b>试玩前检查。</b>同职责的两只怪可以换位，具体强度仍要分别测。重点记录首站失误后能否脱身、末站有没有无解连控，以及队伍是否能利用机关反打。</p>
 </details>
@@ -128,12 +128,12 @@ const maps = [
 错字校对官|印出两个颠倒的红字，先后拍下校对章|用复写擦掉其中一个字，让下一枚章敲到自己`],
 ].map(([name,place,boss,ink,tint,accent,hook,rule,text])=>({name,place,boss,ink,tint,accent,hook,rule,units:text.trim().split('\n').map(line=>line.split('|'))}));
 const plans = [
-  ['简单','先认地形，单独学躲精英。没有援军、支援或强制位移怪。','aaaa','aaae','maa','aacc','aaace'],
-  ['普通','加入冲阵，先看清路线，再尝试把怪推上机关。','aaaaa','aaaag','maaa','aacce','aaceg/aa'],
-  ['进阶','开始出现支援。先拆支援再解决前排，援军从侧面进场。','aaaab','aaaei','maaae','aacce/ab','aacegi/ab'],
-  ['困难','单独认识干扰怪，再练习绕盾和拆后排。','aaabb','aaaak','maabc','aacegi/aab','abceek/aag'],
-  ['专家','冲阵和投射交错出招，拆掉后排后还要留意第二批。','aaabbe','aabcik','maabce','abcegi/bbf','abceik/aagh'],
-  ['大师','换位、打断、清援军。精英可接第二段，仍有单独预警。','aaabbe','abbcek/aa','mabceg','abcegi/bbfh','bcfgik/adeh/abb'],
+  ['简单','熟悉走位，先打投手。第三关和第五关各有一名精英。','aaaab','aabcei','maabf','abdgk/aah','nabjl/acf'],
+  ['普通','远程和护卫交错出场，注意第二批冲阵。','aaabbc','aabde/af','maabg/ah','abcfik/ag','nabjl/abef'],
+  ['进阶','更多投射与突进，先拆后排支援。','aaabe/ab','aabcd/afg','mabhi/aaf','abcfgk/abh','nabcjl/adeh'],
+  ['困难','混编控场，两批援军从侧面增援。','aaabce/ag','aabdfk/abe','mabegi/abh','abcghl/adef','nabcj/afg/abd'],
+  ['专家','先破盾，再清支援。末两关各有两批援军。','aabcge/abh','abdfik/abeg','mabcgl/abfh','abcehj/abf/ag','nabfik/adh/abe'],
+  ['大师','留好横移和打断，第二关起连战三批，精英会追击。','aabcef/abgh','abcgjl/aef/ab','mabdhk/abef/aa','abcegi/abfh/aad','nabfjk/adeh/abb'],
 ];
 const roles=['近战','防护','投射','冲阵','支援','干扰','精英'];
 const lessons=['入场','拆阵','精英','配合','混战','首领'];

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { ENEMIES, ELEMENTS } from '../config.js';
 import { createBody, octagonExtent, APOTHEM } from '../physics.js';
+import { BossTechniques } from './bossTechniques.js';
 import { WizardVisual } from './wizard.js';
 import { BOSS_SCALE } from '../cast.js';
 import { fitBattleModel } from './battleSize.js';
@@ -46,6 +47,13 @@ export class Headmaster {
     for (const key of ['enrage', 'meteor', 'blink']) this.cfg[key] = { ...ENEMIES.boss[key], ...overrides[key] };
     const {mapBoss} = profile;
     Object.assign(this, { env, mapBoss: mapBoss ?? null, name: mapBoss?.name ?? profile.name ?? this.cfg.name, profileId: profile.id ?? 'headmaster', kind: 'boss', team: 'enemy', voice: profile.voice ?? 'dean' });
+    if (mapBoss) {
+      this.techniques = new BossTechniques(this);
+      this.cfg.castEvery *= .87;
+      this.cfg.stompCd *= .82;
+      this.cfg.speed *= 1.16;
+      this.cfg.meteor.dmg = 2;
+    }
     this.spells = profile.spells?.length ? profile.spells : DEFAULT_BOSS_SPELLS;
     this.rageSpells = profile.rageSpells?.length ? profile.rageSpells : this.spells;
     this.summons = profile.summons?.length ? profile.summons : ['goblin', 'goblin', 'slime'];
@@ -152,6 +160,7 @@ export class Headmaster {
     this.blinkCd -= dt;
     // 被推出岛外：闪现好了直接闪回岛上，没好就浮空飘回
     if (this.hovering || this.env.physics.groundAt(b.pos.x, b.pos.z) === -Infinity) {
+      this.techniques?.cancel();
       if (this.blinkCd <= 0 && this.blink(heroes, '想把我推下去？闪现！')) return;
       if (hover(this, dt)) { this.cancelWind(); this.cancelStomp(); this.channelT = 0; return; }
     }
@@ -164,6 +173,7 @@ export class Headmaster {
     if (!this.enraged && this.hp <= this.maxHp * (this.cfg.enrageAt ?? 0)) this.enrage();
     if (s.shock > 0 || s.squashed > 0 || s.sheep > 0 || b.stun > 0) {
       this.cancelWind(); this.cancelStomp(); this.channelT = 0;
+      this.techniques?.cancel();
       this.castT = Math.max(this.castT, this.telegraph);
       if (s.sheep > 0 && s.shock <= 0 && s.squashed <= 0 && b.stun <= 0) sheepDrive(b, dt, 3.2);
       return;
@@ -175,6 +185,10 @@ export class Headmaster {
       if (this.corruptT <= 0) { this.corruptT = this.cfg.corruptEvery ?? 14; this.corrupt(); }
     }
     this.stompCd -= dt;
+    if (this.techniques?.step(dt,heroes,!this.wind && !this.stomp && this.channelT<=0 && !this.meteors.length)) {
+      this.castT = Math.max(this.telegraph*.5, this.castT-dt);
+      return;
+    }
     // 跺脚蓄力中：站定，到点后震开身边的人
     if (this.stomp) {
       this.stomp.t -= dt;
@@ -194,7 +208,11 @@ export class Headmaster {
     const near = this.nearest(heroes);
     if (near && near.d < this.cfg.stompRadius * 0.85 && this.stompCd <= 0 && this.channelT <= 0) { this.startStomp(); return; }
     if (this.channelT <= 0) this.walk(near, dt, heroes);
-    if (this.castT > 1e-6 || !this.aim(heroes)) return;
+    if (this.mapBoss && near?.d>12) {
+      this.castT = Math.max(0,this.castT);
+      return;
+    }
+    if (this.channelT > 0 || this.castT > 1e-6 || !this.aim(heroes)) return;
     this.castT += this.cfg.castEvery * this.mul('cast');
     if (Math.random() < this.cfg.backfire) {
       s.sheep = Math.max(s.sheep, this.cfg.sheepTime);
@@ -207,7 +225,7 @@ export class Headmaster {
   }
 
   startWind(spell, delay, chain = false) {
-    this.wind = { spell, t: delay, chain };
+    this.wind = { spell, t: delay, duration:delay, chain };
     this.visual.setSlots(spell.el);
     this.bubble(`${chain ? '连招' : '看招'}：${spell.name}！`);
     if (chain && this.mapBoss?.look === 'armor') ctx.sfx('armorChain', this.body.pos);
@@ -266,13 +284,16 @@ export class Headmaster {
     const ux = (near.h.body.pos.x - b.pos.x) / d, uz = (near.h.body.pos.z - b.pos.z) / d;
     const radial = d > c.keep + 1 ? 1 : d < c.keep - 1.2 ? -0.8 : 0;
     if (this.t > this.strafeT) { this.strafeT = this.t + 2 + Math.random() * 2; this.strafe = Math.random() < 0.5 ? -1 : 1; }
-    W.set(ux * radial - uz * this.strafe * 0.6, 0, uz * radial + ux * this.strafe * 0.6);
+    const pursuing = this.mapBoss && d>12;
+    const strafe = pursuing ? 0 : this.strafe*.6;
+    W.set(ux*radial - uz*strafe, 0, uz*radial + ux*strafe);
     if (W.lengthSq() < 1e-4) return;
     W.normalize();
     if (!this.env.physics.landing) edgeSafe(b.pos, W, 1.6);
-    const sp = c.speed * this.mul('speed');
+    const sp = c.speed * this.mul('speed') * (pursuing ? 1.65 : 1);
     b.drive.set(W.x * sp, 0, W.z * sp);
     this.aim(heroes, dt * 3);
+    if (pursuing) this.aimPoint.copy(near.h.body.pos);
   }
 
   startStomp() {
@@ -296,7 +317,7 @@ export class Headmaster {
       const dx = h.body.pos.x - b.pos.x, dz = h.body.pos.z - b.pos.z, d = Math.hypot(dx, dz);
       if (d > R + h.body.radius || Math.abs(h.body.pos.y - b.pos.y) > 1.5) continue;
       const k = 1 / (d || 1);
-      hit(h.body, { by: b, dmg: 1, heavy: true, impulse: PUSH.set(dx * k * 11, 6, dz * k * 11), stun: 0.6, spell: 'boss-stomp' });
+      hit(h.body, { by: b, dmg: this.mapBoss ? 2 : 1, heavy: true, impulse: PUSH.set(dx * k * 11, 6, dz * k * 11), stun: 0.6, spell: 'boss-stomp' });
     }
     this.env.particles.emit('dust', b.pos);
     this.env.particles.emit('burst', V().set(b.pos.x, b.pos.y + 0.2, b.pos.z), { color: '#c9a36a', count: 30, size: 0.16 });
@@ -410,7 +431,8 @@ export class Headmaster {
       const k = (m.t - (m.at - FALL)) / FALL;
       if (k > 0) {
         m.rock.visible = true;
-        m.rock.position.set(m.x + (1 - k) * 2.5, m.gy + 0.3 + 13 * (1 - k), m.z - (1 - k) * 1.5);
+        const offset = this.mapBoss?.look==='armor' ? 2.12 : 1.05;
+        m.rock.position.set(m.x+(1-k)*2.5,m.gy+offset+13*(1-k),m.z-(1-k)*1.5);
         if (m.rock.userData.spin) m.rock.userData.spin(dt, k);
         else m.rock.rotation.x += dt * 9;
       }
@@ -495,6 +517,7 @@ export class Headmaster {
     this.warning.removeFromParent(); this.warningLine.removeFromParent(); this.stompRing.removeFromParent();
     this.aura.group.removeFromParent();
     endIntro(this);
+    this.techniques?.cancel();
     clearBossSkillFx(this);
     for (const m of this.meteors) { disposeTree(m.ring); disposeTree(m.rock); }
     this.meteors.length = 0;
@@ -521,7 +544,10 @@ export class Headmaster {
   update(dt, time) {
     if (this.dead) return;
     this.env.physics.interpolate(this.body, this.renderPos);
-    this.visual.update(dt, time, { pos: this.renderPos, vel: this.body.vel, grounded: this.body.grounded, aimPoint: this.aimPoint, aimY: 0, statuses: this.body.statuses, falling: false, inWater: this.body.inWater, downed: false });
+    const technique = this.techniques?.active;
+    const windProgress = technique && !technique.released ? .4*technique.time/technique.duration :
+      this.wind?.duration ? .4*(1-this.wind.t/this.wind.duration) : undefined;
+    this.visual.update(dt, time, { windProgress, pos: this.renderPos, vel: this.body.vel, grounded: this.body.grounded, aimPoint: this.aimPoint, aimY: 0, statuses: this.body.statuses, falling: false, inWater: this.body.inWater, downed: false });
     const ag = this.env.physics.groundAt(this.renderPos.x, this.renderPos.z);
     this.aura.group.visible = Number.isFinite(ag);
     if (this.aura.group.visible) this.aura.update(dt, this.renderPos.x, this.renderPos.z, ag, this.enraged);

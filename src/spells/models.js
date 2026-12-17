@@ -12,6 +12,12 @@ export const GEO = {
   torus: new THREE.TorusGeometry(1, 0.06, 6, 40),
 };
 const ROCK_MAT = clay('#9b7b5c', { flatShading: true, roughness: 0.95 });
+const cometFin = new THREE.ConeGeometry(1,1,7).rotateX(-Math.PI/2);
+const orbitArc = new THREE.TorusGeometry(1,.056,5,28,Math.PI*1.54);
+const shine = glowMaterial('#fff6ce');
+const plasma = glowMaterial('#ffbb43');
+const electric = glowMaterial('#bbf9ff');
+const foam = glowMaterial('#cefcff');
 const MUD_MAT = clay('#7a5a3c', { flatShading: true, roughness: 0.55 });
 
 export function rockMesh(size = 0.38) {
@@ -35,7 +41,7 @@ export function pillarMesh() {
 }
 
 // 发光球：白芯 + 彩色外壳 + 光晕精灵
-export function glowBall(color, size, halo = 2.6) {
+export function glowBall(color, size, halo = 2.6, effect) {
   const g = new THREE.Group();
   const shell = new THREE.Mesh(GEO.ball, glowMaterial(color, { transparent: true, opacity: 0.85 }));
   shell.scale.setScalar(size);
@@ -44,13 +50,43 @@ export function glowBall(color, size, halo = 2.6) {
   const h = haloSprite(color, size * halo, 0.9);
   g.add(shell, core, h);
   g.userData = { shell, core, halo: h };
+  if (effect==='comet') {
+    const plume = new THREE.Group();
+    plume.scale.setScalar(size);
+    for (const side of [-1,0,1]) {
+      const jet = new THREE.Mesh(cometFin,side ? plasma : shine);
+      jet.position.set(side*.47,side*.18,-(side ? 1 : 1.46));
+      jet.scale.set(.31,.3,side ? 1.68 : 2.27);
+      jet.rotation.y = -.14*side;
+      plume.add(jet);
+    }
+    g.add(plume);
+    g.userData.plume = plume;
+  } else if (effect==='lightning') {
+    for (const side of [-1,1]) {
+      const arc = new THREE.Mesh(orbitArc,side===1?electric:shine);
+      arc.scale.setScalar(size*1.27);
+      arc.rotation.set(.92,side*.8,side*1.2);
+      g.add(arc);
+    }
+  }
   return g;
 }
 
 export function waterSlug() {
   const g = new THREE.Group();
   const m = new THREE.Mesh(GEO.slug, glowMaterial('#8fe8ff', { transparent: true, opacity: 0.8 }));
-  g.add(m, haloSprite('#29c7ff', 1.6, 0.7));
+  const nose = new THREE.Mesh(GEO.ball,foam);
+  nose.position.z=.46;
+  nose.scale.set(.143,.143,.2);
+  g.add(m, nose, haloSprite('#29c7ff', 1.6, 0.7));
+  for (const side of [-1,1]) {
+    const ribbon = new THREE.Mesh(orbitArc,foam);
+    ribbon.position.z=side*.23-.16;
+    ribbon.scale.setScalar(.27-side*.04);
+    ribbon.rotation.set(.23*side,-.28,side*1.52);
+    g.add(ribbon);
+  }
   return g;
 }
 

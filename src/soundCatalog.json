@@ -1796,8 +1796,8 @@
       "group": "hero",
       "priority": "重要"
     },
-    "hero.digger": {
-      "file": "audio/sfx/hero/hero.digger.mp3",
+    "hero.snowbell": {
+      "file": "audio/sfx/hero/hero.snowbell.mp3",
       "db": -6,
       "gap": 510,
       "group": "hero",

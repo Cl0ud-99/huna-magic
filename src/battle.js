@@ -86,12 +86,14 @@ export class Battle {
     if(wave?.monsterTeam!==undefined && kind!=='boss'){
       let unit=slot===undefined?summonedMonster(wave,kind):monsters[floor-1][slot];
       const living=this.enemies.filter(enemy=>!enemy.dead && enemy.hp>0);
-      if(living.length>=6)return null;
+      const reserved = slot===undefined ? this.pendingReinforcements[0]?.markers?.length ?? 0 : 0;
+      if(living.length + reserved >= 6)return null;
       if(unit.slot>=8 && unit.slot<12 && living.some(enemy=>(enemy.monster?.slot>>1)===(unit.slot>>1))){
         unit=monsters[floor-1][wave.monsterTeam];
       }
       const enemy=createMonster(unit,this,x,z,wave.station);
       this.enemies.push(enemy);
+      this.ui?.onEncounter?.(enemy);
       return enemy;
     }
     if(floor>=4&&(kind==='elite'||floor===4&&kind==='priest')){
@@ -105,6 +107,7 @@ export class Battle {
       else if (bossId) this.boss = createCampaignBoss(this, x, z, bossId, mapBoss);
       else this.boss = new Headmaster(this, x, z, {cfg:bossConfig, mapBoss});
       this.enemies.push(this.boss);
+      if (mapBoss) this.ui?.onEncounter?.(this.boss,mapBoss);
       return this.boss;
     }
     const campaignEnemy = createCampaignEnemy(kind, this, x, z);
@@ -143,7 +146,11 @@ export class Battle {
     if (def.boss) {
       const p = workshop ? points.shift() : this.center(3.9);
       dropIn(this.spawnEnemy('boss', p.x, p.z, def.bossId, def.bossConfig));
-      if(def.bossHp)this.boss.hp=this.boss.maxHp=def.bossHp;
+      if (def.bossHp) {
+        const partners = this.physics.bodies.filter(body=>body.type==='apprentice' && body.userData.actor?.team==='player').length;
+        const health = Math.round(def.bossHp*(1+.12*Math.min(3,partners)));
+        this.boss.hp=this.boss.maxHp=health;
+      }
     }
     elites.forEach(({kind,slot}, i) => {
       const p = workshop ? points.shift() : this.center(3.6);
@@ -194,9 +201,9 @@ export class Battle {
         if(group.remaining!==undefined){
           if(group!==this.pendingReinforcements[0]||this.enemies.filter(enemy=>!enemy.dead&&enemy.hp>0).length>group.remaining)break;
           delete group.remaining;
-          group.at=this.waveTime+1.5;
+          group.at=this.waveTime+1.2;
         }
-        if (group.at - this.waveTime > 1.2) break;
+        if (group.at - this.waveTime > 1.2 + 1e-6) break;
         if (group.markers) continue;
         const count = group.list.reduce((n,[,qty])=>n+qty,0);
         group.markers = this.positions(count,true).map(({x,z}) => {

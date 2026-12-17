@@ -4,13 +4,13 @@ import { voiceChoices } from '../studio/voices.js';
 export const rows = [
   ['berry', 'maodie', 'taffy', null, 'xuewang_ball', 'chili'],
   ['lubi', 'anon_school', 'fizz', 'gugugaga', null, 'doubao', 'leopard', 'melon', 'zhuzhuxia'],
-  [null, 'postcoon', 'dario', 'nailong', 'laoda', 'nailong_baby', 'spring', null, 'digger', null],
+  [null, 'postcoon', 'dario', 'nailong', 'laoda', 'nailong_baby', 'spring', null, 'snowbell', null],
 ].map(row => row.map(look => isStudentLook(look) ? look : null));
 
 export const studentSizes = {
   berry:.86, maodie:1.04, taffy:.81, anon_school:.78, xuewang_ball:.87, chili:.84,
   fizz:.91, lubi:.82, gugugaga:.90, leopard:1.34, doubao:.94, nailong:1.22, zhuzhuxia:.78, melon:1.16,
-  dario:1.12, nailong_baby:1.45, spring:.94, postcoon:1.13, laoda:1.23, digger:1.04,
+  dario:1.12, nailong_baby:1.45, spring:.94, postcoon:1.13, laoda:1.23, snowbell:1.07,
 };
 
 export const restingPoses = {
@@ -29,7 +29,7 @@ export const restingPoses = {
   nailong:     {lean:.14, turn:.18, drop:.02},
   laoda:       {lean:-.11, turn:-.28, drop:.01},
   spring:      {lean:-.085, turn:-.26, drop:.04},
-  digger:      {lean:.22, turn:.19, drop:.08},
+  snowbell:    {lean:-.12, turn:-.29, drop:.035},
 };
 
 export const seats = rows.flatMap((row, level) => row.map((id, column) => ({

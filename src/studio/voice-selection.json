@@ -1,9 +1,9 @@
 {
-  "selection": "复筛留用语音-149条.zip",
-  "base": "53e10c0",
-  "count": 149,
-  "previousRetained": 106,
-  "added": 43,
+  "selection": "赛马娘留用语音-23条.zip",
+  "base": "2a6efd4",
+  "count": 172,
+  "previousRetained": 149,
+  "added": 23,
   "removed": [
     "zhapiSnow",
     "zoodShop",
@@ -2079,6 +2079,373 @@
       "sourceUrl": "https://www.bilibili.com/video/BV1xLQwBrEP8/?t=46",
       "sourceStart": 46.750204,
       "sourceEnd": 47.64229
+    },
+    {
+      "reviewId": "41-001",
+      "clipId": "snowSolo",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "哈基米起唱 · 高音转短句",
+      "scenes": [
+        "classroom",
+        "victory"
+      ],
+      "mood": "talk",
+      "sha256": "00e395072a4416fd6108d392d5aa12d93c84d0404ce461785ca9245b6300fa53",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qzFmeQEap/?t=0",
+      "sourceStart": 0,
+      "sourceEnd": 2.53
+    },
+    {
+      "reviewId": "41-002",
+      "clipId": "snowTrill",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "快唱 · 收尾颤音",
+      "scenes": [
+        "classroom",
+        "victory"
+      ],
+      "mood": "laugh",
+      "sha256": "8adc7f4da3e4a1988561f0f9be3a5ac25cf65ca41237adb8c1a0787aefd1983f",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qzFmeQEap/?t=2",
+      "sourceStart": 2.53,
+      "sourceEnd": 5.138
+    },
+    {
+      "reviewId": "41-003",
+      "clipId": "snowDouble",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波曼波 · 两声急喊",
+      "scenes": [
+        "kill",
+        "ult"
+      ],
+      "mood": "talk",
+      "sha256": "d2cdcc1f21f32ab288d96bfddb868d9024e751a6c44048e5b26867bdd3fa6772",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qzFmeQEap/?t=9",
+      "sourceStart": 9.143,
+      "sourceEnd": 9.795
+    },
+    {
+      "reviewId": "41-004",
+      "clipId": "snowFestival",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "祭典曼波 · 清亮上扬",
+      "scenes": [
+        "start",
+        "ult"
+      ],
+      "mood": "smirk",
+      "sha256": "62ba69e04296ed398394c388a79f880490edc0187f0e328285bf33cf8e052363",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qzFmeQEap/?t=9",
+      "sourceStart": 9.795,
+      "sourceEnd": 11.5
+    },
+    {
+      "reviewId": "41-008",
+      "clipId": "snowEncore",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "祭典曼波 · 拉长尾音",
+      "scenes": [
+        "victory"
+      ],
+      "mood": "laugh",
+      "sha256": "3aa8e16ef89d714b53a341fe10c2e19ad7de7c8f0ff5d23cf23973c19306aa06",
+      "sourceUrl": "https://www.bilibili.com/video/BV1qzFmeQEap/?t=55",
+      "sourceStart": 55.376,
+      "sourceEnd": 57.931
+    },
+    {
+      "reviewId": "42-001",
+      "clipId": "snowOpening",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "开场快唱 · 方言长句",
+      "scenes": [
+        "classroom"
+      ],
+      "mood": "talk",
+      "sha256": "927788efabf3ce43ecc4a59ed53da2ced511384946b1e37dabce82bcb31e0b63",
+      "sourceUrl": "https://www.bilibili.com/video/BV1c9NH65Ejd/?t=0",
+      "sourceStart": 0,
+      "sourceEnd": 5.126
+    },
+    {
+      "reviewId": "42-002",
+      "clipId": "snowEh",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "诶？ · 惊讶上扬",
+      "scenes": [
+        "hurt",
+        "low",
+        "friendly"
+      ],
+      "mood": "shock",
+      "sha256": "722ec3821b9b035d297de4996e7a5559a110f807008dcabe87294b99678c630b",
+      "sourceUrl": "https://www.bilibili.com/video/BV1c9NH65Ejd/?t=8",
+      "sourceStart": 8.627,
+      "sourceEnd": 9.084
+    },
+    {
+      "reviewId": "42-003",
+      "clipId": "snowBounce",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "四连跳音 · 短促收尾",
+      "scenes": [
+        "classroom",
+        "victory"
+      ],
+      "mood": "silly",
+      "sha256": "90b71579d41946f4830e4b73e0d653a4fe14dc8321ea0b92ecdb06e7ae6fd108",
+      "sourceUrl": "https://www.bilibili.com/video/BV1c9NH65Ejd/?t=9",
+      "sourceStart": 9.11,
+      "sourceEnd": 11.715
+    },
+    {
+      "reviewId": "42-005",
+      "clipId": "snowCall",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "长音呼喊 · 两拍",
+      "scenes": [
+        "low",
+        "revive"
+      ],
+      "mood": "talk",
+      "sha256": "573de267994be1636c846def76b70fc3d71c7e12d0a702d17474c93e495caf72",
+      "sourceUrl": "https://www.bilibili.com/video/BV1c9NH65Ejd/?t=59",
+      "sourceStart": 59.432,
+      "sourceEnd": 60.567
+    },
+    {
+      "reviewId": "43-001",
+      "clipId": "snowTune",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 两声轻唱",
+      "scenes": [
+        "classroom",
+        "start"
+      ],
+      "mood": "talk",
+      "sha256": "9679f0a8e362bd0bcbfdf272e3263c58a530a47792da4ebf250c03a367a0e5a3",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=0",
+      "sourceStart": 0.65,
+      "sourceEnd": 2.22
+    },
+    {
+      "reviewId": "43-002",
+      "clipId": "snowAccent",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 第四拍重音",
+      "scenes": [
+        "start",
+        "victory"
+      ],
+      "mood": "smirk",
+      "sha256": "ef2b65ada4366389fc19430e44962f99dabe7a3ab55be6a153e94664e0cafe21",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=2",
+      "sourceStart": 2.29,
+      "sourceEnd": 4.416
+    },
+    {
+      "reviewId": "43-003",
+      "clipId": "snowOffbeat",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 低音切分",
+      "scenes": [
+        "classroom",
+        "start"
+      ],
+      "mood": "talk",
+      "sha256": "f2c7327d54161d3ef394e313b7f4911f5a250b82287941eefce8d5454002d879",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=4",
+      "sourceStart": 4.42,
+      "sourceEnd": 5.99
+    },
+    {
+      "reviewId": "43-004",
+      "clipId": "snowCheer",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 低声转齐喊",
+      "scenes": [
+        "start",
+        "victory"
+      ],
+      "mood": "laugh",
+      "sha256": "1095e383fc18fa8bfc9bc3271eacfec3684e79576f8c12a5eb2dea675737b35f",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=6",
+      "sourceStart": 6,
+      "sourceEnd": 8.035
+    },
+    {
+      "reviewId": "43-008",
+      "clipId": "snowHigh",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 高音接唱",
+      "scenes": [
+        "classroom",
+        "victory"
+      ],
+      "mood": "talk",
+      "sha256": "7006c5abdd0629204cb4099e14ecb0fa76638b81c72441c7c4bb80271193dbe3",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=17",
+      "sourceStart": 17.04,
+      "sourceEnd": 20.75
+    },
+    {
+      "reviewId": "43-011",
+      "clipId": "snowSprint",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "三声助跑口号",
+      "scenes": [
+        "ult"
+      ],
+      "mood": "talk",
+      "sha256": "175b013f6f7263c56bf2a9918704638b9c7aa83e8f3a4b2155a4de062c8a0ac7",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=45",
+      "sourceStart": 45,
+      "sourceEnd": 46.326
+    },
+    {
+      "reviewId": "43-012",
+      "clipId": "snowHey",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "单声应答 · 嘿",
+      "scenes": [
+        "kill",
+        "revive"
+      ],
+      "mood": "smirk",
+      "sha256": "5805682e1ccd0e0d24fcb54671af58b64f6339d6131410f637bba24567a64a3c",
+      "sourceUrl": "https://www.bilibili.com/video/BV1g4moYBE4M/?t=46",
+      "sourceStart": 46.33,
+      "sourceEnd": 46.81
+    },
+    {
+      "reviewId": "44-001",
+      "clipId": "snowHello",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 轻声短喊",
+      "scenes": [
+        "classroom",
+        "revive"
+      ],
+      "mood": "talk",
+      "sha256": "0689211ea49bb18885f37ec3d3647f13876a854c3931785a16e1126f03440e59",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=0",
+      "sourceStart": 0,
+      "sourceEnd": 0.91
+    },
+    {
+      "reviewId": "44-002",
+      "clipId": "snowRise",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 尾音上扬",
+      "scenes": [
+        "classroom",
+        "start",
+        "revive"
+      ],
+      "mood": "talk",
+      "sha256": "6a6087dbe83b6df87ed7deb532041f40a07338dde816538727744c786c9fc81e",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=1",
+      "sourceStart": 1.08,
+      "sourceEnd": 1.98
+    },
+    {
+      "reviewId": "44-003",
+      "clipId": "snowChant",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "祭典口号 · 单声",
+      "scenes": [
+        "kill",
+        "ult"
+      ],
+      "mood": "smirk",
+      "sha256": "f22391aa2c6497846c0758fa45d849cc8afa523843b924f69524a966eb81cb9e",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=2",
+      "sourceStart": 2.01,
+      "sourceEnd": 2.9
+    },
+    {
+      "reviewId": "44-004",
+      "clipId": "snowHooray",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波接欢呼 · 两拍",
+      "scenes": [
+        "kill",
+        "victory"
+      ],
+      "mood": "laugh",
+      "sha256": "792e8ee5cc4ec9f27c94c456c44520d312e7cf5a79296b6f2eddf7c29b26af32",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=2",
+      "sourceStart": 2.923,
+      "sourceEnd": 4.63
+    },
+    {
+      "reviewId": "44-005",
+      "clipId": "snowBeat",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "曼波 · 重音",
+      "scenes": [
+        "kill",
+        "ult"
+      ],
+      "mood": "talk",
+      "sha256": "b563103f13a0d36d4746dd965f1dacd8907fbc4e106302f58ed7b972a8f59e36",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=4",
+      "sourceStart": 4.72,
+      "sourceEnd": 5.61
+    },
+    {
+      "reviewId": "44-007",
+      "clipId": "snowChorus",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "快速合唱 · 曼波与哈基米",
+      "scenes": [
+        "victory"
+      ],
+      "mood": "laugh",
+      "sha256": "2acb1a8e1f4f96fb3867280fd9dba8bcb4ebc1740a81d4bfd4ef4ef2598843d6",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=7",
+      "sourceStart": 7.39,
+      "sourceEnd": 10.29
+    },
+    {
+      "reviewId": "44-008",
+      "clipId": "snowWhat",
+      "family": "snowbell",
+      "speaker": "赛马娘",
+      "title": "啊？ · 低声惊讶，伴有合唱",
+      "scenes": [
+        "hurt",
+        "low",
+        "friendly"
+      ],
+      "mood": "shock",
+      "sha256": "4353ecbf94bfb4dac3f7dc75ed51592cf634e70d2d78c6858b89f53a812745ad",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gQetekE5P/?t=21",
+      "sourceStart": 21.826,
+      "sourceEnd": 22.401
     }
   ]
 }

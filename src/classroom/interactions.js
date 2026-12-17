@@ -53,7 +53,7 @@ export const caught = {
   doubao:'正在切换到听讲模式。', nailong:'老师，我头上什么都没有！',
   spring:'手没响，真的。', postcoon:'老师，您也有一件。', maodie:'……喵。', leopard:'它先说的。',
   anon_school:'……我在听！', taffy:'老师，我们在对口型。', gugugaga:'咕。', chili:'锅我收好了！', berry:'我把饭盒合上了。',
-  lubi:'我在对表。', laoda:'我只负责接。', xuewang_ball:'老师，您几分糖？', zhuzhuxia:'我没偷吃！', digger:'熄火了，老师。',
+  lubi:'我在对表。', laoda:'我只负责接。', xuewang_ball:'老师，您几分糖？', zhuzhuxia:'我没偷吃！', snowbell:'老师，我只是在热身！',
 };
 
 export function lineExpressions(lines,index) {

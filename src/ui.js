@@ -385,8 +385,10 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     setState: state,
     banner: screens.banner,
     warp,
+    onEncounter(enemy,boss) {
+      if (recordEnemies([enemy],boss)) playUiSound('found',hudMuted);
+    },
     updateHUD(d) {
-      if (recordEnemies(d.enemies,d.waveDef?.mapBoss)) playUiSound('found', hudMuted);
       screens.updateHUD(d);
       const allies = d.allies ?? [];
       bars.sync(playing(currentState) ? [d.player, ...allies, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);

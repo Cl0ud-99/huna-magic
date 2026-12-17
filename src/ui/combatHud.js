@@ -262,7 +262,7 @@ export function createCombatHUD(hud, root) {
     const leftCount = Math.max(0, Math.trunc(d.enemyCount ?? 0)) + Math.max(0, Math.trunc(d.pendingCount ?? 0));
     text(badgeSub, phase === 'WAVE_CLEAR'
       ? (rem > 0 ? `${step} 秒后下一关` : '即将开战')
-      : `剩 ${leftCount} 只`);
+      : d.incoming ? `援军 +${d.incoming} · 剩 ${leftCount} 只` : `剩 ${leftCount} 只`);
     const hasBoss = !!d.boss;
     show(boss, hasBoss); flag(root, 'hm-has-boss', hasBoss);
     if (hasBoss) {
@@ -285,7 +285,9 @@ export function createCombatHUD(hud, root) {
           : `<svg viewBox="0 0 32 32">${moodFace(mood)}</svg>`;
       }
       bossFace.dataset.mood = mood;
-      const name = (d.boss.name ?? '老院长') + (d.boss.enraged ? ' · 狂怒' : ''); // 精英怪也用这条大血条
+      const move = d.boss.techniques?.active;
+      const title = d.boss.name ?? '老院长';
+      const name = move ? title.split('·')[0]+' · '+move.skill.name : title+(d.boss.enraged ? ' · 狂怒' : '');
       text(bossName, name); attr(bossMeter, 'aria-label', `${name}生命值`);
       width(bossFill, max > 0 ? Math.round(hp / max * 10000) / 100 : 0);
       text(bossValue, `${hp} / ${max}`);

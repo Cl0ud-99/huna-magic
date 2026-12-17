@@ -12,7 +12,7 @@ const HERO_NAMES = {
   laoda: '24号牢大',
   zhuzhuxia: '猪猪侠',
   postcoon: '浣彩霞',
-  digger: '蓝翔挖掘机',
+  snowbell: '赛马娘·雪铃',
   dario_xmas: '圣诞达里奥',
   gugugaga: '高松灯企鹅',
   leopard: '丁真雪豹',

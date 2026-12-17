@@ -168,7 +168,18 @@ function foamBlaster(group,part){
   group.add(froth,fizz);
 }
 
-export function topper(key,stamp=false){
+export function effectProp(key,scale,stamp=false) {
+  const holder = new THREE.Group();
+  const model = topper(key,stamp,true);
+  model.position.set(0,0,0);
+  model.traverse(node=>{ if (node.isMesh) node.castShadow=true; });
+  holder.name = 'cast-prop-'+key;
+  holder.add(model);
+  holder.scale.setScalar(scale);
+  return { holder, model };
+}
+
+export function topper(key,stamp=false,effect=false){
   const group=new THREE.Group();
   group.name=signatures[key][1];
   const colors=new Map();
@@ -249,11 +260,13 @@ export function topper(key,stamp=false){
     fruit.add(tube('#216338',[[0,.154,0],[.012,.195,0],[.059,.19,.01]],.011));
   }else if(key==='berry'){
     mount([0,.351,0],[0,-.217,.047]);
-    cylinder(pink,.048,.034,.294,-.294);
-    orb(gold,0,-.441,0,.043);
-    cylinder(gold,.044,.029,.161,-.078);
-    box(gold,0,.012,0,.262,.05,.043);
-    for(const offset of [-.116,0,.116])box(gold,offset,.122,0,.03,.246,.034);
+    if (!effect) {
+      cylinder(pink,.048,.034,.294,-.294);
+      orb(gold,0,-.441,0,.043);
+      cylinder(gold,.044,.029,.161,-.078);
+      box(gold,0,.012,0,.262,.05,.043);
+      for(const offset of [-.116,0,.116])box(gold,offset,.122,0,.03,.246,.034);
+    }
     const cake=pivot('shortcake',[0,.115,0],
       box('#e69847',0,.1,0,.336,.117,.193),box(cream,0,.168,0,.345,.043,.207),
       box(pink,0,.092,0,.34,.028,.198),orb(red,0,.239,.02,.083,.084,.079));
@@ -278,42 +291,36 @@ export function topper(key,stamp=false){
     for(const side of [-1,1])food.add(orb('#cf221b',side*.103,.09,.019,.048,.021,.02));
   }else if(key==='leopard'){
     mount([0,.616,0],[0,-.067,.125]);
-    cylinder('#154464',.126,.034,.097,-.077);cylinder(gold,.069,.052,.021,-.106);
-    cylinder('#24afa8',.151,.118,.032,-.035);cylinder(gold,.153,.148,.013,-.023);
-    cylinder('#154464',.036,.028,.626,-.442);
-    for(const height of [-.226,-.529,-.708])cylinder(gold,.038,.038,.018,height);
-    for(let index=0;index<3;index++){
-      const band=cylinder('#d4e2f0',.037,.037,.031,-.28-.068*index);
-      band.rotation.z=.26;
+    if (!effect) {
+      cylinder('#154464',.126,.034,.097,-.077);cylinder(gold,.069,.052,.021,-.106);
+      cylinder('#24afa8',.151,.118,.032,-.035);cylinder(gold,.153,.148,.013,-.023);
+      cylinder('#154464',.036,.028,.626,-.442);
+      for(const height of [-.226,-.529,-.708])cylinder(gold,.038,.038,.018,height);
+      for(let index=0;index<3;index++){
+        const band=cylinder('#d4e2f0',.037,.037,.031,-.28-.068*index);
+        band.rotation.z=.26;
+      }
+      for(const side of [-1,1])part(new THREE.OctahedronGeometry(.024),'#45dddb',0,-.492,side*.029).scale.y=1.61;
     }
-    for(const side of [-1,1])part(new THREE.OctahedronGeometry(.024),'#45dddb',0,-.492,side*.029).scale.y=1.61;
     snowLeopard(group,part);
-  }else if(key==='digger'){
-    mount([0,.243,0],[-.061,.115,.072]);
-    group.scale.setScalar(1.4);
-    const steel='#273748',yellow='#ffad13';
-    box(steel,0,-.138,0,.242,.071,.152);
-    box(yellow,0,-.116,0,.322,.031,.165);
-    for(const offset of [-.091,-.058])orb('#ff6234',offset,-.141,.076,.009);
-    box(steel,-.024,-.059,0,.304,.094,.109);
-    for(let index=-2;index<=2;index++){
-      const center=index*.057-.024;
-      orb(steel,center,-.06,0,.048,.05,.067);orb('#879cac',center,-.06,.061,.025,.025,.01);
+  }else if(key==='snowbell'){
+    mount([0,0,0],[0,.297,.064]);
+    const teal = '#008c9c';
+    cylinder(teal,.036,.032,.4,.033);
+    for(const height of [-.149,.123,.174]) cylinder(gold,.043,.043,.028,height);
+    orb('#fb496e',0,-.182,0,.042);
+    const arch = part(new THREE.TorusGeometry(.123,.032,8,32,Math.PI*1.36),gold,0,.314);
+    arch.rotation.z = Math.PI*.82;
+    for(const side of [-1,1]){
+      box(cream,side*.107,.387,0,.084,.044,.067).rotation.z=-side*.38;
+      for(const height of [.243,.31]) orb(cream,side*(height<.3?.099:.125),height,.027,.012);
+      for(const level of [0,1,2]){
+        const wing=orb(level===1?'#78fff2':cream,side*(.162+.014*level),.244+.032*level,-.021,.075,.021,.021);
+        wing.rotation.z=side*(.25+.17*level);
+      }
     }
-    box(yellow,-.037,.008,0,.277,.067,.124);box(yellow,-.065,.092,0,.142,.143,.115);
-    box('#215470',-.061,.107,.014,.11,.091,.108);box(steel,-.061,.172,0,.167,.022,.142);
-    const hinge=(parent,name,across,height)=>{
-      const pivot=new THREE.Group();pivot.name=name;pivot.position.set(across,height,0);parent.add(pivot);
-      pivot.add(part(new THREE.CylinderGeometry(.026,.026,.094,12).rotateX(Math.PI/2),steel));
-      return pivot;
-    };
-    const boom=hinge(group,'boom',.059,.047);
-    boom.add(box(yellow,.047,.093,0,.059,.228,.064));boom.children[1].rotation.z=-.467;
-    const stick=hinge(boom,'stick',.094,.186);
-    stick.add(box(yellow,.053,-.076,0,.043,.201,.058));stick.children[1].rotation.z=.61;
-    const scoop=hinge(stick,'scoop',.106,-.152);
-    scoop.add(box(steel,-.011,-.046,0,.046,.092,.105),box(steel,-.048,-.089,0,.12,.026,.105));
-    for(const offset of [-.039,0,.039])scoop.add(box('#8c9dad',-.109,-.085,offset,.03,.021,.018));
+    pivot('chime',[0,.247,0],orb('#ff753b',0,.29,0,.062,.06,.055),
+      cylinder(gold,.058,.076,.027,.261),orb(gold,0,.234,0,.022));
   }else if(key==='spring'||key==='armor'){
     mount([0,0,0],[0,.138,.126]);
     const metal='#c68322',edge='#924915';
@@ -375,8 +382,9 @@ export function topper(key,stamp=false){
     shield.material.metalness=.25;
   }else if(key==='taffy_cat'){
     mount([0,.39,0],[0,-.135,.061]);
-    cylinder('#9e573b',.048,.039,.566,-.209);
-    for(const height of [-.487,-.145])cylinder(gold,.049,.05,.033,height);
+    const handleLength = effect ? .27 : .566;
+    cylinder('#9e573b',.048,.039,handleLength,.074-handleLength/2);
+    for(const height of [.079-handleLength,-.145])cylinder(gold,.049,.05,.033,height);
     const mallet=cylinder('#cf8242',.139,.139,.454,0);
     mallet.rotation.z=Math.PI/2;
     for(const side of [-1,1]){
@@ -391,8 +399,10 @@ export function topper(key,stamp=false){
     const holiday=key==='dario_xmas';
     mount([0,.211,0],[.147,-.084,.102]);
     const rim=holiday?'#147450':'#41273c';
-    cylinder(rim,.054,.049,.156,-.202);
-    cylinder(gold,.059,.059,.032,-.285);
+    if (!effect) {
+      cylinder(rim,.054,.049,.156,-.202);
+      cylinder(gold,.059,.059,.032,-.285);
+    }
     box(rim,0,0,0,.404,.254,.174);
     box(red,0,0,0,.378,.222,.194);
     const arch=[[-.127,.062,0],[-.127,.231,0],[-.089,.301,0],[0,.331,0],[.089,.301,0],[.127,.231,0],[.127,.169,0]];
@@ -443,8 +453,10 @@ export function topper(key,stamp=false){
     box(cream,0,-.067,.099,.171,.023,.01);
   }else if(key==='gugugaga'){
     mount([0,.177,0],[.249,0,.047]);
-    cylinder('#1f5891',.046,.041,.229,-.134);
-    cylinder(gold,.053,.054,.025,-.242);
+    if (!effect) {
+      cylinder('#1f5891',.046,.041,.229,-.134);
+      cylinder(gold,.053,.054,.025,-.242);
+    }
     orb('#33bde9',0,0,0,.19,.127,.106);
     for(const side of [-1,1]){
       const fin=orb(blue,-.189,side*.049,0,.094,.044,.047);
@@ -503,9 +515,9 @@ export function topper(key,stamp=false){
     }
   }else if(key==='maodie_maid'){
     mount([0,.475,0],[0,-.141,.043]);
-    cylinder('#572c61',.033,.027,.453,-.344);
+    cylinder('#572c61',.033,.027,effect ? .18 : .453,effect?-.208:-.344);
     cylinder(gold,.05,.036,.052,-.122);
-    orb(gold,0,-.575,0,.041);
+    orb(gold,0,effect?-.296:-.575,0,.041);
     const plume=pivot('feathers',[0,-.109,0]);
     for(let index=-3;index<=3;index++){
       const feather=orb(index%2?cream:'#bd95db',index*.049,.183-Math.abs(index)*.02,0,.059,.203,.068);
@@ -627,8 +639,10 @@ export function topper(key,stamp=false){
     cylinder(gold,.031,.014,.064,.188);
   }else if(key==='zhuzhuxia'){
     mount([0,.418,0],[0,-.213,.039]);
-    cylinder(cream,.031,.03,.325,-.36);
-    for(const height of [-.491,-.217])cylinder(gold,.043,.043,.021,height);
+    if (!effect) {
+      cylinder(cream,.031,.03,.325,-.36);
+      for(const height of [-.491,-.217])cylinder(gold,.043,.043,.021,height);
+    }
     const candy=pivot('candy',[0,0,0],orb(red,0,0,0,.209,.209,.074),ring(cream,.205,.012));
     for(const side of [-1,1]){
       const path=Array.from({length:64},(_,index)=>{

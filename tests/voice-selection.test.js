@@ -24,13 +24,13 @@ function player(look) {
   return {speaker,played,track,speech,cast,advance(value){seconds+=value;}};
 }
 
-test('最终ZIP的149条唯一音频逐字节实装，未留用14条从运行时与目录移除',()=>{
-  assert.equal(selection.count,149);
-  assert.equal(selection.previousRetained,106);
-  assert.equal(selection.added,43);
+test('保留149条原音并逐字节追加雪铃23条，既往淘汰的14条不回流',()=>{
+  assert.equal(selection.count,172);
+  assert.equal(selection.previousRetained,149);
+  assert.equal(selection.added,23);
   const ids = selection.entries.map(line=>line.clipId);
-  assert.equal(new Set(ids).size,149);
-  assert.equal(new Set(selection.entries.map(line=>line.reviewId)).size,149);
+  assert.equal(new Set(ids).size,selection.count);
+  assert.equal(new Set(selection.entries.map(line=>line.reviewId)).size,selection.count);
   assert.deepEqual(new Set(Object.keys(clips)),new Set(ids));
   const folder = new URL('../src/classroom/voices/',import.meta.url);
   assert.deepEqual(new Set(readdirSync(folder).filter(name=>name.endsWith('.mp3')).map(name=>name.slice(0,-4))),new Set(ids));
@@ -47,7 +47,7 @@ test('最终ZIP的149条唯一音频逐字节实装，未留用14条从运行时
   for (const id of selection.removed) assert.ok(!clips[id],id);
 });
 
-test('149条归属稳定，嘉然8条含截图指定的15-005，塔菲27条；六名首领共用本人的池',()=>{
+test('嘉然8条包含指定的15-005，塔菲27条，六名首领共用本人的池',()=>{
   assert.equal(voicePool('berry').length,8);
   assert.equal(voicePool('taffy').length,27);
   const assigned = selection.entries.find(line=>line.reviewId==='15-005');
@@ -57,7 +57,28 @@ test('149条归属稳定，嘉然8条含截图指定的15-005，塔菲27条；�
   for (const boss of STATION_BOSSES) assert.deepEqual(voicePool(boss.look),voicePool(boss.student));
 });
 
-test('真实场景及接话链能到达146条；当前隐藏的两人共3条单独列明',()=>{
+test('雪铃的23条留用语音覆盖九类场景，大招优先助跑口号，惊呼与长唱段分开',()=>{
+  const pool=voicePool('snowbell');
+  const lines=selection.entries.filter(line=>line.family==='snowbell');
+  assert.deepEqual(lines.map(line=>line.reviewId),["41-001","41-002","41-003","41-004","41-008","42-001","42-002","42-003","42-005","43-001","43-002","43-003","43-004","43-008","43-011","43-012","44-001","44-002","44-003","44-004","44-005","44-007","44-008"]);
+  for (const scene of ['classroom',...Object.keys(chances)]) {
+    const options=voiceChoices(pool,undefined,scene);
+    assert.ok(options.length>1,scene);
+    for (const clip of options) {
+      assert.ok(!voiceChoices(pool,clip,scene).includes(clip));
+      if (scene!=='classroom' && scene!=='victory') assert.ok(clips[clip].duration<2.2,clip);
+      if (['snowEh','snowWhat'].includes(clip)) assert.ok(['hurt','low','friendly'].includes(scene));
+    }
+  }
+  const {speaker,speech,played}=player('snowbell');
+  speech.play(speaker,'ult',speaker,()=>0);
+  assert.equal(played[0],clips.snowSprint.url);
+  speech.play(speaker,'ult',speaker,()=>0);
+  assert.notEqual(played[1],clips.snowSprint.url);
+  assert.ok(voiceChoices(pool,undefined,'ult').some(id=>clips[id].url===played[1]));
+});
+
+test('真实场景及接话链能到达167条，旧座位和隐藏人物的录音留档',()=>{
   const reachable = new Set();
   const looks = [...RELEASED,...STATION_BOSSES.map(boss=>boss.look)];
   const scenes = [...Object.keys(chances),'classroom'];
@@ -84,8 +105,8 @@ test('真实场景及接话链能到达146条；当前隐藏的两人共3条单�
       }
     }
   }
-  assert.equal(reachable.size,146);
-  assert.deepEqual(selection.entries.filter(line=>!reachable.has(line.clipId)).map(line=>line.clipId).sort(),['fizzCall','pickMelon','ripeMelon']);
+  assert.equal(reachable.size,167);
+  assert.deepEqual(selection.entries.filter(line=>!reachable.has(line.clipId)).map(line=>line.clipId).sort(),['digHit','digUlt','fizzCall','pickMelon','ripeMelon']);
   for (const line of selection.entries) {
     assert.ok(line.scenes.length>0,line.clipId);
     for (const scene of line.scenes) assert.ok(scenes.includes(scene)||scene==='reply',scene);

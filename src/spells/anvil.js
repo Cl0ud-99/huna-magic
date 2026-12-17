@@ -27,6 +27,7 @@ export function dropAnvil(pos, o = {}) {
   const anvil = buildAnvil(!!o.label);
   anvil.scale.setScalar(scale);
   anvil.rotation.y = Math.random() * Math.PI * 2;
+  anvil.position.set(pos.x,gy+14,pos.z);
   anvil.visible = false;
   scene.add(anvil);
   const squashed = new Set();

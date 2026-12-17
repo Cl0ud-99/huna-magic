@@ -7,8 +7,9 @@ import {groundTarget,cone} from '../spells/aim.js';
 import {warningRing} from '../spells/models.js';
 import {runEffect} from '../spells.js';
 import {goldenDrop,topper} from './entities/toppers.js';
-import {buildDarioDrop,castUltVisual} from './ultModels.js';
+import {buildDarioDrop,castUltVisual,landingTimes} from './ultModels.js';
 import {signatures} from './signatures.js';
+import {race} from './snowbell.js';
 
 export const isSnap=key=>key==='spring'||key==='armor';
 export const snapDamage=actor=>actor.elite||actor.kind==='elite'||actor.kind==='boss'?10:5;
@@ -64,7 +65,7 @@ function helicopter(){
 }
 
 function drop(key,point,impact){
-  const poop=key==='nailong',heli=key==='laoda',lock=key==='dario'||key==='dario_xmas';
+  const poop=key==='nailong',heli=key==='laoda';
   const radius=poop?4.2:4;
   const warning=warningRing(radius),model=poop?goldenDrop(3):heli?helicopter():buildDarioDrop(key);
   const group=new THREE.Group();group.name='guest-drop-'+key;group.add(model,warning);group.position.copy(point);
@@ -79,8 +80,12 @@ function drop(key,point,impact){
     model.visible=fall>0;
     warning.userData.mat.opacity=.76+.22*Math.sin(elapsed*25);
     model.scale.setScalar(size);
-    model.position.y=11*(1-fall*fall)+(heli?1:poop?0:lock?2.6:2.2);
-    if(heli){model.position.x=-5*(1-fall);model.rotation.set(.34,elapsed*7,-.91*fall);rotor.rotation.y=elapsed*29}
+    model.position.y=11*(1-fall*fall)+(heli?1.18:poop ? .09 : 2.12);
+    if(heli){
+      model.position.x=-5*(1-fall);
+      model.rotation.set(.23*(1-fall),elapsed*5*(1.55-.55*fall),-.42*Math.sin(fall*Math.PI),'YXZ');
+      rotor.rotation.y=elapsed*29;
+    }
     if(field)field.rotation.y=elapsed*2.6;
     if(fall<1)return;
     if(!landed){
@@ -90,7 +95,7 @@ function drop(key,point,impact){
     const shrink=Math.min(1,(elapsed-1.27)/.58);
     model.scale.y*=1-.94*Math.sin(Math.min(1,shrink*2)*Math.PI/2);
     model.scale.multiplyScalar(1-shrink**3);
-    model.position.y*=1-shrink;
+    model.position.y*=model.scale.y/size;
   });
 }
 
@@ -124,16 +129,25 @@ export function guestUltimate(key){
   if(key==='dario_xmas')key='dario';
   if(!Object.hasOwn(signatures,key))return null;
   return {ready:()=>!isSnap(key)||enemies().length>0,noTarget:'场上没有敌人',cast(hero){
-    const caster=hero.body,origin=caster.pos.clone(),direction=hero.aimDir.clone(),color=signatures[key][4];
+    const caster=hero.body,origin=caster.pos.clone(),direction=hero.aimDir.clone().setY(0).normalize(),color=signatures[key][4];
+    if (!direction.lengthSq()) direction.set(0,0,1);
     const strike=(body,params)=>hit(body,{by:caster,spell:'guest-'+key,...params});
     const push=(body,center,force)=>body.pos.clone().sub(center).setY(0).normalize().multiplyScalar(force).setY(force>0?3:.1).multiplyScalar(body.mass??1);
     const pulse=(center,radius,damage,force,status={},tint=color)=>{
       wave(center,radius,tint);
       for(const body of enemies())if(inside(body,center,radius))strike(body,{dmg:damage,impulse:push(body,center,force),...status});
     };
-    function beats(count,interval,beat){
-      let index=0,elapsed=0;
-      runEffect({done:false,update(dt){elapsed+=dt;while(index<count&&elapsed>=index*interval)beat(index++);this.done=index===count},dispose(){this.done=true}});
+    function beats(count,interval,beat,delay=0){
+      let index=0,elapsed=-delay;
+      runEffect({
+        done:false,
+        update(dt){
+          elapsed+=dt;
+          while(index<count && elapsed+1e-8>=index*interval)beat(index++);
+          this.done=index===count;
+        },
+        dispose(){this.done=true},
+      });
     }
     if(isSnap(key)){
       castUltVisual(rawKey,{origin,direction,color});
@@ -203,14 +217,24 @@ export function guestUltimate(key){
         break;
       }
       case 'anon_school':beats(5,.16,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(origin.clone().addScaledVector(direction,2+index*2),2.1,2,2,{shock:true});});break;
-      case 'nailong_baby':beats(3,.29,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(origin.clone().addScaledVector(direction,2+index*3),3,2,index?3:7,{water:index===1,shock:index===2},['#ff6741','#33b6ee','#ffdf22'][index]);});break;
+      case 'nailong_baby':beats(3,.29,index=>{
+        castUltVisual(key,{origin,target,direction,color,beatIndex:index});
+        const point=origin.clone().addScaledVector(direction,2+index*3);
+        beats(1,0,()=>pulse(point,3,2,index?3:7,{water:index===1,shock:index===2},
+          ['#ff6741','#33b6ee','#ffdf22'][index]),landingTimes.nailong_baby);
+      });break;
       case 'xuewang':beats(2,.55,index=>{
         const crowd=allies();
         castUltVisual(key,{origin,target,direction,color,beatIndex:index,allies:crowd});
         for(const body of crowd){heal(body,1);body.statuses.burn=0;body.userData.burnBy=null;wave(body.pos,1.2,color)}
         pulse(caster.pos,5,1,8,{water:true});
       });break;
-      case 'xuewang_ball':beats(3,.36,index=>{castUltVisual(key,{origin,target,direction,color,beatIndex:index});pulse(target,4,1,4,{water:true});});break;
+      case 'xuewang_ball':
+        beats(3,.36,index=>{
+          castUltVisual(key,{origin,target,direction,color,beatIndex:index});
+          beats(1,0,()=>pulse(target,4,1,4,{water:true}),landingTimes.xuewang_ball);
+        });
+        break;
       case 'lubi':castUltVisual(key,{origin,target,direction,color});heal(caster,Math.min(2,enemies().filter(body=>inside(body,origin,6)).length));pulse(origin,6,2,14);break;
       case 'zhuzhuxia':{
         const crowd=allies();
@@ -251,8 +275,10 @@ export function guestUltimate(key){
         if(Number.isFinite(ground))point.y=ground;
         else point.copy(target);
         castUltVisual(key,{origin,target,point,direction,color,beatIndex:index});
-        pulse(point,2,2,4);
-        strawberry(point);
+        beats(1,0,()=>{
+          pulse(point,2,2,4);
+          strawberry(point);
+        },landingTimes.berry);
       });break;
       case 'chili':{
         const zone=addZone('chili',target.x,target.z,caster,{radius:4,life:4});
@@ -275,18 +301,33 @@ export function guestUltimate(key){
         }
         break;
       }
-      case 'digger':{
-        const scoop=origin.clone().addScaledVector(direction,2.5);
-        castUltVisual(key,{origin,target:scoop,direction,color});
-        pulse(scoop,5,0,-9);
-        beats(2,.45,index=>{
-          if(!index)return;
-          ctx.shake(.5);ctx.sfx('anvil',scoop);
-          for(const body of enemies())if(inside(body,scoop,2.8)){
-            body.statuses.squashed=Math.max(body.statuses.squashed??0,1.5*ctrlScale(body));
-            strike(body,{dmg:4,squash:true,heavy:true});
-          }
-          for(const body of allies())if(body!==caster&&inside(body,scoop,2.8))ctx.physics.applyImpulse(body,push(body,scoop,8),.18);
+      case 'snowbell': {
+        const forward = direction;
+        const finish = origin.clone().addScaledVector(forward,race.length);
+        const crossed = new Set();
+        let elapsed = 0, previous = 0;
+        castUltVisual(key,{origin,direction:forward});
+        runEffect({
+          done:false,
+          update(dt) {
+            elapsed += dt;
+            const distance = race.length*Math.min(1,elapsed/race.duration);
+            for (const body of enemies()) {
+              if (crossed.has(body) || Math.abs(body.pos.y-origin.y) >= 2.5) continue;
+              const east = body.pos.x-origin.x, north = body.pos.z-origin.z;
+              const along = east*forward.x + north*forward.z;
+              const across = east*forward.z - north*forward.x;
+              if (along < previous || along > distance || Math.abs(across) > race.halfWidth) continue;
+              crossed.add(body);
+              strike(body,{dmg:2});
+            }
+            previous = distance;
+            if (elapsed < race.duration) return;
+            this.done = true;
+            ctx.shake(.48);
+            pulse(finish,race.radius,3,11,{heavy:true,stun:.75},'#91f9ff');
+          },
+          dispose() { this.done = true; },
         });
         break;
       }

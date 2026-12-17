@@ -153,8 +153,12 @@ test('蛋糕落点留下三颗草莓，受伤玩家拾取才回血，未拾取�
   player.hp--;
   player.energy=ULT.max;
   assert.equal(tryUlt(player),true);
-  tick(45);
   const fruit=()=>env.scene.children.filter(node=>node.name==='cream-strawberry');
+  tick(16);
+  assert.equal(fruit().length,0);
+  tick(6);
+  assert.equal(fruit().length,1);
+  tick(36);
   assert.equal(fruit().length,3);
   assert.equal(player.hp,player.maxHp-1);
   friend.hp=18;
@@ -206,16 +210,36 @@ test('雪豹咆哮只对冰面目标追加两点碎冰伤害',context=>{
   assert.ok(icy.body.stun>0&&dry.body.stun>0);
 });
 
-test('铲击只压扁敌人，队友弹开不扣血，施法者免疫',context=>{
-  const {hero,player,tick,ultimate} = classroom(context);
-  const friend=hero(1,2.5), enemy=hero(-1,2.5);
-  enemy.team='enemy';
-  ultimate('digger');
-  tick(30);
-  assert.equal(enemy.hp,16);
-  assert.equal(enemy.body.statuses.squashed,1.5);
-  assert.equal(friend.hp,20);
-  assert.equal(friend.body.statuses.squashed,0);
-  assert.ok(friend.body.vel.x>0&&friend.body.vel.y>0);
+test('曼波冲线沿途只命中一次，终点叠加击飞，队友与跑道外安全',context=>{
+  const {hero,player,tick,env,ultimate} = classroom(context);
+  const friend=hero(.3,7), lane=hero(-1,2.5), both=hero(0,7), end=hero(2,8);
+  const side=hero(1.7,1), rear=hero(0,-1);
+  for (const target of [lane,both,end,side,rear]) target.team='enemy';
+  ultimate('snowbell');
+  tick(24);
+  assert.equal(lane.hp,18);
+  assert.equal(both.hp,20);
+  assert.ok(env.scene.getObjectByName('snowPony'));
+  lane.body.pos.z=6;
+  tick(60);
+  assert.deepEqual([lane.hp,both.hp,end.hp],[15,15,17]);
+  assert.ok(end.body.vel.x>0 && end.body.vel.y>0);
+  assert.deepEqual([friend.hp,side.hp,rear.hp],[20,20,20]);
+  assert.equal(friend.body.vel.length(),0);
   assert.equal(player.body.vel.length(),0);
+  assert.equal(env.scene.getObjectByName('snowPony'),undefined);
+});
+
+test('冲线低帧率不漏判，提前清场取消后续命中和特效',context=>{
+  const {hero,env,ultimate} = classroom(context);
+  const enemy=hero(0,4);
+  enemy.team='enemy';
+  ultimate('snowbell');
+  updateSpells(.9);
+  assert.equal(enemy.hp,18);
+  ultimate('snowbell');
+  clearSpells();
+  updateSpells(1);
+  assert.equal(enemy.hp,18);
+  assert.equal(env.scene.getObjectByName('ult-model-snowbell'),undefined);
 });

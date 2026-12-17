@@ -7,9 +7,9 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { rows } from './seats.js';
 import { studentName } from '../cast.js';
 
-const studio = pathToFileURL(resolve(process.argv[2], 'src') + '/');
+const studio = process.argv[2] ? pathToFileURL(resolve(process.argv[2], 'src') + '/') : new URL('../studio/',import.meta.url);
 const { buildWizard, animateWizardRig } = await import(new URL('entities/wizardModel.js', studio));
-const { roster } = await import(new URL('roster.js', studio));
+const roster = process.argv[2] ? (await import(new URL('roster.js', studio))).roster : null;
 const { signatures } = await import(new URL('signatures.js', studio));
 const { clips, voicePool } = await import(new URL('voices.js', studio));
 globalThis.document = { createElement: () => ({ getContext: () => ({
@@ -122,8 +122,8 @@ function bakeHead(model, parts, body, reshape) {
 
 const enrolled = rows.flat().filter(Boolean);
 for (const look of enrolled) {
-  const [,label] = roster.find(([id])=>id===look);
-  const name = studentName(look,label);
+  const label = roster?.find(([id])=>id===look)?.[1] ?? signatures[look][0];
+  const name = look === 'anon_school' ? '千早爱音' : studentName(look,label);
   const model = buildWizard({look, accessories:look==='nailong'});
   model.staff.visible = model.crystalHalo.visible = model.pointer.visible = false;
   animateWizardRig(model,0,{action:'idle',progress:0,blink:false});
@@ -153,12 +153,14 @@ for (const look of enrolled) {
 const names = new Set(scene.children.map(student=>student.userData.name));
 if (names.size !== enrolled.length || scene.children.some(student=>!student.userData.voices.length)) throw Error('名册里有重复角色或缺少语音');
 const pool = new Set(scene.children.flatMap(student=>student.userData.voices));
-for (const clip of Object.keys(clips)) {
-  await copyFile(new URL(clips[clip].url), new URL(`${clip}.mp3`, voices));
+if (process.argv[2]) {
+  for (const clip of Object.keys(clips)) {
+    await copyFile(new URL(clips[clip].url), new URL(`${clip}.mp3`, voices));
+  }
+  const manifest = await readFile(new URL('clips.js',studio),'utf8');
+  await writeFile(new URL('../studio/clips.js',import.meta.url),manifest.replaceAll("'./voice/","'../classroom/voices/"));
+  await copyFile(new URL('voices.js',studio),new URL('../studio/voices.js',import.meta.url));
 }
-const manifest = await readFile(new URL('clips.js',studio),'utf8');
-await writeFile(new URL('../studio/clips.js',import.meta.url),manifest.replaceAll("'./voice/","'../classroom/voices/"));
-await copyFile(new URL('voices.js',studio),new URL('../studio/voices.js',import.meta.url));
 const data = await new GLTFExporter().parseAsync(scene,{binary:true});
 await writeFile(new URL('students.glb',import.meta.url), new Uint8Array(data));
 console.log(scene.children.length, 'students', pool.size, 'clips', data.byteLength, 'bytes');

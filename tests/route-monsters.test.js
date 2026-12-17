@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { Box3, Scene } from 'three';
 import { Battle } from '../src/battle.js';
+import { encountered, recordEnemies } from '../src/ui/encounters.js';
 import { monsters } from '../src/campaign/monsters.js';
 import { stationWaves } from '../src/campaign/route.js';
 import { CampaignRun } from '../src/campaign/run.js';
@@ -21,6 +23,11 @@ test('六图名单与设计册一致，逐站逐关核对 A/B 编队和每一批
   for(const floor of [1,2,3,4,5,6])for(const team of [0,1])for(let station=1;station<=6;station++){
     const waves=stationWaves(floor,station,team);
     assert.deepEqual(waves[5].list,[]);
+    const groups=waves.flatMap(wave=>[wave,...wave.reinforcements]);
+    const slots=groups.flatMap(group=>group.list.flatMap(([,count,slot])=>Array(count).fill(slot)));
+    assert.equal(slots.length,[32,37,42,47,52,59][station-1]);
+    assert.deepEqual(new Set(slots),new Set(monsters[floor-1].map(unit=>unit.slot)));
+    assert.deepEqual(waves.filter(wave=>wave.eliteHp).map(wave=>wave.stage),[3,5]);
     for(const [index,wave] of waves.slice(0,5).entries()){
       const actual=[wave,...wave.reinforcements].map(group=>group.list.map(([kind,count,slot])=>{
         assert.equal(monsters[floor-1][slot].kind,kind);
@@ -29,6 +36,39 @@ test('六图名单与设计册一致，逐站逐关核对 A/B 编队和每一批
       assert.equal(actual.join('/'),plans[(station-1)*5+index]);
       assert.ok(actual[0].length<=6&&actual.slice(1).every(batch=>batch.length<=4));
     }
+  }
+});
+
+test('六图实战入场即点亮图鉴，两套编队各自覆盖 84 种，援军名额不被召唤占用',task=>{
+  const {battle,hero}=setup(task);
+  battle.world.props={refill(){}};
+  const found=new Set();
+  battle.ui={onEncounter(enemy,boss){
+    recordEnemies([enemy],boss);
+    assert.ok(encountered(enemy.monster));
+    found.add(enemy.monster);
+  }};
+  for(const team of [0,1]){
+    found.clear();
+    for(const [index,floor] of [1,4,6,2,5,3].entries()){
+      battle.world.arena.floor=floor;
+      battle.waves=stationWaves(floor,index+1,team);
+      for(let stage=1;stage<=5;stage++){
+        battle.startWave(stage);
+        for(const group of [...battle.pendingReinforcements]){
+          for(const enemy of battle.enemies)enemy.remove();
+          battle.update(.1,0,[hero]);
+          const count=group.markers.length;
+          for(let extra=0;extra<6-count;extra++)assert.ok(battle.spawnEnemy('goblin',extra,0));
+          assert.equal(battle.spawnEnemy('goblin',1,2),null);
+          battle.update(1.21,0,[hero]);
+          assert.equal(battle.enemies.length,6);
+        }
+        assert.equal(battle.pendingCount,0);
+        battle.clear();
+      }
+    }
+    assert.equal(found.size,84);
   }
 });
 
@@ -51,7 +91,7 @@ function setup(task){
   installCanvas(task);
   const old={...ctx};
   const scene=new Scene(),physics=new PhysicsWorld(),particles={emit(){}};
-  const world={arena:{floor:1,stop(){},walk(){},step(){}}};
+  const world={arena:{floor:1,start(){},stop(){},walk(){},step(){}}};
   Object.assign(ctx,{scene,physics,particles,world,sfx(){},say(){}});
   const battle=new Battle({world,scene,physics,particles});
   const hero={team:'player',hp:10,state:'alive'};
@@ -74,10 +114,18 @@ function setup(task){
 
 test('84 个怪物可生成、更新并回收模型，首领召唤沿用地图和站次限制',task=>{
   const {battle,scene,physics,start,spawn,tick}=setup(task);
+  const heads=new Map();
   for(const unit of monsters.flat()){
     start(unit.floor);
     const actor=spawn(unit.slot);
     assert.equal(actor.name,unit.name);
+    const part=actor.m.head ?? actor.m.shell ?? actor.m.blob;
+    const shape=createHash('sha256').update(part.geometry.attributes.position.array);
+    if(part.geometry.attributes.color)shape.update(part.geometry.attributes.color.array);
+    else shape.update(part.material.color.getHexString());
+    const fingerprint=shape.digest('hex');
+    assert.ok(!heads.has(fingerprint),unit.name+' 与 '+heads.get(fingerprint)+' 头部建模重复');
+    heads.set(fingerprint,unit.name);
     tick(2);
     const box=new Box3().setFromObject(actor.visualRoot);
     assert.ok(!box.isEmpty()&&Number.isFinite(box.max.y),unit.name);

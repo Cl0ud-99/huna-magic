@@ -27,7 +27,12 @@ export function bowling(caster, dir, mode) {
     return null;
   }
   const g = new THREE.Group();
-  g.add(rockMesh(0.42), glowBall('#ff6a2a', 0.5, 2.4));
+  const ember = glowBall('#ff6a2a', 0.5, 2.4);
+  g.add(rockMesh(.46),ember);
+  const seam = new THREE.Mesh(GEO.torus,glowMaterial('#ffea76'));
+  seam.scale.setScalar(.51);
+  seam.rotation.y=.5;
+  g.add(seam);
   let zoneT = 0;
   physics.applyImpulse(b, V().set(-dir.x * 2.5, 0, -dir.z * 2.5), 0.15);
   ctx.sfx('throw', b.pos);
@@ -46,6 +51,7 @@ export function bowling(caster, dir, mode) {
       const gy = physics.groundAt(p.pos.x, p.pos.z);
       if (zoneT <= 0 && gy !== -Infinity && p.pos.y < gy + 0.7) { zoneT = 0.25; addZone('fire', p.pos.x, p.pos.z, b); }
     },
+    onDispose() { seam.material.dispose(); },
     onWall(p) { ctx.shake(0.12); ctx.sfx('bowling', p.pos); particles.emit('spark', p.pos, { count: 8 }); },
     onBody(body, p) {
       const l = Math.max(0.5, Math.hypot(p.vel.x, p.vel.z));
@@ -82,6 +88,7 @@ export function magnet(caster, dir, mode) {
   const ringMat = glowMaterial('#ffd24a', { transparent: true, opacity: 0.85 });
   const rings = [0, 1].map(() => new THREE.Mesh(GEO.torus, ringMat));
   rings.forEach((r) => orb.add(r));
+  orb.position.copy(center);
   scene.add(orb);
   const R = 6.5, LIFE = 1.2;
   let t = 0;

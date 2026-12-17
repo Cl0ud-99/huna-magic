@@ -14,7 +14,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class WizardVisual {
   constructor(scene, particles, opts = {}) {
-    this.m = opts.look ? buildStudent({look:opts.look, accessories:true, ground:false}) : buildWizard(opts);
+    this.m = opts.look ? buildStudent({look:opts.look, accessories:true, ground:opts.look.startsWith('xuewang')}) : buildWizard(opts);
     this.castTime = this.hurtTime = this.cheerTime = 0;
     this.tilt = new THREE.Euler();
     this.aim = buildAimRing();
@@ -72,7 +72,7 @@ export class WizardVisual {
   }
 
   kick(type, amount = 1) {
-    if (type === 'recoil' || type === 'nova') this.castTime = .62;
+    if (type === 'recoil' || type === 'nova') this.castTime = .62*(1-(this.windProgress ?? 0));
     if (type === 'hurt') { this.hurtTime = .36; this.cheerTime = 0; }
     if (type === 'respawn') this.castTime = this.hurtTime = this.cheerTime = 0;
     const rnd = () => Math.random() * 2 - 1;
@@ -171,8 +171,10 @@ export class WizardVisual {
       this.hurtTime = Math.max(0,this.hurtTime-dt);
       const hurt = s.statuses.shock > 0 || this.hurtTime > 0;
       const cheering = this.cheerTime > 0 && !s.downed && !hurt && !this.castTime && this.pancake <= 0.35;
-      const action = s.downed ? 'down' : hurt ? 'hit' : this.castTime ? 'cast' : mv > .12 ? 'run' : cheering ? 'victory' : 'idle';
-      const progress = action === 'cast' ? 1-this.castTime/.62 : undefined;
+      this.windProgress = s.windProgress;
+      const casting = this.castTime>0 || s.windProgress!=null;
+      const action = s.downed ? 'down' : hurt ? 'hit' : casting ? 'cast' : mv > .12 ? 'run' : cheering ? 'victory' : 'idle';
+      const progress = action === 'cast' ? s.windProgress ?? (1-this.castTime/.62) : undefined;
       this.tilt.copy(m.tilt.rotation);
       m.face.react(s.downed ? 'sad' : this.pancake > .35 ? 'deadpan' : hurt || this.overload > 0 ? 'shock' : this.castTime ? 'angry' : cheering ? 'laugh' : null);
       animateWizardRig(m,dt,{action,progress});

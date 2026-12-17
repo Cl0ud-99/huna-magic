@@ -9,7 +9,7 @@ const profiles={
   berry:        {grip:[.53,.48,.24], elbow:.45, lean:.34, wind:.91, snap:.5, recoil:.36, reach:.24, swing:.49},
   chili:        {grip:[.39,.51,.33], elbow:.6,  lean:.11, wind:.88, snap:.47, recoil:.27, reach:.42, swing:.42},
   leopard:      {grip:[.57,.61,.28], elbow:.54, lean:.16, wind:.57, snap:.52, recoil:.21, reach:.32, swing:.35},
-  digger:       {grip:[.59,.49,.23], elbow:.47, lean:.19, wind:.77, snap:.55, recoil:.36, reach:.4,  swing:.24, brace:[-.199,-.151,.025]},
+  snowbell:     {grip:[.52,.54,.23], elbow:.46, lean:.27, wind:.74, snap:.45, recoil:.3, reach:.39, swing:.62},
   taffy:        {grip:[.55,.52,.25], elbow:.42, lean:.36, wind:.73, snap:.49, recoil:.31, reach:.23, swing:.46, brace:[-.235,-.074,-.032]},
   taffy_cat:    {grip:[.57,.58,.28], elbow:.52, lean:.24, wind:.96, snap:.56, recoil:.23, reach:.31, swing:.33},
   gugugaga:     {grip:[.46,.49,.23], elbow:.46, lean:.44, wind:.71, snap:.56, recoil:.33, reach:.23, swing:.51},
@@ -241,12 +241,11 @@ export function bindGesture(model,key){
     }else if(finger){
       right.y+=.12*raise+.07*thrust;
       right.z+=.065*raise;
-    }else if(key==='digger'){
-      const scoop=smooth(cast,.48,.69)*(1-smooth(cast,.75,1));
-      rig.joints.boom.rotation.z=.55*raise-.63*thrust-.26*scoop+.28*show;
-      rig.joints.stick.rotation.z=.42*thrust-.8*scoop+.31*ready;
-      rig.joints.scoop.rotation.z=.37*raise-1.24*scoop-.47*ready;
-      left.y+=.18*raise;left.z+=.31*thrust;
+    }else if(key==='snowbell'){
+      left.z -= .19*run + .14*thrust;
+      left.y += .14*Math.abs(run) + .13*raise;
+      rig.spine.rotation.x += .2*Math.abs(run) + .15*thrust;
+      rig.tail.rotation.x -= .14*raise;
     }else if(key==='fizz'){
       left.x+=.17*raise;left.y+=.21+.22*raise;left.z+=.14+.35*kick;
       left.lerp(cover.set(-.228,.854,.394),ready);
@@ -268,6 +267,8 @@ export function bindGesture(model,key){
       rig.hips.position.y+=.105*(raise+kick);
       rig.hips.rotation.z-=.13*thrust;
     }
+    if (key==='anon') right.y+=.13*thrust+.07*kick;
+    if (key==='gugugaga') right.y+=.066*thrust;
     arms[0].pose(right,.25+fold+.24*idle-.2*thrust+.26*ready+.13*show-.08*relax);
     rig.handL.rotation.z=-.32*raise-.48*lift+.26*run-.38*show+.29*ready;
     const flex=.22+.37*raise+.17*run+.29*ready+.11*show;
@@ -287,7 +288,7 @@ export function bindGesture(model,key){
     rig.handR.rotation.set(.12-.43*raise+(.88-.68*recoil)*thrust+.24*run,.17*thrust,-lean-.32*fold+.17*wave);
     staff.rotation.set(-.36*wind*raise+.12*thrust-.56*recoil*kick-.41*run+.09*idle+.32*leap+.57*down,0,
       -.54*wind*raise-.31*thrust-.23*kick+.43*swing*run+.09*idle-.44*wave-.51*hit-.63*down);
-    if(['melon','chili','digger','laoda','anon','xuewang_ball'].includes(key)){
+    if(['melon','chili','laoda','anon','xuewang_ball'].includes(key)){
       rig.handR.rotation.set(.05*run-.19*raise+.21*thrust,.13*thrust,.08*idle-.08*run);
       staff.rotation.set(0,0,key==='chili'?.48*raise-.21*thrust:.09*wave);
     }else if(['fizz','taffy','maodie','lubi','doubao','dario','dario_xmas'].includes(key)){

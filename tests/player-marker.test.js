@@ -1,12 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELEASED } from '../src/roles.js';
-import { playerMarker, badgeIcon } from '../src/ui/playerMarker.js';
+import { existsSync } from 'node:fs';
+import { playerMarker, badgeIcon, enemyBadge } from '../src/ui/playerMarker.js';
+import { monsters } from '../src/campaign/monsters.js';
 import { getStudentPortrait } from '../src/ui/bossPortrait.js';
 import { moodFace } from '../src/ui/moodFace.js';
 import { expressions } from '../src/studio/entities/expressions.js';
 import { bubbleSpot } from '../src/ui/banterPanel.js';
 import { dropPath } from '../src/ui/liquidBubble.js';
+
+test('六图小怪各取自己的头像格，沿用人物贴纸动画',()=>{
+  const cells=new Set();
+  for(const unit of monsters.flat()){
+    const markup=enemyBadge(unit);
+    assert.match(markup,/hm-avatar-head/);
+    assert.match(markup,/--sway-t:[\d.]+s;--sway-d:-?[\d.]+s/);
+    const [,sheet,position]=markup.match(/url\('([^']+)'\);background-position:([^"]+)/);
+    assert.ok(existsSync(new URL(sheet)),unit.name);
+    assert.ok(sheet.endsWith('/'+unit.floor+'.webp'));
+    cells.add(sheet+position);
+  }
+  assert.equal(cells.size,84);
+});
 
 test('每位可选同学的玩家标志都使用独立图形，缺失造型时保留指针', () => {
   const fallback = playerMarker();

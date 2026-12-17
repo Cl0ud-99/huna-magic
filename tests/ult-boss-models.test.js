@@ -149,3 +149,41 @@ test('教室挂钟秒针、分针与时针随时间顺时针转动', () => {
   assert.ok(a1.minute < a0.minute, 'minute hand advances clockwise');
   assert.ok(a0.hour < 0 && a0.minute < 0, 'hands point clockwise from 12 oclock');
 });
+
+test('角色大招逐帧检查落地高度，结算后清除悬空道具',task=>{
+  const {hero,env}=campaignBossHarness(task);
+  const target=hero(0,6);
+  target.team='enemy';
+  const owner=hero(0,0);
+  owner.aimDir=new THREE.Vector3(0,0,1);
+  owner.aimPoint=target.body.pos.clone();
+  const point=new THREE.Vector3();
+  for(const look of Object.keys(signatures)){
+    owner.role={look};
+    target.hp=100;
+    guestUltimate(look).cast(owner);
+    for(let frame=0;frame<46;frame++){
+      updateSpells(.045);
+      for(const root of env.scene.children){
+        if(!/^(ult-model-|guest-drop-)/.test(root.name))continue;
+        root.updateMatrixWorld(true);
+        root.traverseVisible(mesh=>{
+          if(!mesh.isMesh || mesh.material.opacity<.1)return;
+          const geometry=mesh.geometry;
+          if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+          const bounds=geometry.boundingSphere;
+          const low=point.copy(bounds.center).applyMatrix4(mesh.matrixWorld).y-bounds.radius*mesh.matrixWorld.getMaxScaleOnAxis();
+          if(low>=-.04)return;
+          const positions=geometry.attributes.position;
+          let minHeight=Infinity;
+          for(let index=0;index<positions.count;index++){
+            minHeight=Math.min(minHeight,point.fromBufferAttribute(positions,index).applyMatrix4(mesh.matrixWorld).y);
+          }
+          assert.ok(minHeight>=-.04,`${look} frame=${frame}, y=${minHeight}, ${geometry.type}`);
+        });
+      }
+    }
+    clearSpells();
+    assert.equal(env.scene.children.some(item=>item.name.startsWith('ult-model-')),false,look);
+  }
+});

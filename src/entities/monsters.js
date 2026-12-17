@@ -1,4 +1,4 @@
-import { Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three';
+import { ConeGeometry, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry, Vector3 } from 'three';
 import { CAMPAIGN_ENEMIES } from '../campaign/enemyProfiles.js';
 import { ctx, hit } from '../spells/core.js';
 import { Projectile } from '../spells/projectile.js';
@@ -124,10 +124,19 @@ class FieldMonster extends TrialEnemy {
     for(const [index,angle] of offsets.entries()){
       const radius=this.elite?.35:.17;
       const object=new Mesh(bead(radius),new MeshBasicMaterial({color:floor===6?'#bf67f5':outfits[floor].scarf}));
+      const rim = new Mesh(new TorusGeometry(radius*1.12,radius*.11,5,14),new MeshBasicMaterial({color:'#ffe582'}));
+      const tail = new Mesh(new ConeGeometry(radius*.64,radius*3,6).rotateX(-Math.PI/2),rim.material);
+      tail.position.z=-radius*1.85;
+      object.add(rim,tail);
       const direction=this.attackDir.clone().applyAxisAngle(up,angle);
+      object.rotation.y=Math.atan2(direction.x,direction.z);
       const speed=this.split?6:index?7:10;
       const shot=new Projectile({pos:this.body.pos.clone().addScaledVector(up,.63),radius,object,caster:this.body,immune:Infinity,
         vel:direction.multiplyScalar(speed),life:(this.range+.5)/speed,wall:floor===4?'bounce':'end',
+        onStep(projectile) {
+          object.rotation.y=Math.atan2(projectile.vel.x,projectile.vel.z);
+          rim.rotation.x=.53*Math.sin(projectile.age*9);
+        },
         onWall(projectile,wall){if(wall.bumper!==undefined||projectile.reflected)projectile.end('wall');else projectile.reflected=true;},
         onBody:body=>{
           const actor=body.userData.actor;

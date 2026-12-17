@@ -40,10 +40,10 @@
         "width": 100.0,
         "height": 46.0
       },
-      "digger": {
-        "file": "land-digger.webp",
-        "left": 5.6667,
-        "top": 23.2593,
+      "snowbell": {
+        "file": "land-snowbell.webp",
+        "left": 4.64,
+        "top": 19.35,
         "width": 18.25,
         "height": 35.1852
       },
@@ -301,10 +301,10 @@
         "width": 100.0,
         "height": 20.2778
       },
-      "digger": {
-        "file": "port-digger.webp",
-        "left": 0.5556,
-        "top": 28.287,
+      "snowbell": {
+        "file": "port-snowbell.webp",
+        "left": 1.12,
+        "top": 28.1,
         "width": 24.9074,
         "height": 13.8426
       },

@@ -7,6 +7,7 @@ import { ULT } from './config.js';
 import { spellCtx as ctx, hit, dropAnvil, runEffect } from './spells.js';
 import { explode, chest } from './spells/core.js';
 import { guestUltimate, isSnap } from './studio/skills.js';
+import { race } from './studio/snowbell.js';
 import { castClassicUltVisual } from './studio/ultModels.js';
 
 const V = () => new THREE.Vector3();
@@ -147,6 +148,20 @@ export function aiUltAim(h) {
     if (look === 'zhuzhuxia') return heroes().some(ally => near(foes,ally.body.pos,3.5).length) ? p : null;
     const radius = {maodie_maid:4.5, xuewang:5, lubi:6, gugugaga:7}[look];
     if (radius) return near(foes,p,radius).length >= crowdNeed || (boss && flat(boss.body.pos,p) <= radius) ? p : null;
+    if (look === 'snowbell') {
+      const candidates = near(foes,p,race.length+race.radius);
+      const finish = V();
+      let best = null, bestScore = 0;
+      for (const foe of candidates) {
+        finish.subVectors(foe.body.pos,p).setY(0).normalize().multiplyScalar(race.length).add(p);
+        const group = near(candidates,finish,race.radius);
+        const score = group.length + (boss && group.includes(boss) ? 2 : 0);
+        if (score > bestScore) { bestScore = score; best = foe.body.pos; }
+      }
+      if (bestScore >= crowdNeed) return best;
+      if (candidates.includes(boss)) return boss.body.pos;
+      return patient ? candidates[0]?.body.pos ?? null : null;
+    }
     for (const foe of near(foes,p,look === 'maodie' ? 7 : 11)) {
       const center = foe.body.pos;
       if (look === 'nailong' && heroes().some(ally => ally !== h && flat(ally.body.pos,center) <= 4.2)) continue;

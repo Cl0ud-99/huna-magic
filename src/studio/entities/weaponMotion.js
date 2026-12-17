@@ -8,6 +8,9 @@ export function poseWeapon(key,joints,{phase,cast,raise,thrust,kick,run,idle,che
   const release=smooth(cast,.36,.73)*(1-smooth(cast,.73,.98));
   const spin=smooth(cast,.29,.91)*circle;
   switch(key){
+    case 'snowbell':
+      joints.chime.rotation.z=.21*idle+.51*run+.74*raise-.9*thrust;
+      break;
     case 'fizz':
       for(let index=0;index<5;index++){
         const volume=Math.sin(phase*3+index*1.3)**2;

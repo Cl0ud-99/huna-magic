@@ -34,13 +34,16 @@ export function stationWaves(id, station, monsterTeam=0, practice=false) {
       ...(entry.boss ? bossEncounter(id,boss) : entry), floor:id, floorName:map.name, arena:map.arena, stage, station,
       difficulty:DIFFICULTY[rank],
       ...roster, monsterTeam, hpUp:Math.floor(rank/2),
-      eliteHp:stage===3?16+rank*5:undefined, bossHp:entry.boss?52+rank*15:undefined,
+      eliteHp:stage===3 ? 16+rank*5 : stage===5 ? 12+rank*3 : undefined,
+      bossHp:entry.boss ? 52+rank*15 : undefined,
     };
     if (entry.boss) {
       wave.title=`${station}-${stage} ${boss.name}`;
     } else {
       const lineup=wave.list.map(([,count,slot])=>`${monsters[id-1][slot].name} ×${count}`);
-      wave.title=`${station}-${stage} ${stage===1?entry.title:stage===3?monsters[id-1][12+monsterTeam].name:map.arena+' · '+lessons[index]}`;
+      const elite = wave.list.find(([kind])=>kind==='elite');
+      const title = elite ? monsters[id-1][elite[2]].name : stage===1 ? entry.title : map.arena+' · '+lessons[index];
+      wave.title=`${station}-${stage} ${title}`;
       wave.sub=(stage===1?openings[id-1]+' · ':'')+lineup.join('、')+(wave.reinforcements.length?` · ${wave.reinforcements.length} 批援军`:'');
     }
     return wave;

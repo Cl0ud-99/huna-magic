@@ -15,7 +15,7 @@ const HERO_META = {
 const CAST_FLOAT = {
   'giant-maodie': { dur: 7.2, delay: -1.4, dy: 1.8, dx: 0.35, rot: 0.9 },
   'giant-nailong': { dur: 8.1, delay: -4.2, dy: 1.7, dx: 0.35, rot: 1.0, rev: true },
-  digger: { dur: 5.1, delay: -0.9, dy: 2.5, dx: 0.45, rot: 1.5 },
+  snowbell: { dur: 5.1, delay: -0.9, dy: 2.5, dx: 0.45, rot: 1.5 },
   leopard: { dur: 4.6, delay: -2.3, dy: 2.8, dx: 0.85, rot: 1.8, rev: true },
   nailong: { dur: 4.9, delay: -1.7, dy: 3.0, dx: 0.90, rot: 1.9 },
   berry: { dur: 4.5, delay: -3.1, dy: 2.6, dx: 0.80, rot: 1.7, rev: true },
@@ -82,7 +82,7 @@ export function buildMorningMarkup(urls, starSvg) {
     <div class="plane plane-sky" data-depth="0.18"><div class="sun-glow"></div><div class="sky-castle-bob">${layerImg(urls['land-castle'], L.castle)}${pennants}</div></div>
     <div class="plane plane-giants" data-depth="0.28">${castActor('land', 'giant-maodie', urls)}${castActor('land', 'giant-nailong', urls)}</div>
     <div class="plane plane-armor" data-depth="0.44">${heroBlock('land', 'armor', urls, stonesHtml('land'))}</div>
-    <div class="plane plane-far" data-depth="0.68">${layerImg(urls['land-far-clouds'], L['far-clouds'], 'layer cloud-billow')}${castActor('land', 'digger', urls)}${castActor('land', 'leopard', urls)}${castActor('land', 'nailong', urls)}${castActor('land', 'berry', urls)}${castActor('land', 'doubao', urls)}</div>
+    <div class="plane plane-far" data-depth="0.68">${layerImg(urls['land-far-clouds'], L['far-clouds'], 'layer cloud-billow')}${castActor('land', 'snowbell', urls)}${castActor('land', 'leopard', urls)}${castActor('land', 'nailong', urls)}${castActor('land', 'berry', urls)}${castActor('land', 'doubao', urls)}</div>
     <div class="plane plane-mid" data-depth="0.96">${layerImg(urls['land-mid-clouds-back'], L['mid-clouds-back'], 'layer cloud-billow cloud-billow-b')}${castActor('land', 'lubi', urls)}${castActor('land', 'laoda', urls)}${castActor('land', 'dario_xmas', urls)}${castActor('land', 'gugugaga', urls)}${castActor('land', 'zhuzhuxia', urls)}${castActor('land', 'chili', urls)}${layerImg(urls['land-mid-clouds-front'], L['mid-clouds-front'], 'layer cloud-billow cloud-billow-c')}</div>
     <div class="plane plane-front" data-depth="1.32">
       ${heroBlock('land', 'anon', urls, song)}
@@ -97,7 +97,7 @@ export function buildMorningMarkup(urls, starSvg) {
 
   const portStage = `<div class="live-stage live-port">
     <div class="plane plane-armor" data-depth="0.40">${heroBlock('port', 'armor', urls, stonesHtml('port'))}</div>
-    <div class="plane plane-far" data-depth="0.68">${layerImg(urls['port-far-clouds'], P['far-clouds'], 'layer cloud-billow')}${castActor('port', 'digger', urls)}${castActor('port', 'nailong', urls)}${castActor('port', 'leopard', urls)}${guestBlock('port', urls)}${castActor('port', 'berry', urls)}${castActor('port', 'doubao', urls)}</div>
+    <div class="plane plane-far" data-depth="0.68">${layerImg(urls['port-far-clouds'], P['far-clouds'], 'layer cloud-billow')}${castActor('port', 'snowbell', urls)}${castActor('port', 'nailong', urls)}${castActor('port', 'leopard', urls)}${guestBlock('port', urls)}${castActor('port', 'berry', urls)}${castActor('port', 'doubao', urls)}</div>
     <div class="plane plane-mid" data-depth="0.98">${layerImg(urls['port-mid-clouds-back'], P['mid-clouds-back'], 'layer cloud-billow cloud-billow-b')}${castActor('port', 'lubi', urls)}${castActor('port', 'laoda', urls)}${castActor('port', 'dario_xmas', urls)}${castActor('port', 'gugugaga', urls)}${castActor('port', 'zhuzhuxia', urls)}${castActor('port', 'chili', urls)}${layerImg(urls['port-mid-clouds-front'], P['mid-clouds-front'], 'layer cloud-billow cloud-billow-c')}</div>
     <div class="plane plane-front" data-depth="1.30">
       ${heroBlock('port', 'postcoon', urls)}

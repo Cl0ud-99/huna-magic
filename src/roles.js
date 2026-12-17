@@ -8,7 +8,7 @@ export { DEFAULT_LOOKS };
 export const RELEASED = [
   'taffy','taffy_cat','spring','armor','dario','dario_xmas','gugugaga','maodie','maodie_maid',
   'anon','anon_school','doubao','nailong','nailong_baby','xuewang','xuewang_ball','lubi','zhuzhuxia','laoda',
-  'fizz','postcoon','melon','berry','chili','leopard','digger',
+  'fizz','postcoon','melon','berry','chili','leopard','snowbell',
 ].filter(isStudentLook);
 const storageKey = 'huna-magic.studio.v1';
 const spawn = (x,z) => ({ x:x*ISLAND.scale, z:z*ISLAND.scale });

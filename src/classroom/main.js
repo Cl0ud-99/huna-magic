@@ -181,8 +181,12 @@ function pick(id) {
     if (confirmedIdx >= 0) playUiSound(`seat${confirmedIdx + 1}`, false);
     if (!team.includes(null)) playUiSound('register', false);
     const clip = chooseVoice(actor.voices,lastVoices.get(id));
-    lastVoices.set(id,clip);
-    playVoice(actor,clip);
+    if (clip) {
+      lastVoices.set(id,clip);
+      playVoice(actor,clip);
+    } else {
+      playUiSound(`hero.${id}`, false);
+    }
   }
   refresh();
   hint(removed ? `${actor.name}坐下了` : `${role} · ${actor.name}，到！`);

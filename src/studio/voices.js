@@ -23,7 +23,7 @@ export function voiceChoices(pool,previous,event='classroom'){
 export function chooseClip(key,event,previous,roll=Math.random){
   const options=voiceChoices(voicePool(key),previous,event);
   const family=voiceFamily(key);
-  const preferred={ult:{postcoon:'coonSpicy',melon:'ripeMelon',berry:'heartSugar',chili:'mapo',leopard:'cheeseCat',laoda:'manUlt',spring:'snapNow',gugugaga:'guguCall',zhuzhuxia:'pigUlt',dario:'ban0',lubi:'loopyStop',digger:'digUlt'},
+  const preferred={ult:{postcoon:'coonSpicy',melon:'ripeMelon',berry:'heartSugar',chili:'mapo',leopard:'cheeseCat',laoda:'manUlt',spring:'snapNow',gugugaga:'guguCall',zhuzhuxia:'pigUlt',dario:'ban0',lubi:'loopyStop',digger:'digUlt',snowbell:'snowSprint'},
     kill:{zhuzhuxia:'pigSilly',dario:'ban3',lubi:'loopyBye',spring:'snapBattleLaugh',leopard:'zoodBeg',maodie:'catWoof'},
     victory:{postcoon:'coonSaved',leopard:'zood',chili:'chefLaugh',dario:'ban4',lubi:'loopyFine',maodie:'catAccompany'}}[event]?.[family];
   if(preferred&&options.includes(preferred)&&roll()<.45)return preferred;

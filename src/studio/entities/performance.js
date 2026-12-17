@@ -8,7 +8,7 @@ export const styles={
   berry:       {tempo:1.21,delay:.01,lean:-1,rubbery:1.22,signature:'左右踏步，卷发轻摆'},
   chili:       {tempo:1.14,delay:.045,lean:1,rubbery:.97,signature:'踮脚甩手，发梢晃动'},
   leopard:     {tempo:.96,delay:.085,lean:-.74,rubbery:.82,signature:'仰头开嗓，抬手打拍'},
-  digger:      {tempo:.82,delay:.065,lean:.71,rubbery:.69,signature:'缩肩咧嘴，笑得直点头'},
+  snowbell:    {tempo:1.27,delay:.025,lean:.82,rubbery:1.06,signature:'踩着鼓点扬起马耳，甩尾冲线'},
   taffy:       {tempo:1.1,delay:.06,lean:1,rubbery:.83,signature:'抬手憋笑，双辫甩开'},
   taffy_cat:   {tempo:1.19,delay:.03,lean:-.83,rubbery:1,signature:'捂嘴歪头，猫耳连抖'},
   spring:      {tempo:1,delay:0,lean:1,rubbery:1.06,signature:'仰头大笑，弹簧来回颤'},
@@ -82,9 +82,12 @@ export function bindPerformance(model,key){
         armL.rotation.x-=.44*flourish;joints.tip.rotation.z+=.06*trail;
         head.rotation.x-=.22*chuckle;
         break;
-      case 'digger':
-        head.rotation.x+=.11*beat*bounce;
-        spine.rotation.x+=.18*flourish*bounce;head.rotation.z-=.13*trail;
+      case 'snowbell':
+        joints.lockL.rotation.z += .22*trail + .24*beat;
+        joints.lockR.rotation.z += .22*trail - .24*beat;
+        tail.rotation.y += .34*trail;
+        legL.rotation.x += .29*bounce*flourish;
+        legR.rotation.x -= .29*bounce*flourish;
         break;
       case 'taffy': case 'taffy_cat': case 'anon': case 'anon_school':{
         const cat=key==='taffy_cat',braid=key==='taffy';

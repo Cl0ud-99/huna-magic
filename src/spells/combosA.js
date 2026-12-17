@@ -25,7 +25,10 @@ export function bigFireball(caster, dir, mode) {
     return null;
   }
   const o = projectileOrigin(caster);
-  const ball = glowBall('#ff6a2a', 0.55, 3.2);
+  const ball = glowBall('#ff6a2a', 0.55, 3.2, 'comet');
+  const facing = V().copy(o).add(dir);
+  ball.position.copy(o);
+  ball.lookAt(facing);
   physics.applyImpulse(b, V().set(-dir.x * 13, 4.5, -dir.z * 13), 0.6);
   ctx.say(b, '后坐力太大！', '#ff9a4a');
   ctx.shake(0.3);
@@ -34,7 +37,12 @@ export function bigFireball(caster, dir, mode) {
     pos: o, vel: V().set(dir.x * 15, 0.6 + dir.y * 15, dir.z * 15), radius: 0.55, gravity: -2, life: 2.4, caster: b, immune: 0.3,
     object: ball, light: '#ff7a2a', lightPower: 10,
     buildingHit: { dmg: 0 }, // 撞墙即爆炸，伤害走爆炸接入点
-    onStep(p, dt) { ball.userData.shell.rotation.y += dt * 9; ball.scale.setScalar(1 + Math.sin(p.age * 30) * 0.06); },
+    onStep(p, dt) {
+      ball.lookAt(facing.copy(p.motionFrom).add(p.vel));
+      ball.userData.plume.rotation.z += dt*7;
+      ball.userData.plume.scale.z=.55+.09*Math.sin(p.age*25);
+      ball.scale.setScalar(1 + Math.sin(p.age * 30) * .06);
+    },
     trail(p) {
       for (let i = 0; i < 2; i++) particles.spawn({ pos: p.pos, vel: V().set(rnd(-1, 1), rnd(0.5, 2), rnd(-1, 1)), life: rnd(0.3, 0.5), size: 0.32, sizeEnd: 0.05, color: FIRE[i % 3], glow: true, drag: 2 });
       if (Math.random() < 0.4) particles.emit('smoke', p.pos, { count: 1, size: 0.22 });
@@ -89,7 +97,7 @@ export function crazyBall(caster, dir, mode) {
 
 function spawnBall(caster, dir, o) {
   const b = caster.body;
-  const ball = glowBall('#ffe135', o.size, 3.4);
+  const ball = glowBall('#ffe135', o.size, 3.4, 'lightning');
   let steer = o.air ? Math.min(10, b.pos.distanceTo(caster.aimPoint)) / o.speed : rnd(0.25, 0.45);
   let zapT = o.every * 0.7;
   const c = V();
@@ -114,7 +122,8 @@ function spawnBall(caster, dir, o) {
         p.vel.set(Math.sin(a) * sp, 0, Math.cos(a) * sp);
         steer = rnd(0.25, 0.45);
       }
-      ball.userData.core.scale.setScalar(o.size * (0.45 + Math.random() * 0.25));
+      ball.rotation.set(p.age*4,p.age*6,p.age*2);
+      ball.userData.core.scale.setScalar(o.size * (.56+.12*Math.sin(p.age*38)));
       if (Math.random() < 0.5) ctx.arcs.zap(p.pos, V().set(p.pos.x + rnd(-0.7, 0.7), p.pos.y + rnd(-0.6, 0.6), p.pos.z + rnd(-0.7, 0.7)), { width: 0.025, life: 0.06, branches: false });
       zapT -= dt;
       if (zapT <= 0) {

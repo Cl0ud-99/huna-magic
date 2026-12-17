@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { glowMaterial, haloSprite } from '../util.js';
 import { ctx } from '../spells/core.js';
 import { runEffect } from '../spells.js';
-import { topper } from '../studio/entities/toppers.js';
+import { effectProp } from '../studio/entities/toppers.js';
 
 const TAU = Math.PI * 2;
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, ...extra });
@@ -39,6 +39,10 @@ export function clearBossSkillFx(boss) {
 function spawnBossFx(boss, object, duration, advance) {
   let elapsed = 0;
   const scene = boss?.env?.scene ?? ctx.scene;
+  if (advance(0,0,0)===true) {
+    disposeFxTree(object);
+    return;
+  }
   scene?.add(object);
   const effect = runEffect({
     done: false,
@@ -57,16 +61,6 @@ function spawnBossFx(boss, object, duration, advance) {
   return boss ? trackBossFx(boss, effect) : effect;
 }
 
-function wrappedTopper(key, scale, stamp = false) {
-  const holder = new THREE.Group();
-  const model = topper(key, stamp);
-  model.position.set(0, 0, 0);
-  model.traverse((n) => { if (n.isMesh) n.castShadow = true; });
-  holder.add(model);
-  holder.scale.setScalar(scale);
-  return { holder, model };
-}
-
 function torusRing(radius, tube, color, opacity = 0.88) {
   return new THREE.Mesh(
     new THREE.TorusGeometry(radius, tube, 8, 44).rotateX(Math.PI / 2),
@@ -80,14 +74,14 @@ export function buildBossMeteor(boss) {
   const look = boss?.mapBoss?.look;
   if (look === 'armor') {
     group.name = 'boss-meteor-armor';
-    const { holder } = wrappedTopper('armor', 4.6);
+    const { holder } = effectProp('armor', 4.6);
     holder.rotation.x = Math.PI;
     const halo = torusRing(1.35, 0.12, '#ffae38', 0.9);
     group.add(holder, halo, haloSprite('#ff963a', 2.9, 0.85));
     group.userData.spin = (dt) => { holder.rotation.y += dt * 4.5; halo.rotation.z += dt * 3; };
   } else if (look === 'dario_xmas' || boss?.profileId === 'archmage') {
     group.name = 'boss-meteor-dario_xmas';
-    const { holder, model } = wrappedTopper('dario_xmas', 5.0, false);
+    const { holder, model } = effectProp('dario_xmas', 5.0, false);
     const field = model.getObjectByName('lockField');
     if (field) field.scale.setScalar(1.35);
     const halo = torusRing(1.45, 0.12, '#ff5c78', 0.9);
@@ -135,7 +129,7 @@ export function spawnMeteorImpact(boss, x, gy, z, R = 1.7) {
     ring.material.opacity = (1 - p) * 0.92;
     for (const [i, s] of shards.entries()) {
       const a = (i / shards.length) * TAU;
-      s.position.set(Math.cos(a) * p * R * 0.9, Math.sin(p * Math.PI) * 1.4, Math.sin(a) * p * R * 0.9);
+      s.position.set(Math.cos(a) * p * R * 0.9, .34 + Math.sin(p * Math.PI) * 1.4, Math.sin(a) * p * R * 0.9);
       s.rotation.set(elapsed * 7, i, elapsed * 5);
       s.material.opacity = 1 - p;
     }
@@ -155,7 +149,7 @@ export function spawnBossStompModel(boss) {
 
   let heroProp = null;
   if (look === 'armor') {
-    const { holder } = wrappedTopper('armor', 6.5);
+    const { holder } = effectProp('armor', 6.5);
     holder.rotation.x = Math.PI;
     holder.position.y = 4.6;
     g.add(holder);
@@ -177,14 +171,16 @@ export function spawnBossStompModel(boss) {
   spawnBossFx(boss, g, 0.72, (p, elapsed) => {
     if (heroProp) {
       const slam = Math.min(1, p / 0.25);
-      heroProp.position.y = 4.6 * (1 - slam * slam) + 1.1;
+      heroProp.position.y = 3.7 * (1 - slam * slam) + 3.42;
+      heroProp.position.x = boss.aimDir.x * 2.08;
+      heroProp.position.z = boss.aimDir.z * 2.08;
       heroProp.scale.setScalar(6.5 * (p > 0.65 ? Math.max(0.01, 1 - (p - 0.65) / 0.35) : 1));
     }
     ring.scale.setScalar(0.25 + p * 0.9);
     ring.material.opacity = (1 - p) * 0.92;
     for (const [i, s] of spikes.entries()) {
       const a = (i / spikes.length) * TAU;
-      s.position.set(Math.cos(a) * (0.9 + p * radius * 0.85), Math.sin(p * Math.PI) * 1.4, Math.sin(a) * (0.9 + p * radius * 0.85));
+      s.position.set(Math.cos(a) * (0.9 + p * radius * 0.85), .94 + Math.sin(p * Math.PI) * 1.4, Math.sin(a) * (0.9 + p * radius * 0.85));
       s.rotation.y = elapsed * 4;
       s.scale.setScalar(Math.max(0.05, 1 - p * 0.65));
       s.material.opacity = (1 - p) * 0.92;
@@ -206,10 +202,10 @@ export function spawnBossSpellModel(boss, spell, targetPos) {
     g.name = `boss-laser-prop-${look ?? boss?.profileId ?? 'headmaster'}`;
     let prop;
     if (look === 'armor') {
-      prop = wrappedTopper('armor', 5.8).holder;
+      prop = effectProp('armor', 5.8).holder;
       prop.rotation.x = Math.PI / 2;
     } else if (look === 'dario_xmas' || boss?.profileId === 'archmage') {
-      const { holder, model } = wrappedTopper('dario_xmas', 5.2, false);
+      const { holder, model } = effectProp('dario_xmas', 5.2, false);
       const f = model.getObjectByName('lockField');
       if (f) f.scale.setScalar(1.3);
       prop = holder;
@@ -217,17 +213,19 @@ export function spawnBossSpellModel(boss, spell, targetPos) {
       prop = new THREE.Group();
       prop.add(torusRing(1.15, 0.12, '#ff8e38', 0.92), new THREE.Mesh(new THREE.OctahedronGeometry(0.55), glow('#ffe26a', { opacity: 0.95 })));
     }
-    const muzzle = torusRing(1.2, 0.09, '#ff8e38', 0.85);
+    const muzzle = torusRing(.94, .078, '#ffd84b', .9);
     muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.z = 0.7;
+    muzzle.position.z = .7;
     g.add(prop, muzzle);
     const dur = spell.channel ?? 1.6;
     spawnBossFx(boss, g, dur, (p, elapsed) => {
+      if (boss.channelT<=0) return true;
       const b = boss.body.pos;
-      const d = boss.aimDir;
-      g.position.set(b.x + d.x * 1.4, b.y + 2.2, b.z + d.z * 1.4);
+      const d = boss.beamDir ?? boss.aimDir;
+      g.position.set(b.x+d.x*2.5,b.y+boss.body.height*.7,b.z+d.z*2.5);
       g.rotation.y = Math.atan2(d.x, d.z);
-      prop.rotation.z = elapsed * 2.4;
+      prop.rotation.z = Math.sin(elapsed*6)*.18;
+      muzzle.rotation.y = elapsed*4;
       muzzle.scale.setScalar(0.85 + Math.sin(elapsed * 20) * 0.2);
       if (p > 0.85) g.scale.setScalar(Math.max(0.01, 1 - (p - 0.85) / 0.15));
     });
@@ -241,10 +239,10 @@ export function spawnBossSpellModel(boss, spell, targetPos) {
     let prop;
     let ringColor = isIce ? '#8ceeff' : '#ffe04b';
     if (look === 'xuewang') {
-      prop = wrappedTopper(isIce ? 'xuewang' : 'xuewang_ball', 6.8).holder;
+      prop = effectProp(isIce ? 'xuewang' : 'xuewang_ball', 6.8).holder;
       ringColor = isIce ? '#88efff' : '#4be6ff';
     } else if (look === 'dario_xmas' || boss?.profileId === 'archmage') {
-      const { holder, model } = wrappedTopper('dario_xmas', 6.2, false);
+      const { holder, model } = effectProp('dario_xmas', 6.2, false);
       const f = model.getObjectByName('lockField');
       if (f) f.scale.setScalar(1.3);
       prop = holder;
@@ -268,13 +266,15 @@ export function spawnBossSpellModel(boss, spell, targetPos) {
     });
     g.add(prop, ring);
     g.position.copy(pos);
+    const originalScale = prop.scale.clone();
     spawnBossFx(boss, g, 0.95, (p, elapsed) => {
       const fall = Math.min(1, p / 0.35);
-      prop.position.y = 9.5 * (1 - fall * fall) + 1.25;
+      prop.position.y = 7 * (1 - fall * fall) + (isIce ? 1.88 : 1.3);
       prop.rotation.y = elapsed * 3.5;
       const splat = p > 0.35 ? (p - 0.35) / 0.65 : 0;
       const squash = Math.sin(Math.min(1, splat * 2.2) * Math.PI);
-      prop.scale.y = (look === 'xuewang' || look === 'dario_xmas' || boss?.profileId === 'archmage' ? (look === 'xuewang' ? 6.8 : 6.2) : 1) * (1 - squash * 0.45);
+      prop.scale.copy(originalScale);
+      prop.scale.y *= 1-squash*.45;
       for (const [i, s] of shards.entries()) {
         s.visible = splat > 0;
         const a = (i / shards.length) * TAU;
@@ -315,8 +315,8 @@ function buildSewnPalm(tint = '#ff74b8') {
   stA.rotation.y = Math.PI / 4;
   const stB = stA.clone();
   stB.rotation.y = -Math.PI / 4;
-  const { holder } = wrappedTopper('anon', 4.6);
-  holder.position.set(0, 1.35, -0.4);
+  const { holder } = effectProp('anon', 4.6);
+  holder.position.set(0, 2.55, -0.4);
   g.add(patch, stA, stB, holder);
   return g;
 }
@@ -334,15 +334,17 @@ export function createRouteBossWarnFx(boss) {
   let disposed = false;
 
   if (skill === 'charge') {
-    const { holder } = wrappedTopper('taffy_cat', 6.4);
+    const { holder } = effectProp('taffy_cat', 6.4);
     holder.position.set(0, 3.6, 0);
-    const lane = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 1), glow('#ff574a', { opacity: 0.48 }));
-    const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.4, 4).rotateX(Math.PI / 2), glow('#ffe26a', { opacity: 0.9 }));
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 1), glow('#ff574a', { opacity: 0.48 }));
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.4, 4).rotateX(Math.PI / 2).scale(1,.08,1), glow('#ffe26a', { opacity: 0.9 }));
     arrow.position.y = 0.14;
     const cushion = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 1.0, 20).rotateX(Math.PI / 2), std('#fff8e6', { roughness: 0.42 }));
     cushion.visible = false;
+    boss.env.physics.clipGround?.(lane.material);
     g.add(lane, arrow, cushion, holder);
     const chargePos = new THREE.Vector3();
+    let rolling = 0;
 
     return {
       group: g,
@@ -350,13 +352,13 @@ export function createRouteBossWarnFx(boss) {
         if (disposed) return;
         const from = boss.body.pos, to = boss.aimPoint;
         const dx = to.x - from.x, dz = to.z - from.z;
-        const dist = Math.max(2, Math.hypot(dx, dz));
+        const dist = boss.away ? Math.hypot(dx,dz)+3 : 19*1.9;
         const yaw = Math.atan2(dx, dz);
-        lane.position.set(from.x + dx * 0.5, 0.14, from.z + dz * 0.5);
+        lane.position.set(from.x + Math.sin(yaw)*dist*.5, .14, from.z + Math.cos(yaw)*dist*.5);
         lane.rotation.y = yaw;
         lane.scale.z = dist;
         lane.material.opacity = 0.35 + 0.3 * Math.sin(p * 18);
-        const slide = (p * 1.4) % 1;
+        const slide = Math.min(p,.97);
         arrow.position.set(from.x + dx * slide, 0.2, from.z + dz * slide);
         arrow.rotation.y = yaw;
         holder.position.set(from.x, 3.8 + Math.sin(p * Math.PI) * 0.5, from.z);
@@ -366,17 +368,19 @@ export function createRouteBossWarnFx(boss) {
         if (disposed) return;
         lane.visible = arrow.visible = false;
         cushion.visible = true;
+        this.updateCharge(0);
       },
       updateCharge(dt) {
         if (disposed) return;
         const b = boss.body;
-        const yaw = Math.atan2(b.drive.x || boss.aimPoint.x - b.pos.x, b.drive.z || boss.aimPoint.z - b.pos.z);
-        chargePos.set(b.pos.x + Math.sin(yaw) * 1.35, b.pos.y + 1.15, b.pos.z + Math.cos(yaw) * 1.35);
+        const yaw = b.drive.lengthSq() ? Math.atan2(b.drive.x,b.drive.z) : Math.atan2(boss.aimPoint.x-b.pos.x,boss.aimPoint.z-b.pos.z);
+        rolling += dt;
+        chargePos.set(b.pos.x+Math.sin(yaw)*1.52,b.pos.y+1.46,b.pos.z+Math.cos(yaw)*1.52);
         cushion.position.copy(chargePos);
         cushion.rotation.y = yaw;
-        cushion.rotation.z += dt * 10;
+        cushion.rotation.z = rolling * 10;
         holder.position.set(b.pos.x, b.pos.y + 3.2, b.pos.z);
-        holder.rotation.set(0.75, yaw, Math.sin(performance.now() * 0.02) * 0.3);
+        holder.rotation.set(0.75, yaw, Math.sin(rolling * 20) * 0.3);
       },
       dispose() {
         if (disposed) return;
@@ -389,7 +393,7 @@ export function createRouteBossWarnFx(boss) {
   if (skill === 'suction') {
     const funnel = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 1.0, 3.6, 24, 1, true), glow('#2ad8db', { opacity: 0.28, side: THREE.DoubleSide }));
     funnel.position.y = 1.9;
-    const dusters = [0, 1, 2].map(() => wrappedTopper('maodie_maid', 5.4).holder);
+    const dusters = [0, 1, 2].map(() => effectProp('maodie_maid', 5.4).holder);
     for (const d of dusters) g.add(d);
     const bubbles = Array.from({ length: 8 }, (_, i) => {
       const s = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), glow(i % 2 ? '#c996ff' : '#a8f9ff', { opacity: 0.85 }));
@@ -407,7 +411,7 @@ export function createRouteBossWarnFx(boss) {
         funnel.rotation.y = clock * 4.5;
         for (const [i, d] of dusters.entries()) {
           const a = clock * 5 + (i * TAU) / 3;
-          d.position.set(Math.cos(a) * 3.1, 2.1 + Math.sin(clock * 6 + i) * 0.35, Math.sin(a) * 3.1);
+          d.position.set(Math.cos(a) * 3.1, 2.34 + Math.sin(clock * 6 + i) * 0.24, Math.sin(a) * 3.1);
           d.rotation.set(0.45, -a, Math.sin(clock * 15) * 0.3);
         }
         for (const [i, b] of bubbles.entries()) {
@@ -436,8 +440,8 @@ export function createRouteBossWarnFx(boss) {
     needle.rotation.x = Math.PI;
     const threadGlow = torusRing(1.5, 0.14, tint, 0.92);
     threadGlow.position.y = 1.4;
-    const { holder } = wrappedTopper('anon', 5.2);
-    holder.position.y = 1.7;
+    const { holder } = effectProp('anon', 5.2);
+    holder.position.y = 2.3;
     actorProp.add(needle, threadGlow, holder);
   } else {
     actorProp = buildSewnPalm(tint);
@@ -470,9 +474,9 @@ export function spawnRouteBossImpactFx(boss, center, radius = 3.2, copy = null) 
   g.name = `route-boss-impact-${skill}`;
 
   if (skill === 'charge') {
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(2.0, 20, 14, 0, TAU, 0, Math.PI * 0.58), std('#fff8e6'));
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(2.0, 20, 14, 0, TAU, 0, Math.PI * 0.5), std('#fff8e6'));
     mound.scale.set(1, 0.65, 1);
-    const { holder } = wrappedTopper('taffy_cat', 6.4);
+    const { holder } = effectProp('taffy_cat', 6.4);
     holder.position.y = 2.6;
     const ring = torusRing(2.4, 0.15, '#ff80a8', 0.9);
     ring.position.y = 0.16;
@@ -481,14 +485,14 @@ export function spawnRouteBossImpactFx(boss, center, radius = 3.2, copy = null) 
     spawnBossFx(boss, g, 0.65, (p, elapsed) => {
       const sq = Math.sin(Math.min(1, p * 2.2) * Math.PI);
       mound.scale.set(1 + sq * 0.45, 0.65 * (1 - sq * 0.45), 1 + sq * 0.45);
-      holder.position.y = 2.4 + Math.sin(p * Math.PI) * 1.1;
+      holder.position.y = 2.76 + Math.sin(p * Math.PI) * 1.1;
       holder.rotation.z = elapsed * 4;
-      ring.scale.setScalar(0.3 + p * 0.95);
+      ring.scale.set(.3+p*.95,.8,.3+p*.95);
       ring.material.opacity = (1 - p) * 0.9;
       if (p > 0.72) g.scale.setScalar(Math.max(0.01, 1 - (p - 0.72) / 0.28));
     });
   } else if (skill === 'suction') {
-    const { holder } = wrappedTopper('maodie', 9.5);
+    const { holder } = effectProp('maodie', 9.5);
     holder.rotation.x = Math.PI * 0.5;
     holder.position.y = 4.2;
     const r1 = torusRing(radius, 0.18, '#2ad8db', 0.92);
@@ -498,7 +502,7 @@ export function spawnRouteBossImpactFx(boss, center, radius = 3.2, copy = null) 
     g.position.copy(center).setY(0);
     spawnBossFx(boss, g, 0.75, (p) => {
       const slam = Math.min(1, p / 0.25);
-      holder.position.y = 4.2 * (1 - slam * slam) + 0.9;
+      holder.position.y = 3.5 * (1 - slam * slam) + 1.44;
       const sq = p > 0.25 ? Math.sin(Math.min(1, (p - 0.25) / 0.35) * Math.PI) : 0;
       holder.scale.set(9.5 * (1 + sq * 0.35), 9.5 * (1 - sq * 0.4), 9.5 * (1 + sq * 0.35));
       r1.scale.setScalar(0.25 + p * 0.95);
@@ -523,7 +527,7 @@ export function spawnRouteBossImpactFx(boss, center, radius = 3.2, copy = null) 
     g.position.copy(center).setY(0);
     spawnBossFx(boss, g, 0.68, (p) => {
       const slam = Math.min(1, p / 0.22);
-      prop.position.y = 2.6 * (1 - slam * slam) + 0.6;
+      prop.position.y = 2.6 * (1 - slam * slam) + (copy ? 1.83 : .6);
       const sq = p > 0.22 ? Math.sin(Math.min(1, (p - 0.22) / 0.35) * Math.PI) : 0;
       prop.scale.set(1 + sq * 0.35, 1 - sq * 0.55, 1 + sq * 0.35);
       stA.material.opacity = stB.material.opacity = ring.material.opacity = (1 - p) * 0.92;

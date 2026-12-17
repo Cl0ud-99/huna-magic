@@ -21,18 +21,24 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
   const actors = scenes[0].nodes.map(index=>nodes[index]);
   assert.deepEqual(actors.map(actor=>actor.name),students);
   const names = actors.map(actor=>actor.extras.name);
-  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 奶龙 灭建国 牢大 嘉然 神乐七奈 理塘丁真 浣彩霞 范小勤'.split(' ').sort());
+  assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 奶龙 灭建国 牢大 嘉然 神乐七奈 理塘丁真 浣彩霞 赛马娘'.split(' ').sort());
   const clips = new Set();
   for (const actor of actors) {
     const voices = voicePool(actor.name);
     assert.ok(voiceChoices(voices).length > 0,actor.name);
+    assert.deepEqual(actor.extras.voices,voices,actor.name);
+    if (actor.name === 'snowbell') {
+      assert.equal(voices.length,23);
+      assert.equal(actor.extras.skill,'曼波冲线');
+      assert.ok(existsSync(new URL('../../public/audio/sfx/hero/hero.snowbell.mp3',folder)));
+    }
     for (const clip of voices) {
       assert.ok(!clips.has(clip));
       clips.add(clip);
       assert.ok(existsSync(new URL(`voices/${clip}.mp3`,folder)));
     }
   }
-  assert.equal(clips.size,141);
+  assert.equal(clips.size,162);
   const owners = clip => actors.filter(actor=>voicePool(actor.name).includes(clip)).map(actor=>actor.name);
   assert.deepEqual(owners('anonCry'),['anon_school']);
   assert.deepEqual(owners('snapNow'),['spring']);
@@ -65,6 +71,7 @@ test('六名守关角色及四款暂时隐藏的造型不参与点名，圣诞�
   assert.deepEqual(roles.map(role=>role.look),team);
   assert.deepEqual(roles.slice(0,2).map(role=>role.shortName),['奶龙','豆包']);
   assert.deepEqual(restoreStudentLooks(['nailong_baby']),['nailong']);
+  assert.deepEqual(restoreStudentLooks(['berry','digger','taffy','chili']),['berry','snowbell','taffy','chili']);
   assert.deepEqual(restoreStudentLooks(['dario_xmas','dario','fizz','melon']),['taffy','xuewang_ball','maodie','anon_school']);
 });
 
@@ -193,7 +200,7 @@ test('说话时口型随音节变化，省略号和句尾闭嘴',()=>{
 });
 
 test('点名与战斗共用录音，响指归灭建国，浣彩霞答句与反呛仅随对话触发不单独抽取',()=>{
-  assert.equal(Object.keys(clips).length,149);
+  assert.equal(Object.keys(clips).length,172);
   const responses = voicePool('postcoon');
   assert.equal(responses.length,14);
   assert.equal(responses.at(-1),'snapAntPlace');
@@ -210,7 +217,7 @@ test('点名与战斗共用录音，响指归灭建国，浣彩霞答句与反�
   assert.equal(voiceReply('spring','snapSquirrel'),null);
   const looks = Object.keys(signatures);
   assert.deepEqual(new Set(looks.filter(id=>voicePool(id).includes('snapNow'))),new Set(['spring','armor']));
-  assert.deepEqual(new Set(looks.flatMap(voicePool)),new Set(Object.keys(clips)));
+  assert.deepEqual(new Set([...looks,'digger'].flatMap(voicePool)),new Set(Object.keys(clips)));
   for (const clip of Object.values(clips)) assert.ok(existsSync(new URL(clip.url)));
 });
 
