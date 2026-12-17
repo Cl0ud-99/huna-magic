@@ -133,6 +133,7 @@ export class Boar extends Enemy {
     const d = Math.hypot(target.body.pos.x - b.pos.x, target.body.pos.z - b.pos.z);
     if (d < c.chargeRange && this.modeT > 1.2) {
       this.mode = 'paw'; this.modeT = 0;
+      this.playMonsterCue();
       this.cdir.set(target.body.pos.x - b.pos.x, 0, target.body.pos.z - b.pos.z).normalize();
       ctx.say(b, '哼哧！', '#ff6a5a'); return;
     }
@@ -155,7 +156,13 @@ export class Boar extends Enemy {
 export class Slime extends Enemy {
   constructor(env, x, z) { super('slime', env, x, z, slimeModel(enemyFloor(env))); this.fuse = 0; }
   modifyDamage(h, dmg) { if (h.fire || h.shock || h.laser || h.blast) this.ignite(); return dmg; }
-  ignite() { if (this.fuse <= 0 && !this.dead) { this.fuse = 0.55; ctx.say(this.body, '滋滋滋…', '#ff8a2a'); ctx.sfx('fuse', this.body.pos); } }
+  ignite() {
+    if (this.fuse > 0 || this.dead) return;
+    this.fuse = 0.55;
+    ctx.say(this.body, '滋滋滋…', '#ff8a2a');
+    this.playMonsterCue();
+    ctx.sfx('fuse', this.body.pos);
+  }
   die(cause, by) {
     if (this.dead) return;
     if (cause === 'cliff' || this.boomed) return super.die(cause, by);
@@ -281,7 +288,7 @@ export class EliteGoblin extends Enemy {
     this.leapCd = this.cfg.leap.cd;
     b.drive.set(0, 0, 0);
     ctx.say(b, '看我跳砸！', '#ffb347');
-    ctx.sfx('warn', b.pos);
+    this.playMonsterCue('warn');
   }
 
   updateLeap(dt) {

@@ -139,6 +139,41 @@ test('84 个怪物可生成、更新并回收模型，首领召唤沿用地图�
   assert.equal(battle.spawnEnemy('goblin',1,1),null);
 });
 
+test('六图 84 种敌人的实际起手各发出一次自己的预警，硬直时不发声',task=>{
+  const {hero,start,spawn}=setup(task);
+  const sounds=[];
+  ctx.sfx=(name,pos)=>sounds.push({name,pos});
+  for (const unit of monsters.flat()) {
+    start(unit.floor);
+    const actor=spawn(unit.slot);
+    actor.body.grounded=true;
+    if (actor.skill==='suction') actor.windExit={x:0,z:0};
+    if (actor.assist || [8,11].includes(unit.slot)) {
+      for (const east of [-1,1]) {
+        const ally=spawn(0,east);
+        ally.body.grounded=true;
+        ally.hp=1;
+      }
+    }
+    hero.body.pos.z=unit.kind==='alchemist' || unit.slot===12 ? 7 :
+      [2,7].includes(unit.slot) ? 1 : unit.slot<2 ? 2 : 4;
+    sounds.length=0;
+    actor.body.stun=.2;
+    actor.control(.05,[hero]);
+    assert.equal(sounds.length,0,unit.name);
+    actor.body.stun=0;
+    actor.attackT=0;
+    actor.lungeReadyAt=actor.leapCd=actor.drumReadyAt=0;
+    actor.modeT=2;
+    if (unit.slot===7 && unit.floor<=3) actor.body.statuses.burn=1;
+    actor.control(.05,[hero]);
+    actor.control(.05,[hero]);
+    const cues=sounds.filter(sound=>sound.name.startsWith('mob.'));
+    assert.deepEqual(cues.map(sound=>sound.name),[`mob.${unit.floor}.${unit.slot}`],unit.name);
+    assert.equal(cues[0].pos,actor.body.pos);
+  }
+});
+
 test('支援实际治疗，护卫挡一次，投射物和减速区随战斗清除',task=>{
   const {battle,physics,hero,start,spawn,tick}=setup(task);
   start(1);

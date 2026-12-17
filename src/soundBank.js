@@ -2,11 +2,14 @@ import soundCatalog from './soundCatalog.json' with { type: 'json' };
 import { sharedAudio, inputBus } from './audioMix.js';
 
 const MAX_SFX_VOICES = 48;
+const MAX_MOB_CUES = 3;
+const combatGroups = new Set(['mob', 'body', 'spell']);
 const buffers = new Map();
 const inflight = new Map();
 const lastPlayed = new Map();
 const activeVoices = new Set();
 let stopEpoch = 0;
+let combatBus;
 
 export function audioUrl(relPath) {
   if (!relPath) return '';
@@ -96,6 +99,48 @@ function releaseVoice(v, stop = false) {
 export function stopAllSfx() {
   stopEpoch += 1;
   for (const v of [...activeVoices]) releaseVoice(v, true);
+  lastPlayed.clear();
+  if (combatBus) {
+    combatBus.gain.cancelScheduledValues(0);
+    combatBus.gain.value = 1;
+  }
+}
+
+function effectTarget(audio, id, entry) {
+  const output = inputBus('effects') ?? audio.destination;
+  if (!combatBus) {
+    combatBus = audio.createGain();
+    combatBus.connect(output);
+  }
+  const critical = entry.priority === '关键';
+  if (critical && (entry.group === 'technique' || entry.group === 'boss')) {
+    const now = audio.currentTime;
+    combatBus.gain.cancelScheduledValues(now);
+    combatBus.gain.setTargetAtTime(.42, now, .014);
+    combatBus.gain.setTargetAtTime(1, now + .68, .11);
+  }
+  return !critical && (combatGroups.has(entry.group) || id === 'chatter') ? combatBus : output;
+}
+
+function reserveCue(mob, distance, protectedCue) {
+  if (mob) {
+    let count = 0, farthest;
+    for (const voice of activeVoices) {
+      if (!voice.mob) continue;
+      count++;
+      if (!farthest || voice.distance > farthest.distance) farthest = voice;
+    }
+    if (count >= MAX_MOB_CUES) {
+      if (distance >= farthest.distance) return false;
+      releaseVoice(farthest, true);
+    }
+  }
+  if (activeVoices.size >= MAX_SFX_VOICES) {
+    const oldest = [...activeVoices].find(voice => !voice.protectedCue);
+    if (!oldest && !protectedCue) return false;
+    releaseVoice(oldest ?? activeVoices.values().next().value, true);
+  }
+  return true;
 }
 
 export function playSfx(name, opts = {}) {
@@ -127,31 +172,31 @@ export function playSfx(name, opts = {}) {
     const prev = lastPlayed.get(id) ?? -Infinity;
     if (nowMs - prev < gap) return true;
   }
-  lastPlayed.set(id, nowMs);
-
   let atten = 1;
   let pan = 0;
+  let distance = 0;
   const pos = opts.pos;
   const listener = typeof opts.listener === 'function' ? opts.listener() : opts.listener;
   if (pos && listener && Number.isFinite(pos.x) && Number.isFinite(pos.z)) {
     const dx = pos.x - (listener.x ?? 0);
     const dz = pos.z - (listener.z ?? 0);
-    const dist = Math.hypot(dx, dz);
-    if (dist > 34) return true;
-    if (dist > 5) atten = Math.max(0.18, 1 / (1 + (dist - 5) * 0.08));
+    distance = Math.hypot(dx, dz);
+    if (distance > 34) return true;
+    if (distance > 5) atten = Math.max(0.18, 1 / (1 + (distance - 5) * 0.08));
     const rx = listener.rightX ?? 1;
     const rz = listener.rightZ ?? 0;
     pan = Math.max(-0.82, Math.min(0.82, (dx * rx + dz * rz) / 14));
   }
 
-  if (activeVoices.size >= MAX_SFX_VOICES) {
-    releaseVoice(activeVoices.values().next().value, true);
-  }
+  const mob = id.startsWith('mob.');
+  const protectedCue = entry.priority === '关键' || entry.group === 'technique';
+  if (!reserveCue(mob, distance, protectedCue)) return true;
 
   try {
     const src = audio.createBufferSource();
     src.buffer = record.buffer;
     const gain = audio.createGain();
+    src.connect(gain);
     const db = Number.isFinite(entry.db) ? entry.db : -9;
     const scale = (opts.vol ?? 1) * (opts.small ? 0.65 : 1) * atten * (entry.priority === '关键' ? 1.12 : 1);
     gain.gain.value = Math.min(1.6, 10 ** (db / 20) * scale);
@@ -165,13 +210,13 @@ export function playSfx(name, opts = {}) {
       nodes.push(panner);
       tail = panner;
     }
-    const targetBus = inputBus('effects') ?? audio.destination;
-    tail.connect(targetBus);
+    tail.connect(effectTarget(audio, id, entry));
 
-    const v = { source: src, nodes, done: false };
-    activeVoices.add(v);
+    const v = { source: src, nodes, done: false, mob, distance, protectedCue };
     src.onended = () => releaseVoice(v);
     src.start(audio.currentTime, record.start);
+    activeVoices.add(v);
+    lastPlayed.set(id, nowMs);
     return true;
   } catch {
     return false;

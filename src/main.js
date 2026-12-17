@@ -13,6 +13,7 @@ import { createGameStats } from './stats.js';
 import { Input } from './input.js';
 import { createAudio } from './audio.js';
 import { FLOOR_MAP_SFX, floorMobSfx, playUiSound, preloadSfx, preloadSfxGroup, resolveSfxId } from './soundBank.js';
+import { bossTechniques } from './campaign/bossTechniques.js';
 import { createBattleMusic, createAmbientPlayer, floorMusicId, floorAirId, bossMusicId, bossIntroId, resultMusicId } from './soundtrack.js';
 import { bindCharacterVoice, canVoice, createCharacterVoice } from './characterVoice.js';
 import { createBattleBanter } from './battleBanter.js';
@@ -151,7 +152,11 @@ audio.scene = {
       ...battleHeroes.map((h) => h.role?.look && `hero.${h.role.look}`).filter(Boolean),
       ...(def?.boss ? [bossIntroId(bossRef)] : []),
     ]);
-    if (def?.boss) preloadSfxGroup('boss');
+    if (def?.boss) {
+      const moves = bossTechniques[bossRef?.look] ?? [];
+      preloadSfx(moves.flatMap(skill => [skill.cue, skill.impact]));
+      preloadSfxGroup('boss');
+    }
     battleAmbient.setScene(floorAirId(floor));
     if (def?.boss) {
       audio.play(bossIntroId(bossRef), boss?.body?.pos);

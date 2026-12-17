@@ -56,6 +56,11 @@ export class Enemy {
 
   now() { return this.env.physics.time; }
 
+  playMonsterCue(fallback) {
+    if (this.monster) ctx.sfx(`mob.${this.monster.floor}.${this.monster.slot}`, this.body.pos, { gap: 700 });
+    else if (fallback) ctx.sfx(fallback, this.body.pos);
+  }
+
   credit() { return this.now() - this.lastByT < 6 ? this.lastBy : null; }
 
   onHit(h) {
@@ -153,7 +158,11 @@ export class Enemy {
       b.drive.set(this.dir.x * sp, 0, this.dir.z * sp);
     } else {
       b.drive.set(0, 0, 0);
-      if (this.attackT <= 0 && t.state === 'alive') { this.windT = this.cfg.windup; this.attackT = this.cfg.attackCd; }
+      if (this.attackT <= 0 && t.state === 'alive') {
+        this.windT = this.cfg.windup;
+        this.attackT = this.cfg.attackCd;
+        this.playMonsterCue();
+      }
     }
   }
 

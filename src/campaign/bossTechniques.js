@@ -1,27 +1,27 @@
 export const bossTechniques = {
   maodie_maid: [
-    {name:'三道爪风', pattern:'fan', color:'#30d2cc', width:1.5, reach:15, force:5},
-    {name:'旋风扫尾', pattern:'ring', color:'#c991ff', inner:2.9, radius:6.3, force:-5},
+    {name:'三道爪风', cue:'clawFanCue', impact:'clawFanHit', pattern:'fan', color:'#30d2cc', width:1.5, reach:15, force:5},
+    {name:'旋风扫尾', cue:'tailSpinCue', impact:'tailSpinHit', pattern:'ring', color:'#c991ff', inner:2.9, radius:6.3, force:-5},
   ],
   taffy_cat: [
-    {name:'年糕连弹', pattern:'trail', color:'#fc8baa', radius:1.8, gap:2.9, force:4},
-    {name:'双槌夹击', pattern:'rails', color:'#ffc452', width:2.1, reach:17, force:7},
+    {name:'年糕连弹', cue:'mochiBounceCue', impact:'mochiBounceHit', pattern:'trail', color:'#fc8baa', radius:1.8, gap:2.9, force:4},
+    {name:'双槌夹击', cue:'twinMalletCue', impact:'twinMalletHit', pattern:'rails', color:'#ffc452', width:2.1, reach:17, force:7},
   ],
   anon: [
-    {name:'交叉缝线', pattern:'cross', color:'#ff62a2', width:1.45, reach:13, force:-4},
-    {name:'回针三连', pattern:'trail', color:'#9875ff', radius:1.6, gap:2.6, force:5, sideways:true},
+    {name:'交叉缝线', cue:'crossStitchCue', impact:'crossStitchHit', pattern:'cross', color:'#ff62a2', width:1.45, reach:13, force:-4},
+    {name:'回针三连', cue:'backstitchCue', impact:'backstitchHit', pattern:'trail', color:'#9875ff', radius:1.6, gap:2.6, force:5, sideways:true},
   ],
   xuewang: [
-    {name:'冰锥齐射', pattern:'fan', color:'#49cfff', width:1.9, reach:17, force:5, water:true},
-    {name:'碎冰环', pattern:'ring', color:'#52edec', inner:2.5, radius:6.8, force:7},
+    {name:'冰锥齐射', cue:'icicleVolleyCue', impact:'icicleVolleyHit', pattern:'fan', color:'#49cfff', width:1.9, reach:17, force:5, water:true},
+    {name:'碎冰环', cue:'frostRingCue', impact:'frostRingHit', pattern:'ring', color:'#52edec', inner:2.5, radius:6.8, force:7},
   ],
   dario_xmas: [
-    {name:'双列审判', pattern:'rails', color:'#ec4964', width:2.4, reach:19, force:-5},
-    {name:'落星封印', pattern:'cross', color:'#bd79ff', width:1.8, reach:16, force:6},
+    {name:'双列审判', cue:'twinVerdictCue', impact:'twinVerdictHit', pattern:'rails', color:'#ec4964', width:2.4, reach:19, force:-5},
+    {name:'落星封印', cue:'starSealCue', impact:'starSealHit', pattern:'cross', color:'#bd79ff', width:1.8, reach:16, force:6},
   ],
   armor: [
-    {name:'金甲震地', pattern:'trail', color:'#ffa63c', radius:2.25, gap:3.4, force:8},
-    {name:'天穹裂隙', pattern:'fan', color:'#c275ff', width:1.7, reach:19, force:7, rays:5},
+    {name:'金甲震地', cue:'armorQuakeCue', impact:'armorQuakeHit', pattern:'trail', color:'#ffa63c', radius:2.25, gap:3.4, force:8},
+    {name:'天穹裂隙', cue:'skyRiftCue', impact:'skyRiftHit', pattern:'fan', color:'#c275ff', width:1.7, reach:19, force:7, rays:5},
   ],
 };
 

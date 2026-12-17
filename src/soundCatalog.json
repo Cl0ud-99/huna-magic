@@ -3175,6 +3175,174 @@
       "group": "boss",
       "priority": "重要"
     },
+    "clawFanCue": {
+      "file": "audio/sfx/boss/clawFanCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "clawFanHit": {
+      "file": "audio/sfx/boss/clawFanHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "tailSpinCue": {
+      "file": "audio/sfx/boss/tailSpinCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "tailSpinHit": {
+      "file": "audio/sfx/boss/tailSpinHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "mochiBounceCue": {
+      "file": "audio/sfx/boss/mochiBounceCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "mochiBounceHit": {
+      "file": "audio/sfx/boss/mochiBounceHit.mp3",
+      "db": -8,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "twinMalletCue": {
+      "file": "audio/sfx/boss/twinMalletCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "twinMalletHit": {
+      "file": "audio/sfx/boss/twinMalletHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "crossStitchCue": {
+      "file": "audio/sfx/boss/crossStitchCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "crossStitchHit": {
+      "file": "audio/sfx/boss/crossStitchHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "backstitchCue": {
+      "file": "audio/sfx/boss/backstitchCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "backstitchHit": {
+      "file": "audio/sfx/boss/backstitchHit.mp3",
+      "db": -8,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "icicleVolleyCue": {
+      "file": "audio/sfx/boss/icicleVolleyCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "icicleVolleyHit": {
+      "file": "audio/sfx/boss/icicleVolleyHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "frostRingCue": {
+      "file": "audio/sfx/boss/frostRingCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "frostRingHit": {
+      "file": "audio/sfx/boss/frostRingHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "twinVerdictCue": {
+      "file": "audio/sfx/boss/twinVerdictCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "twinVerdictHit": {
+      "file": "audio/sfx/boss/twinVerdictHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "starSealCue": {
+      "file": "audio/sfx/boss/starSealCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "starSealHit": {
+      "file": "audio/sfx/boss/starSealHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "armorQuakeCue": {
+      "file": "audio/sfx/boss/armorQuakeCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "armorQuakeHit": {
+      "file": "audio/sfx/boss/armorQuakeHit.mp3",
+      "db": -8,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
+    "skyRiftCue": {
+      "file": "audio/sfx/boss/skyRiftCue.mp3",
+      "db": -5,
+      "gap": 350,
+      "group": "technique",
+      "priority": "关键"
+    },
+    "skyRiftHit": {
+      "file": "audio/sfx/boss/skyRiftHit.mp3",
+      "db": -6,
+      "gap": 90,
+      "group": "technique",
+      "priority": "重要"
+    },
     "count": {
       "file": "audio/sfx/end/count.mp3",
       "db": -6,

@@ -41,6 +41,7 @@ export class TrialEnemy extends Enemy {
     const token = this.env.enemyAttacks.request(this,target,channel,this.now());
     if(!token)return false;
     this.attackToken = token; this.attackTarget = target;
+    this.playMonsterCue();
     this.mode = mode; this.modeT = duration; return true;
   }
   releaseAttack() { this.env.enemyAttacks.release(this.attackToken); this.attackToken=null; this.attackTarget=null; }
@@ -239,7 +240,7 @@ export class WarDrumPriest extends TrialEnemy {
     if(near.length>=2&&this.now()>=this.drumReadyAt&&this.body.grounded) {
       this.mode='drumWind';this.modeT=1;this.drumReadyAt=this.now()+8;this.halfBeat=false;
       this.body.drive.set(0,0,0);this.warning.visible=true;this.warning.position.copy(this.body.pos).y+=.05;
-      ctx.sfx('chant',this.body.pos);ctx.say(this.body,'咚、咚……','#d8a9ff');return;
+      this.playMonsterCue('chant');ctx.say(this.body,'咚、咚……','#d8a9ff');return;
     }
     if(companions.length<2){this.melee(target,d);return;}
     if(d<4) {

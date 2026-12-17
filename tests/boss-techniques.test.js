@@ -6,6 +6,7 @@ import { stationWaves } from '../src/campaign/route.js';
 import { bossTechniques, insideTechnique, techniqueZones } from '../src/campaign/bossTechniques.js';
 import { campaignBossHarness } from './helpers/campaignBossHarness.js';
 import { endIntro } from '../src/entities/champion.js';
+import { spellCtx } from '../src/spells.js';
 
 function setup(task,station) {
   const {env,hero,events} = campaignBossHarness(task);
@@ -30,6 +31,8 @@ for (const [index,profile] of STATION_BOSSES.entries()) {
   test(profile.name+' 两招按顺序出手，预警后锁点，狂怒增伤，受控和清场取消',task=>{
     const {battle,boss,target,advance,events,env}=setup(task,index+1);
     const moves=bossTechniques[profile.look];
+    const sounds=[];
+    spellCtx.sfx=name=>sounds.push(name);
     assert.equal(moves.length,2);
     const marks=()=>env.scene.children.filter(mesh=>mesh.name.startsWith('boss-telegraph-'));
     for (const [turn,skill] of moves.entries()) {
@@ -42,22 +45,29 @@ for (const [index,profile] of STATION_BOSSES.entries()) {
       boss.summonT=100;
       boss.castT=10;
       boss.attackT=10;
+      sounds.length=0;
       advance(.05);
       assert.equal(boss.techniques.active?.skill,skill);
       assert.ok(marks().length);
       advance(.72);
+      assert.deepEqual(sounds.filter(name=>name===skill.cue || name===skill.impact),[skill.cue]);
       assert.equal(target.hp,hp);
       advance(1.1);
+      const count=skill.pattern==='trail'?3:1;
+      assert.deepEqual(sounds.filter(name=>name===skill.impact),Array(count).fill(skill.impact),skill.name);
       assert.equal(target.hp,hp-1-turn,skill.name);
       assert.equal(marks().length,0);
       assert.equal(events.filter(event=>event.type==='bossCast'&&event.spell===skill.name).length,1);
     }
+    sounds.length=0;
     boss.techniques.cooldown=0;
     advance(.05);
     assert.ok(marks().length);
     boss.body.statuses.shock=.5;
     advance(.05);
     assert.equal(marks().length,0);
+    assert.ok(sounds.includes(moves[0].cue));
+    assert.ok(!sounds.includes(moves[0].impact));
     boss.body.statuses.shock=0;
     boss.techniques.cooldown=0;
     advance(.05);

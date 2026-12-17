@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { bossTechniques } from '../src/campaign/bossTechniques.js';
 
 function memoryStorage() {
   const data = new Map();
@@ -24,7 +25,7 @@ const { setSetting, getSetting } = await import('../src/settings.js');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
-test('soundCatalog covers 45 music tracks across 3 battle albums, 10 ambient beds, and 371 SFX', () => {
+test('soundCatalog covers 45 music tracks across 3 battle albums, 10 ambient beds, and 395 SFX', () => {
   assert.equal(soundCatalog.albums.length, 3);
   assert.deepEqual(soundCatalog.albums.map((a) => a.id), ['A', 'B', 'C']);
   assert.equal(soundCatalog.music.length, 45);
@@ -33,7 +34,7 @@ test('soundCatalog covers 45 music tracks across 3 battle albums, 10 ambient bed
   assert.equal(multiverse.loopStart, 2.5);
   assert.equal(multiverse.duration - multiverse.loopStart, 80);
   assert.equal(Object.keys(soundCatalog.air).length, 10);
-  assert.equal(sfxCount(), 371);
+  assert.equal(sfxCount(), 395);
 
   for (const m of soundCatalog.music) {
     if (m.file) {
@@ -107,7 +108,15 @@ test('Theme C reverted cleanly and Music Box exposes 3-album global toggle, play
   assert.match(stickersCss, /\.hm-player\{[^}]*overflow:hidden/);
 });
 
-test('all 371 Sound Hall SFX have wired triggers in src and preloader helpers cover map and mob groups', () => {
+test('十二个首领副技能各用独立的预警与落击录音', () => {
+  const ids = Object.values(bossTechniques).flat().flatMap(skill => [skill.cue, skill.impact]);
+  assert.equal(new Set(ids).size, 24);
+  assert.deepEqual(ids.sort(), sfxIdsByGroup('technique').sort());
+  const recordings = ids.map(id => fs.readFileSync(path.join(PUBLIC_DIR, soundCatalog.sfx[id].file), 'base64'));
+  assert.equal(new Set(recordings).size, 24);
+});
+
+test('Sound Hall SFX have source references and preloader helpers cover map and mob groups', () => {
   const mapCatalogIds = Object.entries(soundCatalog.sfx)
     .filter(([, entry]) => entry.group === 'map')
     .map(([id]) => id);

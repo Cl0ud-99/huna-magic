@@ -156,7 +156,8 @@ export class RouteEnemy extends Enemy {
       if(this.skillFx?.group)this.env.scene.add(this.skillFx.group);
       this.skillFx?.updateWarn?.(0,0,this);
     }
-    if(this.skill==='suction')ctx.sfx('catBreath',this.body.pos);
+    if(this.monster)this.playMonsterCue();
+    else if(this.skill==='suction')ctx.sfx('catBreath',this.body.pos);
     else if(this.skill==='charge')ctx.sfx(this.bounced?'riceTwice':'riceWind',this.body.pos);
     else if(this.skill==='copy')ctx.sfx(this.copy?'imprint':'thread',this.body.pos);
     else ctx.sfx('warn',this.body.pos);

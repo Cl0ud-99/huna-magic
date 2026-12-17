@@ -149,7 +149,7 @@ export class BossTechniques {
     boss.aimPoint.copy(target.body.pos);
     boss.aimDir?.subVectors(boss.aimPoint,boss.body.pos).setY(0).normalize();
     boss.body.drive.set(0,0,0);
-    ctx.sfx('warn',boss.body.pos);
+    ctx.sfx(skill.cue,boss.body.pos);
     this.advance(0,[]);
   }
 
@@ -165,7 +165,8 @@ export class BossTechniques {
     }
     const point = zone.fx.group.position;
     ctx.particles.emit('burst',point,{color:skill.color,count:9,size:.15});
-    ctx.sfx('bonk',point,{gap:140});
+    if (skill.pattern==='trail') ctx.sfx(skill.impact,point);
+    else if (zone===this.active.zones[0]) ctx.sfx(skill.impact,boss.aimPoint);
   }
 
   advance(dt,heroes) {
