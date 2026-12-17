@@ -24,10 +24,14 @@ const { setSetting, getSetting } = await import('../src/settings.js');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
-test('soundCatalog covers 44 music tracks across 3 battle albums, 10 ambient beds, and 371 SFX', () => {
+test('soundCatalog covers 45 music tracks across 3 battle albums, 10 ambient beds, and 371 SFX', () => {
   assert.equal(soundCatalog.albums.length, 3);
   assert.deepEqual(soundCatalog.albums.map((a) => a.id), ['A', 'B', 'C']);
-  assert.equal(soundCatalog.music.length, 44);
+  assert.equal(soundCatalog.music.length, 45);
+  const multiverse = soundCatalog.music.find(track => track.id === 'multiverse');
+  assert.equal(multiverse.album, 'campus');
+  assert.equal(multiverse.loopStart, 2.5);
+  assert.equal(multiverse.duration - multiverse.loopStart, 80);
   assert.equal(Object.keys(soundCatalog.air).length, 10);
   assert.equal(sfxCount(), 371);
 

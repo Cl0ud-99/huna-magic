@@ -1,12 +1,15 @@
-import spiderverseLand from './spiderverse/spiderverse-land.webp';
-import spiderversePort from './spiderverse/spiderverse-port.webp';
+import skyLand from './spiderverse/land-bg.webp';
+import skyPort from './spiderverse/port-bg.webp';
 import { buildSpiderverseMarkup } from './spiderverseMarkup.js';
 import { inputBus, musicEnergy, sharedAudio } from '../../audioMix.js';
-import { getSettings, onSettingsChange } from '../../settings.js';
+import { getSetting, onSettingsChange } from '../../settings.js';
 import './spiderverse.css';
 
-const svGlob = import.meta.glob('./spiderverse/*.webp', { eager: true, import: 'default' });
-const urls = { 'spiderverse-land': spiderverseLand, 'spiderverse-port': spiderversePort };
+const svGlob = import.meta.glob([
+  './spiderverse/*.webp',
+  '!./spiderverse/land-*.webp', '!./spiderverse/port-*.webp',
+], { eager: true, import: 'default' });
+const urls = { 'land-bg': skyLand, 'port-bg': skyPort };
 for (const [p, url] of Object.entries(svGlob)) {
   const key = p.slice(p.lastIndexOf('/') + 1, -5);
   urls[key] = url;
@@ -262,7 +265,114 @@ function playComicPop(menu, freq) {
   } catch {}
 }
 
-export function attachSpiderverseWallpaper(menu) {
+// Atlas order is neutral, turning, reaction, blink. On the hanging
+// character the last cell holds only the pupils, and cell 1 is the blink.
+function setPose(actor, frame) {
+  if (actor.frame === frame) return;
+  actor.frame = frame;
+  actor.el.dataset.frame = frame;
+}
+
+// The 96 BPM cue begins with one bar of intro. Each pair below is the
+// entrance and length of a vocal phrase, measured in beats of the loop.
+const VOCAL_CUES = {
+  nailong_baby: [[3,.82],[11,.8],[14,1.6],[27,.75],[30,1],[38.5,1.35],[71,.8],[90,1.6],[99,.8],[110,1.6],[125,1.4]],
+  gugugaga: [[6,1.8],[22,1.8],[36,1.8],[78.3,1.6],[88,1.8],[102,1.8],[118,1.8]],
+  armor: [[32.25,2.4],[40,2.1],[80,2.55],[84,3.1],[92,3.8]],
+  taffy: [[18.91,1],[42.36,1.25],[44,2.86],[55,.54],[114.5,1.22]],
+  maodie: [[15.52,.43],[83.06,.9],[106.86,.91]],
+  chili: [[47.25,.7]],
+  doubao: [[61.81,2.24]],
+};
+
+function animateCast(stage, time, intro, energy, beat) {
+  for (const actor of stage.actors) {
+    const { index, fps } = actor;
+    const t = fps ? Math.floor(time * fps) / fps : time;
+    if (t === actor.lastFrame && intro === null) continue;
+    actor.lastFrame = t;
+
+    let pose = 0;
+    if (intro !== null) {
+      const beat = intro - (index % 4) * .031;
+      if (actor.center) {
+        if (intro >= 1.4 && intro < 1.58) pose = 1;
+      } else if (beat >= 1.7 && beat < 2.32) {
+        pose = beat < 1.8 || beat > 2.2 ? 1 : 2;
+      }
+    } else if (t >= actor.nextLook && !actor.center) {
+      const elapsed = t - actor.nextLook;
+      pose = elapsed < .13 || elapsed > .69 ? 1 : 2;
+      if (elapsed > .82) {
+        actor.nextLook = t + 6 + Math.random() * 8;
+        pose = 0;
+      }
+    } else if (t >= actor.nextBlink) {
+      pose = actor.blink;
+      if (t - actor.nextBlink > .115) {
+        pose = 0;
+        actor.nextBlink = t + 2.8 + Math.random() * 4;
+      }
+    }
+    const speaking = beat !== null && actor.cues?.some(([start, length]) => beat >= start && beat < start + length);
+    const bounce = speaking ? .5 + .5 * Math.cos(beat * Math.PI * 4) : 0;
+    if (speaking) pose = 2;
+    setPose(actor, pose);
+    if (actor.center) {
+      actor.body.style.scale = speaking ? String(1 + bounce * .028) : '';
+      continue;
+    }
+
+    // Quantize the whole pose, including the shoulders, on stepped characters.
+    const phase = t * (1.14 + index % 6 * .128) + index * 2.4;
+    const lean = Math.cos(phase) * (actor.fps ? 2.4 : 1.4);
+    const lift = Math.sin(phase) * (1.3 + index % 3 * .38) - energy * .9 - bounce * 3.8;
+    actor.body.style.transform = `translate(${(lean * .36).toFixed(2)}%,${lift.toFixed(2)}%) rotate(${lean.toFixed(2)}deg)`;
+  }
+}
+
+function drawTear(c, w, h, progress) {
+  const gap = progress ** 2.4 * .66;
+  const edge = [[.55,0],[.46,.27],[.51,.24],[.45,.5],[.54,.43],[.48,.73],[.51,.7],[.42,1]];
+  c.save();
+  for (const dir of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(dir * w + w / 2, -16);
+    for (const [x,y] of edge) c.lineTo((x + dir * gap) * w, y * h);
+    c.lineTo(dir * w + w / 2, h + 16);
+    c.fillStyle = '#080311';
+    c.fill();
+    c.lineWidth = Math.min(w, h) * .022 * Math.min(1, progress * 7);
+    c.strokeStyle = dir < 0 ? '#ff1949' : '#11eaff';
+    c.stroke();
+    c.lineWidth *= .23;
+    c.strokeStyle = '#fff8e9';
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawImpact(c, w, h, portrait, progress) {
+  c.save();
+  c.translate(w / 2, h * (portrait ? .34 : .33));
+  c.scale(w, h);
+  c.globalAlpha = Math.min(1, (1 - progress) * 3);
+  for (let i = 0; i < 82; i++) {
+    const a = i * 2 * Math.PI / 82;
+    const x = Math.cos(a);
+    const y = Math.sin(a);
+    const radius = .28 + (i * 13 % 9) * .019 + progress * .074;
+    c.fillStyle = ['#fffade','#fffade','#ff2351','#10f1ff'][i % 4];
+    c.beginPath();
+    c.moveTo(x * radius, y * radius);
+    c.lineTo(x * .76, y * .76);
+    c.lineTo(x * .76 + y * .021, y * .76 - x * .021);
+    c.fill();
+  }
+  c.restore();
+}
+
+export function attachSpiderverseWallpaper(menu, music) {
   const quietMQ = matchMedia('(prefers-reduced-motion: reduce)');
   const portMQ = matchMedia('(max-aspect-ratio: 1/1)');
   const scenery = menu.querySelector('.scenery');
@@ -270,15 +380,17 @@ export function attachSpiderverseWallpaper(menu) {
 
   let targetX = 0;
   let targetY = 0;
-  let prevTargetX = 0;
   let curX = 0;
   let curY = 0;
-  let pendAngle = 0;
-  let pendVel = 0;
   let rafId = 0;
   let lastTime = 0;
   let simTime = 0;
   let decodeToken = 0;
+  let introPlayed = false;
+  let introTime = null;
+  let introAnimations = [];
+  let angle = 0;
+  let velocity = 0;
   let lastTrailAt = 0;
   let quipTimer = 0;
 
@@ -301,16 +413,6 @@ export function attachSpiderverseWallpaper(menu) {
     phase: i * 1.1,
     kind: i % 3, // 0: cyan, 1: magenta, 2: gold
   }));
-  // 下半区学院星火萤火（柔和漂浮，不抢按钮风头）
-  const motes = Array.from({ length: 18 }, (_, i) => ({
-    x: ((i * 37 + 11) % 100) / 100,
-    y: 0.48 + ((i * 19) % 48) / 100,
-    vx: ((i % 3) - 1) * 0.0035,
-    vy: -(0.004 + (i % 4) * 0.002),
-    r: 1.8 + (i % 3) * 0.9,
-    phase: i * 0.85,
-    color: i % 3 === 0 ? 'rgba(255,244,174,' : i % 3 === 1 ? 'rgba(126,244,255,' : 'rgba(255,156,214,',
-  }));
   const bursts = [];
   const callouts = [];
   let nextGlitchAt = 2.4;
@@ -323,14 +425,18 @@ export function attachSpiderverseWallpaper(menu) {
   }
 
   function resetTransforms() {
-    pendAngle = 0;
-    pendVel = 0;
     if (!cached) return;
     for (const stage of [cached.land, cached.port]) {
       if (!stage) continue;
       for (const p of stage.planes) p.el.style.transform = '';
-      if (stage.pendulum) stage.pendulum.style.transform = '';
-      for (const b of stage.blinks) b.el.style.opacity = '0';
+      for (const actor of stage.actors) {
+        hopMap.get(actor.body)?.cancel();
+        actor.body.style.transform = '';
+        actor.body.style.scale = '';
+        setPose(actor, 0);
+      }
+      stage.pendulum.style.transform = '';
+      stage.pupils.style.transform = '';
     }
   }
 
@@ -357,24 +463,35 @@ export function attachSpiderverseWallpaper(menu) {
       el,
       depth: Number(el.dataset.depth) || 0,
     }));
-    const blinks = [...stageEl.querySelectorAll('.blink')].map((el, i) => ({
-      el,
-      open: true,
-      nextAt: 0.9 + i * 0.72 + Math.random() * 2.2,
-      closeUntil: 0,
-      doublePending: false,
+    const actors = [...stageEl.querySelectorAll('.hero')].map((el, index) => ({
+      el, index,
+      body: el.querySelector('.sv-float'),
+      cues: VOCAL_CUES[el.dataset.hero],
+      center: el.classList.contains('sv-center-hero'),
+      fps: Number(el.dataset.fps),
+      blink: Number(el.dataset.blink),
+      nextBlink: simTime + 2.6 + Math.random() * 4,
+      nextLook: simTime + 4 + Math.random() * 10,
     }));
-    const pendulum = stageEl.querySelector('.sv-pendulum');
-    return { el: stageEl, planes, blinks, pendulum };
+    return {
+      el: stageEl, planes, actors,
+      pendulum: stageEl.querySelector('.sv-pendulum'),
+      pupils: stageEl.querySelector('.sv-pupils'),
+    };
   }
 
   function refreshDom() {
     resizeObs?.disconnect();
+    finishIntro();
+    decodeToken++;
+    bursts.length = callouts.length = 0;
+    angle = velocity = curX = curY = targetX = targetY = 0;
     const root = scenery.querySelector('.spiderverse');
     if (!root) {
       cached = null;
       return;
     }
+    if (!introPlayed && getSetting('liveMenu') && !quietMQ.matches) menu.classList.add('sv-waiting');
     const canvas = root.querySelector('canvas.sv-fx');
     cached = {
       root,
@@ -396,28 +513,28 @@ export function attachSpiderverseWallpaper(menu) {
     const stage = activeStage();
     if (!stage) return;
     const imgs = [...stage.el.querySelectorAll('img')];
-    Promise.all(imgs.map((img) => {
-      if (img.complete && img.naturalWidth > 0) return img.decode().catch(() => {});
-      return new Promise((resolve) => {
-        const done = () => img.decode().catch(() => {}).finally(resolve);
-        img.addEventListener('load', done, { once: true });
-        img.addEventListener('error', resolve, { once: true });
-      });
-    })).then(() => {
+    Promise.allSettled(imgs.map(img => img.decode())).then(() => {
       if (token !== decodeToken || !cached) return;
-      cached.root.classList.add('live-ready');
+      const ready = imgs.every(img => img.naturalWidth > 0);
+      cached.root.classList.toggle('live-ready', ready);
+      cached.root.classList.toggle('live-failed', !ready);
+      if (!ready) {
+        introPlayed = true;
+        finishIntro();
+      }
       resizeCanvas();
       syncLoop();
+      void music.play();
     });
   }
 
   function shouldRun() {
-    return !!cached
+    return cached?.root.classList.contains('live-ready')
       && menu.dataset.scene === 'B'
       && !menu.hidden
       && !document.hidden
       && !quietMQ.matches
-      && getSettings().liveMenu;
+      && getSetting('liveMenu');
   }
 
   function spawnComicBurst(nx, ny, colors, word) {
@@ -458,15 +575,34 @@ export function attachSpiderverseWallpaper(menu) {
 
     const pulse = 0.45 + 0.55 * energy;
 
-    // 1. Peripheral Spider-Verse comic speed-line ticks in upper cosmic corners
     c.save();
+    // Sweep red and cyan light inwards across the two wings of the cast.
+    const sweep = (t + 1.8) % 7;
+    if (sweep < 1.9) {
+      const edge = w * (.69 * sweep / 1.9 - .18);
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      for (const color of ['255,22,78', '14,221,255']) {
+        const beam = c.createLinearGradient(edge, 0, edge + w * .14, -w * .048);
+        beam.addColorStop(0, 'transparent');
+        beam.addColorStop(.64, 'rgba(' + color + ',.18)');
+        beam.addColorStop(.7, 'rgba(' + color + ',.34)');
+        beam.addColorStop(1, 'transparent');
+        c.fillStyle = beam;
+        c.fillRect(0, 0, w * (portrait ? .29 : .38), h * (portrait ? .42 : .49));
+        c.translate(w, 0);
+        c.scale(-1, 1);
+      }
+      c.restore();
+    }
+
+    // Comic speed lines and drifting halftone flecks.
     const cx = w * 0.5;
     const cy = h * (portrait ? 0.26 : 0.30);
     const ticks = 28;
     for (let i = 0; i < ticks; i++) {
       const baseA = (i / ticks) * Math.PI * 2 + Math.sin(t * 0.4 + i) * 0.03;
       const sinA = Math.sin(baseA);
-      // Keep lower white UI region & central face clean
       if (sinA > 0.35) continue;
       const r0 = Math.min(w, h) * (0.43 + (i % 3) * 0.06 + 0.015 * Math.sin(t * 3 + i));
       const r1 = r0 + Math.min(w, h) * (0.045 + 0.025 * pulse);
@@ -480,7 +616,6 @@ export function attachSpiderverseWallpaper(menu) {
       c.stroke();
     }
 
-    // 2. Floating neon halftone comic flecks
     const palette = ['rgba(46, 232, 255, ', 'rgba(255, 52, 152, ', 'rgba(255, 224, 96, '];
     for (const f of flecks) {
       f.x = (f.x + (f.vx + Math.sin(t * 0.9 + f.phase) * 0.004) * dt + 1) % 1;
@@ -502,22 +637,7 @@ export function attachSpiderverseWallpaper(menu) {
       c.restore();
     }
 
-    // 2.5 下半区学院暖星尘萤火
-    for (const m of motes) {
-      m.x = (m.x + (m.vx + Math.sin(t * 0.7 + m.phase) * 0.003) * dt + 1) % 1;
-      m.y += m.vy * dt;
-      if (m.y < 0.46) m.y = 0.96;
-      const mx = (m.x - curX * 0.012) * w;
-      const my = (m.y - curY * 0.008) * h;
-      const a = 0.22 + 0.34 * (0.5 + 0.5 * Math.sin(t * 2.2 + m.phase));
-      c.fillStyle = `${m.color}${a.toFixed(2)})`;
-      c.beginPath();
-      c.arc(mx, my, m.r, 0, Math.PI * 2);
-      c.fill();
-    }
-
-    // 3. Subtle chromatic glitch scanline flashes in upper comic sky (brief, clean, edge-accented)
-    if (t >= nextGlitchAt) {
+    if (t >= nextGlitchAt && getSetting('screenFlash')) {
       nextGlitchAt = t + 3.2 + Math.random() * 3.8;
       glitchUntil = t + 0.14;
       glitchSlices = Array.from({ length: 4 }, () => ({
@@ -528,14 +648,14 @@ export function attachSpiderverseWallpaper(menu) {
         cyan: Math.random() < 0.5,
       }));
     }
-    if (t < glitchUntil) {
+    if (t < glitchUntil && getSetting('screenFlash')) {
       for (const s of glitchSlices) {
         c.fillStyle = s.cyan ? 'rgba(32, 232, 255, 0.42)' : 'rgba(255, 42, 146, 0.42)';
         c.fillRect(s.x * w, s.y * h, s.w * w, s.h);
       }
     }
 
-    // 4. Interactive bursts & comic callouts
+    // Interactive bursts and comic callouts.
     for (let i = bursts.length - 1; i >= 0; i--) {
       const p = bursts[i];
       p.life += dt;
@@ -570,28 +690,58 @@ export function attachSpiderverseWallpaper(menu) {
       c.translate(o.x * w, (o.y - p * 0.045) * h);
       c.rotate(o.tilt);
       c.scale(sc, sc);
-      c.font = `900 ${portrait ? 20 : 22}px "HM Maiyuan", "Microsoft YaHei", sans-serif`;
+      c.font = `900 ${portrait ? 22 : 24}px "HM Maiyuan", "Microsoft YaHei", sans-serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      const tw = c.measureText(o.text).width + 24;
-      const th = portrait ? 32 : 34;
-      const rx = -tw / 2;
-      const ry = -th / 2;
-      const rad = th / 2;
-      const pill = (dx, dy) => {
-        c.beginPath();
-        c.roundRect(rx + dx, ry + dy, tw, th, rad);
-      };
-      pill(3, 3); c.fillStyle = '#26e8ff'; c.fill();
-      pill(-3, -2); c.fillStyle = '#ff4a9a'; c.fill();
-      pill(0, 0);
-      c.fillStyle = '#fff8e2'; c.fill();
-      c.lineWidth = 3; c.strokeStyle = '#22103d'; c.stroke();
-      c.fillStyle = '#22103d';
-      c.fillText(o.text, 0, 1);
+      c.lineWidth = 5;
+      c.strokeStyle = '#180d2e';
+      c.strokeText(o.text, 0, 0);
+      c.fillStyle = '#1ce8ff';
+      c.fillText(o.text, -2, 1.5);
+      c.fillStyle = '#ffe55c';
+      c.fillText(o.text, 0, 0);
       c.restore();
     }
     c.restore();
+  }
+
+  function animatePendulum(stage, dt, intro, portrait) {
+    if (intro !== null && intro < 1.7) return;
+    // Damped pendulum in radians, with a light periodic driving force.
+    const drive = Math.sin(simTime * 1.74) * .076 - curX * .038;
+    const acceleration = drive - 3.6 * Math.sin(angle) - .58 * velocity;
+    velocity += acceleration * dt;
+    angle += velocity * dt;
+    const stretch = .42 * Math.sin(simTime * 2.15) + 12 * velocity * velocity;
+    stage.pendulum.style.transform = `rotate(${angle.toFixed(5)}rad) translateY(${stretch.toFixed(3)}%)`;
+
+    // Offsets are percentages of the full 2x2 sheet, bounded by the sclera.
+    const x = curX * .82;
+    const y = (curY + (portrait ? .19 : .1)) * .97;
+    stage.pupils.style.transform = `translate(${x.toFixed(3)}%,${y.toFixed(3)}%)`;
+  }
+
+  function startIntro() {
+    introPlayed = true;
+    introTime = 0;
+    menu.classList.remove('sv-waiting');
+    menu.classList.add('sv-opening');
+    // Run all entrance effects on the same bounded clock as the canvas.
+    // A slow first paint must not put the impact ahead of the actual drop.
+    const effects = new Set(['sv-drop', 'sv-enter', 'sv-echo', 'sv-slam', 'sv-register']);
+    introAnimations = menu.getAnimations({ subtree: true })
+      .filter(animation => effects.has(animation.animationName));
+    for (const animation of introAnimations) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    if (ctx2d) drawTear(ctx2d, canvasW, canvasH, 0);
+  }
+
+  function finishIntro() {
+    introTime = null;
+    introAnimations = [];
+    menu.classList.remove('sv-opening', 'sv-waiting');
   }
 
   function frame(now) {
@@ -621,35 +771,23 @@ export function attachSpiderverseWallpaper(menu) {
         plane.el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
       }
 
-      if (stage.pendulum) {
-        const vx = Math.max(-12, Math.min(12, (targetX - prevTargetX) / Math.max(0.016, dt)));
-        prevTargetX = targetX;
-        const targetRest = Math.sin(simTime * 1.15) * 1.5 - curX * 1.4;
-        pendVel += (-18 * (pendAngle - targetRest) - 3.1 * pendVel - vx * 2.2) * dt;
-        pendAngle = Math.max(-10, Math.min(10, pendAngle + pendVel * dt));
-        stage.pendulum.style.transform = `rotate(${pendAngle.toFixed(2)}deg)`;
+      const playback = music.position('multiverse');
+      if (introTime !== null) {
+        introTime = playback !== null && playback < 2.5 ? Math.max(introTime, playback) : introTime + dt;
+        for (const animation of introAnimations) animation.currentTime = introTime * 1000;
+        if (introTime >= 2.5) finishIntro();
       }
-
-      for (const b of stage.blinks) {
-        if (b.open && simTime >= b.nextAt) {
-          b.open = false;
-          b.closeUntil = simTime + 0.125;
-          b.el.style.opacity = '1';
-        } else if (!b.open && simTime >= b.closeUntil) {
-          b.open = true;
-          b.el.style.opacity = '0';
-          if (!b.doublePending && Math.random() < 0.25) {
-            b.doublePending = true;
-            b.nextAt = simTime + 0.14;
-          } else {
-            b.doublePending = false;
-            b.nextAt = simTime + 2.6 + Math.random() * 3.6;
-          }
+      const energy = musicEnergy();
+      const beat = playback >= 2.5 && energy > 0 ? (playback - 2.5) * 96 / 60 : null;
+      animateCast(stage, simTime, introTime, energy, beat);
+      animatePendulum(stage, dt, introTime, portrait);
+      stepFx(dt, simTime, portrait, energy);
+      if (introTime !== null && ctx2d) {
+        if (introTime < .4) drawTear(ctx2d, canvasW, canvasH, introTime / .4);
+        if (introTime >= 1.4 && introTime < 1.7 && getSetting('screenFlash')) {
+          drawImpact(ctx2d, canvasW, canvasH, portrait, (introTime - 1.4) / .3);
         }
       }
-
-      const energy = musicEnergy();
-      stepFx(dt, simTime, portrait, energy);
     }
 
     rafId = requestAnimationFrame(frame);
@@ -657,6 +795,7 @@ export function attachSpiderverseWallpaper(menu) {
 
   function syncLoop() {
     if (shouldRun()) {
+      if (!introPlayed) startIntro();
       if (!rafId) {
         lastTime = 0;
         rafId = requestAnimationFrame(frame);
@@ -667,7 +806,13 @@ export function attachSpiderverseWallpaper(menu) {
         rafId = 0;
       }
       lastTime = 0;
-      if (quietMQ.matches || !getSettings().liveMenu) {
+      if (introTime !== null) {
+        finishIntro();
+        clearCanvas();
+      }
+      if (quietMQ.matches || !getSetting('liveMenu')) {
+        if (cached) introPlayed = true;
+        finishIntro();
         resetTransforms();
         clearCanvas();
       }
@@ -683,7 +828,7 @@ export function attachSpiderverseWallpaper(menu) {
       const r = cached.canvas.getBoundingClientRect();
       const nx = (event.clientX - r.left) / r.width;
       const ny = (event.clientY - r.top) / r.height;
-      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 0.92 && bursts.length < 72) {
+      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 0.62 && bursts.length < 72) {
         bursts.push({
           x: nx,
           y: ny,
@@ -710,16 +855,19 @@ export function attachSpiderverseWallpaper(menu) {
 
   function pickHeroAt(clientX, clientY) {
     const stage = activeStage();
-    if (!stage || !hitCtx) return null;
-    const list = [...stage.el.querySelectorAll('.hero[data-hero]')];
-    for (let i = list.length - 1; i >= 0; i--) {
-      const el = list[i];
+    if (!stage || !hitCtx || !cached.root.classList.contains('live-ready')) return null;
+    const bounds = stage.el.getBoundingClientRect();
+    const horizon = bounds.top + bounds.height * (portMQ.matches ? .49 : .595);
+    for (let i = stage.actors.length - 1; i >= 0; i--) {
+      const { el, center } = stage.actors[i];
+      if (!center && clientY > horizon) continue;
       const img = el.querySelector('img.hero-base');
       if (!img || !img.complete || img.naturalWidth === 0) continue;
-      const r = img.getBoundingClientRect();
+      const r = el.querySelector('.sv-pose').getBoundingClientRect();
       if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) continue;
-      const sx = Math.min(img.naturalWidth - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * img.naturalWidth)));
-      const sy = Math.min(img.naturalHeight - 1, Math.max(0, Math.floor(((clientY - r.top) / r.height) * img.naturalHeight)));
+      const frame = Number(el.dataset.frame) || 0;
+      const sx = Math.floor((frame % 2 + (clientX - r.left) / r.width) * img.naturalWidth / 2);
+      const sy = Math.floor((Math.floor(frame / 2) + (clientY - r.top) / r.height) * img.naturalHeight / 2);
       try {
         hitCtx.clearRect(0, 0, 1, 1);
         hitCtx.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1);
@@ -730,45 +878,42 @@ export function attachSpiderverseWallpaper(menu) {
   }
 
   menu.addEventListener('click', (event) => {
-    if (menu.dataset.scene !== 'B' || menu.hidden || quietMQ.matches) return;
+    if (menu.dataset.scene !== 'B' || menu.hidden) return;
     if (event.target.closest('button, a, dialog, input, .variants, .options, #foyer-sound, #secret')) return;
-    const hero = pickHeroAt(event.clientX, event.clientY) ?? event.target.closest('.hero[data-hero]');
+    const hero = pickHeroAt(event.clientX, event.clientY);
     if (!hero) return;
     const key = hero.dataset.hero;
     const info = QUIPS[key];
     if (!info) return;
 
-    const animTarget = hero.querySelector('.sv-hero-hop') || hero;
-    hopMap.get(animTarget)?.cancel();
-    const isCenter = key === 'nailong_baby';
-    const anim = animTarget.animate(isCenter ? [
-      { transform: 'translate3d(0,0,0) rotate(0deg) scale(1, 1)' },
-      { transform: 'translate3d(0,3%,0) rotate(-3deg) scale(1.06, 0.94)', offset: 0.2 },
-      { transform: 'translate3d(0,-2%,0) rotate(3deg) scale(0.97, 1.04)', offset: 0.52 },
-      { transform: 'translate3d(0,1%,0) rotate(-1.2deg) scale(1.02, 0.98)', offset: 0.78 },
-      { transform: 'translate3d(0,0,0) rotate(0deg) scale(1, 1)' },
-    ] : [
-      { transform: 'translate3d(0,0,0) scale(1, 1)' },
-      { transform: 'translate3d(0,-7%,0) scale(1.07, 0.95)', offset: 0.24 },
-      { transform: 'translate3d(0,1.5%,0) scale(0.97, 1.03)', offset: 0.58 },
-      { transform: 'translate3d(0,0,0) scale(1, 1)' },
-    ], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-    hopMap.set(animTarget, anim);
-    if (isCenter) pendVel += (Math.random() < 0.5 ? -1 : 1) * 26;
+    if (shouldRun()) {
+      const animTarget = hero.querySelector('.sv-float');
+      hopMap.get(animTarget)?.cancel();
+      const isCenter = key === 'nailong_baby';
+      const anim = animTarget.animate(isCenter ? [
+        { transform: 'translate3d(0,0,0) rotate(0deg) scale(1, 1)' },
+        { transform: 'translate3d(0,3%,0) rotate(-3deg) scale(1.06, 0.94)', offset: 0.2 },
+        { transform: 'translate3d(0,-2%,0) rotate(3deg) scale(0.97, 1.04)', offset: 0.52 },
+        { transform: 'translate3d(0,1%,0) rotate(-1.2deg) scale(1.02, 0.98)', offset: 0.78 },
+        { transform: 'translate3d(0,0,0) rotate(0deg) scale(1, 1)' },
+      ] : [
+        { transform: 'translate3d(0,0,0) scale(1, 1)' },
+        { transform: 'translate3d(0,-7%,0) scale(1.07, 0.95)', offset: 0.24 },
+        { transform: 'translate3d(0,1.5%,0) scale(0.97, 1.03)', offset: 0.58 },
+        { transform: 'translate3d(0,0,0) scale(1, 1)' },
+      ], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      hopMap.set(animTarget, anim);
 
-    if (cached?.canvas) {
-      const cr = cached.canvas.getBoundingClientRect();
-      const hr = hero.getBoundingClientRect();
-      if (cr.width > 0 && cr.height > 0) {
-        const side = (quipCount.get(key) ?? 0) % 2 === 0 ? 1 : -1;
-        const nx = isCenter
-          ? Math.max(0.14, Math.min(0.86, (hr.left + hr.width * (0.5 + side * 0.34) - cr.left) / cr.width))
-          : (hr.left + hr.width * 0.5 - cr.left) / cr.width;
-        const ny = (hr.top + hr.height * (isCenter ? 0.56 : 0.35) - cr.top) / cr.height;
-        spawnComicBurst(nx, ny, info.colors, info.sfx);
+      if (cached?.canvas) {
+        const cr = cached.canvas.getBoundingClientRect();
+        const hr = hero.getBoundingClientRect();
+        if (cr.width > 0 && cr.height > 0) {
+          const nx = (hr.left + hr.width * 0.5 - cr.left) / cr.width;
+          const ny = (hr.top + hr.height * (isCenter ? 0.72 : 0.35) - cr.top) / cr.height;
+          spawnComicBurst(nx, ny, info.colors, info.sfx);
+        }
       }
     }
-
     playComicPop(menu, info.tone);
     const quipEl = scenery.querySelector('.hero-quip');
     if (quipEl) {
@@ -799,9 +944,16 @@ export function attachSpiderverseWallpaper(menu) {
 
   document.addEventListener('visibilitychange', syncLoop);
   quietMQ.addEventListener('change', () => { syncReady(); syncLoop(); });
-  portMQ.addEventListener('change', () => { resizeCanvas(); syncReady(); syncLoop(); });
+  portMQ.addEventListener('change', () => {
+    if (introTime !== null) finishIntro();
+    resizeCanvas();
+    syncReady();
+    syncLoop();
+  });
   onSettingsChange(() => syncLoop());
 
   refreshDom();
   syncLoop();
+  // null holds the score while this first scene is decoding.
+  return () => introPlayed ? (introTime ?? 2.5) : null;
 }

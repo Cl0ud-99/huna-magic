@@ -118,7 +118,11 @@ export function buildMorningMarkup(urls, starSvg) {
     <canvas class="live-fx" aria-hidden="true"></canvas>
   </div></div>
   <div class="hero-quip" role="status" hidden></div>
-  <svg class="glider" viewBox="0 0 180 120">
+  ${paperPlane(starSvg)}`;
+}
+
+export function paperPlane(starSvg) {
+  return `<svg class="glider" viewBox="0 0 180 120">
     <path d="M61 71C-35 139-104 44-34 21C49-5-55 188-370 32" stroke="#fffdf0" stroke-dasharray="5 12" stroke-width="3"/>
     <g transform="rotate(-12 90 60)" stroke="#58618d" stroke-width="2.5">
       <path d="M7 37 171 7 88 109 72 71Z" fill="#fffdef"/>

@@ -23,26 +23,25 @@ test('教室每人一座，空位不进名册，语音与气泡都对应在座�
   const names = actors.map(actor=>actor.extras.name);
   assert.deepEqual(names.sort(),'耄耋 永雏塔菲 千早爱音 雪王 露比 咕咕嘎嘎 豆包 猪猪侠 奶龙 灭建国 牢大 嘉然 神乐七奈 理塘丁真 浣彩霞 范小勤'.split(' ').sort());
   const clips = new Set();
-  for (const {extras} of actors) {
-    assert.ok(extras.voices.length > 0);
-    for (const clip of extras.voices) {
+  for (const actor of actors) {
+    const voices = voicePool(actor.name);
+    assert.ok(voiceChoices(voices).length > 0,actor.name);
+    for (const clip of voices) {
       assert.ok(!clips.has(clip));
       clips.add(clip);
       assert.ok(existsSync(new URL(`voices/${clip}.mp3`,folder)));
     }
   }
-  assert.equal(clips.size,112);
-  assert.deepEqual(actors.find(actor=>actor.name==='nailong').extras.voices,voicePool('nailong'));
-  assert.deepEqual(actors.find(actor=>actor.name==='spring').extras.voices,voicePool('spring'));
-  assert.deepEqual(actors.find(actor=>actor.name==='postcoon').extras.voices,voicePool('postcoon'));
-  const owners = clip => actors.filter(actor=>actor.extras.voices.includes(clip)).map(actor=>actor.name);
+  assert.equal(clips.size,141);
+  const owners = clip => actors.filter(actor=>voicePool(actor.name).includes(clip)).map(actor=>actor.name);
   assert.deepEqual(owners('anonCry'),['anon_school']);
   assert.deepEqual(owners('snapNow'),['spring']);
   assert.deepEqual(owners('snapAntWhere'),['spring']);
   assert.deepEqual(owners('snapAntHalfDay'),['spring']);
   assert.deepEqual(owners('snapSquirrel'),['spring']);
   assert.deepEqual(owners('snapAntPlace'),['postcoon']);
-  assert.deepEqual(owners('snapIntro'),['postcoon']);
+  assert.deepEqual(owners('snapIntro'),[]);
+  assert.deepEqual(owners('berryScreamLaugh'),['berry']);
   assert.deepEqual(owners('snapTooFar'),['postcoon']);
   assert.deepEqual(owners('snapBully'),['postcoon']);
   assert.deepEqual(owners('snapLaugh'),['postcoon']);
@@ -194,13 +193,13 @@ test('说话时口型随音节变化，省略号和句尾闭嘴',()=>{
 });
 
 test('点名与战斗共用录音，响指归灭建国，浣彩霞答句与反呛仅随对话触发不单独抽取',()=>{
-  assert.equal(Object.keys(clips).length,120);
+  assert.equal(Object.keys(clips).length,149);
   const responses = voicePool('postcoon');
-  assert.equal(responses.length,18);
+  assert.equal(responses.length,14);
   assert.equal(responses.at(-1),'snapAntPlace');
-  assert.equal(chooseVoice(responses,undefined,()=>.999),'zhapiSnow');
-  assert.equal(chooseVoice(responses,'zhapiSnow',()=>.999),'snapLaugh');
-  assert.equal(voicePool('spring').length,24);
+  assert.equal(chooseVoice(responses,undefined,()=>.999),'snapLaugh');
+  assert.equal(chooseVoice(responses,'snapLaugh',()=>.999),'coonWatch');
+  assert.equal(voicePool('spring').length,22);
   assert.equal(chooseVoice(voicePool('spring'),undefined,()=>.999),'snapAntWhere');
   assert.ok(!voiceChoices(voicePool('spring')).includes('snapSquirrel'));
   assert.ok(!voiceChoices(responses).includes('snapAntPlace'));
@@ -220,7 +219,7 @@ test('每位同学在自己的语音里随机抽取，有多条时连续两次�
   assert.equal(chooseVoice(pool,undefined,()=>.4),'taffyB');
   assert.equal(chooseVoice(pool,'taffyB',()=>0),'taffyA');
   assert.equal(chooseVoice(pool,'taffyB',()=>.999),'taffyC');
-  assert.equal(chooseVoice(['catHiss'],'catHiss'),'catHiss');
+  assert.equal(chooseVoice(['catCalm'],'catCalm'),'catCalm');
 });
 
 test('牢大在教室里收起双臂，站起时也不会伸到邻座',()=>{

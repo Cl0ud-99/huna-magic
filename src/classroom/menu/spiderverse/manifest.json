@@ -1,584 +1,140 @@
 {
   "land": {
     "layers": {
-      "bg": {
-        "file": "land-bg.webp",
-        "left": 0.0,
-        "top": 0.0,
-        "width": 100.0,
-        "height": 100.0
-      },
-      "spring": {
-        "file": "land-spring.webp",
-        "left": 0.0,
-        "top": 0.0,
-        "width": 14.5833,
-        "height": 20.2963
-      },
-      "doubao": {
-        "file": "land-doubao.webp",
-        "left": 5.1667,
-        "top": 0.0,
-        "width": 17.5,
-        "height": 18.6667
-      },
-      "digger": {
-        "file": "land-digger.webp",
-        "left": 18.0417,
-        "top": 1.037,
-        "width": 18.2917,
-        "height": 19.4815
-      },
-      "lubi": {
-        "file": "land-lubi.webp",
-        "left": 25.5,
-        "top": 0.0,
-        "width": 18.9167,
-        "height": 22.963
-      },
-      "berry": {
-        "file": "land-berry.webp",
-        "left": 60.5833,
-        "top": 0.0,
-        "width": 14.875,
-        "height": 21.7778
-      },
-      "dario_xmas": {
-        "file": "land-dario_xmas.webp",
-        "left": 71.3333,
-        "top": 0.0,
-        "width": 16.75,
-        "height": 19.7037
-      },
-      "maodie_maid": {
-        "file": "land-maodie_maid.webp",
-        "left": 86.2917,
-        "top": 0.0,
-        "width": 13.7083,
-        "height": 21.4074
-      },
-      "postcoon": {
-        "file": "land-postcoon.webp",
-        "left": 0.0,
-        "top": 12.3704,
-        "width": 14.2917,
-        "height": 26.963
-      },
-      "zhuzhuxia": {
-        "file": "land-zhuzhuxia.webp",
-        "left": 4.0833,
-        "top": 6.5185,
-        "width": 23.9583,
-        "height": 29.5556
-      },
-      "laoda": {
-        "file": "land-laoda.webp",
-        "left": 19.8333,
-        "top": 11.6296,
-        "width": 27.0417,
-        "height": 31.4074
-      },
-      "gugugaga": {
-        "file": "land-gugugaga.webp",
-        "left": 62.5,
-        "top": 9.3333,
-        "width": 18.375,
-        "height": 28.8148
-      },
-      "leopard": {
-        "file": "land-leopard.webp",
-        "left": 77.4167,
-        "top": 7.2593,
-        "width": 17.2083,
-        "height": 31.1852
-      },
-      "chili": {
-        "file": "land-chili.webp",
-        "left": 89.875,
-        "top": 10.8889,
-        "width": 10.125,
-        "height": 27.9259
-      },
-      "maodie": {
-        "file": "land-maodie.webp",
-        "left": 0.0,
-        "top": 27.4815,
-        "width": 18.1667,
-        "height": 31.7037
-      },
-      "armor": {
-        "file": "land-armor.webp",
-        "left": 0.375,
-        "top": 22.7407,
-        "width": 35.125,
-        "height": 34.963
-      },
-      "nailong": {
-        "file": "land-nailong.webp",
-        "left": 22.4583,
-        "top": 25.2593,
-        "width": 31.625,
-        "height": 38.5185
-      },
-      "taffy": {
-        "file": "land-taffy.webp",
-        "left": 58.375,
-        "top": 15.5556,
-        "width": 23.25,
-        "height": 43.4815
-      },
-      "xuewang": {
-        "file": "land-xuewang.webp",
-        "left": 70.2083,
-        "top": 22.2222,
-        "width": 24.4167,
-        "height": 36.3704
-      },
-      "anon_school": {
-        "file": "land-anon_school.webp",
-        "left": 86.0417,
-        "top": 22.2963,
-        "width": 13.9583,
-        "height": 37.037
-      },
-      "city-mist": {
-        "file": "land-city-mist.webp",
-        "left": 0.0,
-        "top": 28.8889,
-        "width": 100.0,
-        "height": 71.1111
-      },
-      "nailong_baby": {
-        "file": "land-nailong_baby.webp",
-        "left": 31.375,
-        "top": 0.0,
-        "width": 36.625,
-        "height": 57.4815
-      }
+      "bg": {"file":"land-bg.webp","left":0,"top":0,"width":100,"height":100},
+      "spring": {"file":"spring.webp","left":27.059,"top":-5.12,"width":14.314,"height":27},
+      "doubao": {"file":"doubao.webp","left":8.827,"top":-3.528,"width":12.216,"height":26},
+      "digger": {"file":"digger.webp","left":20.47,"top":-1.144,"width":12.547,"height":24},
+      "berry": {"file":"berry.webp","left":68.773,"top":-0.143,"width":9.291,"height":26},
+      "lubi": {"file":"lubi.webp","left":58.451,"top":0.52,"width":12.124,"height":23},
+      "dario_xmas": {"file":"dario_xmas.webp","left":78.638,"top":-2.793,"width":11.858,"height":26},
+      "maodie_maid": {"file":"maodie_maid.webp","left":88.014,"top":5.528,"width":11.074,"height":25},
+      "postcoon": {"file":"postcoon.webp","left":-8.835,"top":6.919,"width":18.32,"height":34},
+      "zhuzhuxia": {"file":"zhuzhuxia.webp","left":2.033,"top":4.523,"width":23.991,"height":35},
+      "laoda": {"file":"laoda.webp","left":22.091,"top":8.142,"width":10.01,"height":32},
+      "chili": {"file":"chili.webp","left":87.195,"top":11.95,"width":10.05,"height":27},
+      "leopard": {"file":"leopard.webp","left":73.452,"top":10.573,"width":13.627,"height":33},
+      "gugugaga": {"file":"gugugaga.webp","left":60.531,"top":7.732,"width":12.229,"height":33},
+      "maodie": {"file":"maodie.webp","left":-5.173,"top":22.163,"width":17.371,"height":39},
+      "armor": {"file":"armor.webp","left":1.035,"top":19.059,"width":34.32,"height":49},
+      "nailong": {"file":"nailong.webp","left":22.519,"top":28.851,"width":17.726,"height":49},
+      "anon_school": {"file":"anon_school.webp","left":85.947,"top":19.28,"width":16.239,"height":40},
+      "xuewang": {"file":"xuewang.webp","left":75.122,"top":22.733,"width":21.287,"height":42},
+      "taffy": {"file":"taffy.webp","left":59.827,"top":17.036,"width":19.916,"height":49},
+      "nailong_baby": {"file":"nailong_baby.webp","left":33.833,"top":0.8,"width":32.334,"height":55.5}
     },
     "blinks": {
-      "maodie": {
-        "file": "land-maodie-blink.webp",
-        "left": 10.3211,
-        "top": 25.2336,
-        "width": 36.0092,
-        "height": 15.4206
-      },
-      "armor": {
-        "file": "land-armor-blink.webp",
-        "left": 40.0949,
-        "top": 34.9576,
-        "width": 22.4199,
-        "height": 12.9237
-      },
-      "nailong": {
-        "file": "land-nailong-blink.webp",
-        "left": 25.2964,
-        "top": 25.3846,
-        "width": 20.8169,
-        "height": 15.9615
-      },
-      "taffy": {
-        "file": "land-taffy-blink.webp",
-        "left": 24.3728,
-        "top": 43.6116,
-        "width": 37.4552,
-        "height": 15.1618
-      },
-      "xuewang": {
-        "file": "land-xuewang-blink.webp",
-        "left": 36.8601,
-        "top": 35.0305,
-        "width": 22.1843,
-        "height": 14.4603
-      },
-      "anon_school": {
-        "file": "land-anon_school-blink.webp",
-        "left": 25.3731,
-        "top": 32.8,
-        "width": 70.1493,
-        "height": 18.6
-      },
-      "nailong_baby": {
-        "file": "land-nailong_baby-blink.webp",
-        "left": 30.1479,
-        "top": 67.9124,
-        "width": 41.6382,
-        "height": 18.9433
-      }
+      "spring": {"file":"spring.webp","frame":3},
+      "doubao": {"file":"doubao.webp","frame":3},
+      "digger": {"file":"digger.webp","frame":3},
+      "berry": {"file":"berry.webp","frame":3},
+      "lubi": {"file":"lubi.webp","frame":3},
+      "dario_xmas": {"file":"dario_xmas.webp","frame":3},
+      "maodie_maid": {"file":"maodie_maid.webp","frame":3},
+      "postcoon": {"file":"postcoon.webp","frame":3},
+      "zhuzhuxia": {"file":"zhuzhuxia.webp","frame":3},
+      "laoda": {"file":"laoda.webp","frame":3},
+      "chili": {"file":"chili.webp","frame":3},
+      "leopard": {"file":"leopard.webp","frame":3},
+      "gugugaga": {"file":"gugugaga.webp","frame":3},
+      "maodie": {"file":"maodie.webp","frame":3},
+      "armor": {"file":"armor.webp","frame":3},
+      "nailong": {"file":"nailong.webp","frame":3},
+      "anon_school": {"file":"anon_school.webp","frame":3},
+      "xuewang": {"file":"xuewang.webp","frame":3},
+      "taffy": {"file":"taffy.webp","frame":3},
+      "nailong_baby": {"file":"nailong_baby.webp","frame":1}
     },
     "wall": [
-      {
-        "key": "spring",
-        "tier": "back"
-      },
-      {
-        "key": "doubao",
-        "tier": "back"
-      },
-      {
-        "key": "digger",
-        "tier": "back"
-      },
-      {
-        "key": "lubi",
-        "tier": "back"
-      },
-      {
-        "key": "berry",
-        "tier": "back"
-      },
-      {
-        "key": "dario_xmas",
-        "tier": "back"
-      },
-      {
-        "key": "maodie_maid",
-        "tier": "back"
-      },
-      {
-        "key": "postcoon",
-        "tier": "mid"
-      },
-      {
-        "key": "zhuzhuxia",
-        "tier": "mid"
-      },
-      {
-        "key": "laoda",
-        "tier": "mid"
-      },
-      {
-        "key": "gugugaga",
-        "tier": "mid"
-      },
-      {
-        "key": "leopard",
-        "tier": "mid"
-      },
-      {
-        "key": "chili",
-        "tier": "mid"
-      },
-      {
-        "key": "maodie",
-        "tier": "front"
-      },
-      {
-        "key": "armor",
-        "tier": "front"
-      },
-      {
-        "key": "nailong",
-        "tier": "front"
-      },
-      {
-        "key": "taffy",
-        "tier": "front"
-      },
-      {
-        "key": "xuewang",
-        "tier": "front"
-      },
-      {
-        "key": "anon_school",
-        "tier": "front"
-      }
+      {"key":"spring","tier":"back"},
+      {"key":"doubao","tier":"back"},
+      {"key":"digger","tier":"back"},
+      {"key":"berry","tier":"back"},
+      {"key":"lubi","tier":"back"},
+      {"key":"dario_xmas","tier":"back"},
+      {"key":"maodie_maid","tier":"back"},
+      {"key":"postcoon","tier":"mid"},
+      {"key":"zhuzhuxia","tier":"mid"},
+      {"key":"laoda","tier":"mid"},
+      {"key":"chili","tier":"mid"},
+      {"key":"leopard","tier":"mid"},
+      {"key":"gugugaga","tier":"mid"},
+      {"key":"armor","tier":"front"},
+      {"key":"maodie","tier":"front"},
+      {"key":"nailong","tier":"front"},
+      {"key":"anon_school","tier":"front"},
+      {"key":"xuewang","tier":"front"},
+      {"key":"taffy","tier":"front"}
     ],
-    "webAnchor": {
-      "x": 50.0,
-      "topPct": 0.0
-    }
+    "webAnchor": {"x":50,"topPct":0.8}
   },
   "port": {
     "layers": {
-      "bg": {
-        "file": "port-bg.webp",
-        "left": 0.0,
-        "top": 0.0,
-        "width": 100.0,
-        "height": 100.0
-      },
-      "spring": {
-        "file": "port-spring.webp",
-        "left": 0.0,
-        "top": 0.0,
-        "width": 27.2222,
-        "height": 11.1111
-      },
-      "doubao": {
-        "file": "port-doubao.webp",
-        "left": 12.5926,
-        "top": 0.0,
-        "width": 31.6667,
-        "height": 10.3704
-      },
-      "lubi": {
-        "file": "port-lubi.webp",
-        "left": 30.463,
-        "top": 0.1852,
-        "width": 29.7222,
-        "height": 10.4167
-      },
-      "berry": {
-        "file": "port-berry.webp",
-        "left": 50.8333,
-        "top": 0.0,
-        "width": 24.3519,
-        "height": 10.4167
-      },
-      "dario_xmas": {
-        "file": "port-dario_xmas.webp",
-        "left": 62.2222,
-        "top": 0.0,
-        "width": 28.8889,
-        "height": 10.5093
-      },
-      "maodie_maid": {
-        "file": "port-maodie_maid.webp",
-        "left": 81.2037,
-        "top": 0.0,
-        "width": 18.7963,
-        "height": 11.7593
-      },
-      "digger": {
-        "file": "port-digger.webp",
-        "left": 0.0,
-        "top": 8.75,
-        "width": 32.5,
-        "height": 10.6944
-      },
-      "chili": {
-        "file": "port-chili.webp",
-        "left": 82.3148,
-        "top": 6.8981,
-        "width": 17.6852,
-        "height": 12.0833
-      },
-      "zhuzhuxia": {
-        "file": "port-zhuzhuxia.webp",
-        "left": 6.0185,
-        "top": 6.6204,
-        "width": 39.9074,
-        "height": 14.0741
-      },
-      "leopard": {
-        "file": "port-leopard.webp",
-        "left": 67.1296,
-        "top": 6.8981,
-        "width": 28.7037,
-        "height": 14.2593
-      },
-      "postcoon": {
-        "file": "port-postcoon.webp",
-        "left": 0.0,
-        "top": 16.3426,
-        "width": 26.2963,
-        "height": 13.3796
-      },
-      "laoda": {
-        "file": "port-laoda.webp",
-        "left": 1.1111,
-        "top": 17.5926,
-        "width": 42.8704,
-        "height": 13.8426
-      },
-      "gugugaga": {
-        "file": "port-gugugaga.webp",
-        "left": 78.3333,
-        "top": 15.8333,
-        "width": 21.6667,
-        "height": 13.8889
-      },
-      "nailong": {
-        "file": "port-nailong.webp",
-        "left": 4.1667,
-        "top": 24.0278,
-        "width": 41.4815,
-        "height": 13.8889
-      },
-      "taffy": {
-        "file": "port-taffy.webp",
-        "left": 68.2407,
-        "top": 19.9074,
-        "width": 31.7593,
-        "height": 17.8241
-      },
-      "maodie": {
-        "file": "port-maodie.webp",
-        "left": 0.0,
-        "top": 32.8241,
-        "width": 26.2037,
-        "height": 13.1019
-      },
-      "armor": {
-        "file": "port-armor.webp",
-        "left": 0.0,
-        "top": 30.9259,
-        "width": 51.2963,
-        "height": 15.0463
-      },
-      "xuewang": {
-        "file": "port-xuewang.webp",
-        "left": 59.6296,
-        "top": 31.1111,
-        "width": 35.463,
-        "height": 14.5833
-      },
-      "anon_school": {
-        "file": "port-anon_school.webp",
-        "left": 80.0926,
-        "top": 31.1111,
-        "width": 19.9074,
-        "height": 15.0
-      },
-      "city-mist": {
-        "file": "port-city-mist.webp",
-        "left": 0.0,
-        "top": 34.537,
-        "width": 100.0,
-        "height": 65.463
-      },
-      "nailong_baby": {
-        "file": "port-nailong_baby.webp",
-        "left": 21.0185,
-        "top": 14.7685,
-        "width": 56.9444,
-        "height": 33.287
-      }
+      "bg": {"file":"port-bg.webp","left":0,"top":0,"width":100,"height":100},
+      "spring": {"file":"spring.webp","left":22.814,"top":0.6,"width":28.274,"height":15},
+      "doubao": {"file":"doubao.webp","left":-1.577,"top":6.557,"width":20.882,"height":12.5},
+      "digger": {"file":"digger.webp","left":11.796,"top":5.763,"width":23.793,"height":12.8},
+      "berry": {"file":"berry.webp","left":64.686,"top":4.829,"width":16.518,"height":13},
+      "lubi": {"file":"lubi.webp","left":50.077,"top":4.471,"width":22.491,"height":12},
+      "dario_xmas": {"file":"dario_xmas.webp","left":76.4,"top":5.404,"width":21.081,"height":13},
+      "maodie_maid": {"file":"maodie_maid.webp","left":86.456,"top":13.701,"width":18.9,"height":12},
+      "postcoon": {"file":"postcoon.webp","left":-17.32,"top":15.186,"width":30.653,"height":16},
+      "zhuzhuxia": {"file":"zhuzhuxia.webp","left":-2.414,"top":11.913,"width":38.508,"height":15.8},
+      "laoda": {"file":"laoda.webp","left":23.265,"top":11.076,"width":16.238,"height":14.6},
+      "chili": {"file":"chili.webp","left":85.783,"top":18.404,"width":20.911,"height":15.8},
+      "leopard": {"file":"leopard.webp","left":70.056,"top":11.627,"width":21.73,"height":14.8},
+      "gugugaga": {"file":"gugugaga.webp","left":60.2,"top":11.076,"width":17.129,"height":13},
+      "nailong": {"file":"nailong.webp","left":-1.019,"top":20.822,"width":27.012,"height":21},
+      "taffy": {"file":"taffy.webp","left":66.821,"top":15.089,"width":29.481,"height":20.4},
+      "maodie": {"file":"maodie.webp","left":-11.824,"top":24.689,"width":27.714,"height":17.5},
+      "armor": {"file":"armor.webp","left":-11.552,"top":30.151,"width":54.787,"height":22},
+      "anon_school": {"file":"anon_school.webp","left":80.847,"top":27.392,"width":23.096,"height":16},
+      "xuewang": {"file":"xuewang.webp","left":66.677,"top":32.468,"width":36.042,"height":20},
+      "nailong_baby": {"file":"nailong_baby.webp","left":14.164,"top":12.7,"width":71.671,"height":34.6}
     },
     "blinks": {
-      "nailong": {
-        "file": "port-nailong-blink.webp",
-        "left": 25.2232,
-        "top": 23.6667,
-        "width": 21.4286,
-        "height": 17.6667
-      },
-      "taffy": {
-        "file": "port-taffy-blink.webp",
-        "left": 25.3644,
-        "top": 43.1169,
-        "width": 41.1079,
-        "height": 16.3636
-      },
-      "maodie": {
-        "file": "port-maodie-blink.webp",
-        "left": 7.7739,
-        "top": 25.0883,
-        "width": 38.1625,
-        "height": 16.2544
-      },
-      "armor": {
-        "file": "port-armor-blink.webp",
-        "left": 36.6426,
-        "top": 34.7692,
-        "width": 24.3682,
-        "height": 13.8462
-      },
-      "xuewang": {
-        "file": "port-xuewang-blink.webp",
-        "left": 36.5535,
-        "top": 34.2857,
-        "width": 23.2376,
-        "height": 15.873
-      },
-      "anon_school": {
-        "file": "port-anon_school-blink.webp",
-        "left": 24.6512,
-        "top": 32.0988,
-        "width": 73.4884,
-        "height": 20.0617
-      },
-      "nailong_baby": {
-        "file": "port-nailong_baby-blink.webp",
-        "left": 29.9187,
-        "top": 75.5216,
-        "width": 41.7886,
-        "height": 14.7427
-      }
+      "spring": {"file":"spring.webp","frame":3},
+      "doubao": {"file":"doubao.webp","frame":3},
+      "digger": {"file":"digger.webp","frame":3},
+      "berry": {"file":"berry.webp","frame":3},
+      "lubi": {"file":"lubi.webp","frame":3},
+      "dario_xmas": {"file":"dario_xmas.webp","frame":3},
+      "maodie_maid": {"file":"maodie_maid.webp","frame":3},
+      "postcoon": {"file":"postcoon.webp","frame":3},
+      "zhuzhuxia": {"file":"zhuzhuxia.webp","frame":3},
+      "laoda": {"file":"laoda.webp","frame":3},
+      "chili": {"file":"chili.webp","frame":3},
+      "leopard": {"file":"leopard.webp","frame":3},
+      "gugugaga": {"file":"gugugaga.webp","frame":3},
+      "nailong": {"file":"nailong.webp","frame":3},
+      "taffy": {"file":"taffy.webp","frame":3},
+      "maodie": {"file":"maodie.webp","frame":3},
+      "armor": {"file":"armor.webp","frame":3},
+      "anon_school": {"file":"anon_school.webp","frame":3},
+      "xuewang": {"file":"xuewang.webp","frame":3},
+      "nailong_baby": {"file":"nailong_baby.webp","frame":1}
     },
     "wall": [
-      {
-        "key": "spring",
-        "tier": "back"
-      },
-      {
-        "key": "doubao",
-        "tier": "back"
-      },
-      {
-        "key": "lubi",
-        "tier": "back"
-      },
-      {
-        "key": "berry",
-        "tier": "back"
-      },
-      {
-        "key": "dario_xmas",
-        "tier": "back"
-      },
-      {
-        "key": "maodie_maid",
-        "tier": "back"
-      },
-      {
-        "key": "digger",
-        "tier": "back"
-      },
-      {
-        "key": "chili",
-        "tier": "back"
-      },
-      {
-        "key": "zhuzhuxia",
-        "tier": "mid"
-      },
-      {
-        "key": "leopard",
-        "tier": "mid"
-      },
-      {
-        "key": "postcoon",
-        "tier": "mid"
-      },
-      {
-        "key": "laoda",
-        "tier": "mid"
-      },
-      {
-        "key": "gugugaga",
-        "tier": "mid"
-      },
-      {
-        "key": "nailong",
-        "tier": "front"
-      },
-      {
-        "key": "taffy",
-        "tier": "front"
-      },
-      {
-        "key": "maodie",
-        "tier": "front"
-      },
-      {
-        "key": "armor",
-        "tier": "front"
-      },
-      {
-        "key": "xuewang",
-        "tier": "front"
-      },
-      {
-        "key": "anon_school",
-        "tier": "front"
-      }
+      {"key":"spring","tier":"back"},
+      {"key":"doubao","tier":"back"},
+      {"key":"digger","tier":"back"},
+      {"key":"berry","tier":"back"},
+      {"key":"lubi","tier":"back"},
+      {"key":"dario_xmas","tier":"back"},
+      {"key":"maodie_maid","tier":"back"},
+      {"key":"postcoon","tier":"mid"},
+      {"key":"zhuzhuxia","tier":"mid"},
+      {"key":"laoda","tier":"mid"},
+      {"key":"leopard","tier":"mid"},
+      {"key":"gugugaga","tier":"mid"},
+      {"key":"chili","tier":"mid"},
+      {"key":"nailong","tier":"mid"},
+      {"key":"taffy","tier":"mid"},
+      {"key":"armor","tier":"front"},
+      {"key":"maodie","tier":"front"},
+      {"key":"anon_school","tier":"front"},
+      {"key":"xuewang","tier":"front"}
     ],
-    "webAnchor": {
-      "x": 50.0,
-      "topPct": 14.769
-    }
+    "webAnchor": {"x":50,"topPct":12.7}
   }
 }

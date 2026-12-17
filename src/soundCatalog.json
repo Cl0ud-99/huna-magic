@@ -133,6 +133,20 @@
       "file": null
     },
     {
+      "id": "multiverse",
+      "album": "campus",
+      "slot": null,
+      "title": "多元宇宙插班生 · 鬼畜版",
+      "scene": "纵横宇宙主菜单",
+      "category": "校园",
+      "trigger": "首次进入 B 套时配合片头播放，随后循环正曲",
+      "bpm": 96,
+      "duration": 82.5,
+      "loop": true,
+      "loopStart": 2.5,
+      "file": "audio/music/multiverse.mp3"
+    },
+    {
       "id": "A01",
       "album": "A",
       "slot": "01",

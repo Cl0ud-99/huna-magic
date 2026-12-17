@@ -31,6 +31,7 @@ const ALBUM_TINTS = {
 
 function trackVisual(entry) {
   if (entry.id === 'assembly') return { cover: 'hat', tint: '#ffbb76' };
+  if (entry.id === 'multiverse') return { cover: 'plane', tint: '#ff7399' };
   if (entry.id === 'rollcall') return { cover: 'group', tint: '#80e0ca' };
   const slotNum = Math.max(1, Number(entry.slot || 1)) - 1;
   const palette = ALBUM_TINTS[entry.album] || ALBUM_TINTS.A;
@@ -52,6 +53,7 @@ const tracks = soundCatalog.music.map((entry) => {
     bpm: entry.bpm,
     duration: entry.duration,
     loop: entry.loop,
+    loopStart: entry.loopStart ?? 0,
     url: entry.id === 'assembly' ? theme : entry.id === 'rollcall' ? rollcall : audioUrl(entry.file),
     cover,
     tint,
@@ -63,10 +65,11 @@ let saved;
 try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
 const validIds = new Set(tracks.map((t) => t.id));
 const likes = new Set(Array.isArray(saved?.likes) ? saved.likes.filter((id) => validIds.has(id)) : []);
-let selected = tracks.find((track) => track.id === saved?.menu && track.loop) || tracks[0];
+let pinned = tracks.find((track) => track.id === saved?.menu && track.loop);
+const multiverse = tracks.find(track => track.id === 'multiverse');
 
 export const allTracks = () => tracks;
-export const menuTrack = () => selected;
+export const menuTrack = (scene) => pinned ?? (scene === 'B' ? multiverse : tracks[0]);
 
 function clock(time) {
   if (!Number.isFinite(time) || time < 0) return '0:00';
@@ -118,7 +121,7 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
         </div>
       </div>
       <div class="player-tabs" role="tablist" aria-label="曲目筛选">
-        <button type="button" role="tab" data-tab="suite" aria-selected="true">本套 <b data-count="suite">16</b></button>
+        <button type="button" role="tab" data-tab="suite" aria-selected="true">本套 <b data-count="suite">17</b></button>
         <button type="button" role="tab" data-tab="all" aria-selected="false">全部 <b data-count="all">${tracks.length}</b></button>
         <button type="button" role="tab" data-tab="fav" aria-selected="false">收藏 <b data-count="fav">${likes.size}</b></button>
       </div>
@@ -134,7 +137,9 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
   const listWrap = find('.player-list-wrap');
   const listEl = find('.player-list');
 
-  let index = school.querySelector('#foyer:not([hidden])') ? Math.max(0, tracks.indexOf(selected)) : 1;
+  const foyer = school.querySelector('#foyer');
+  const selected = () => menuTrack(foyer?.dataset.scene);
+  let index = foyer && !foyer.hidden ? tracks.indexOf(selected()) : 1;
   let tab = 'suite';
   let resume = false;
 
@@ -155,7 +160,7 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
   );
 
   function saveState() {
-    try { localStorage.setItem(key, JSON.stringify({ likes: [...likes], menu: selected.id })); } catch {}
+    try { localStorage.setItem(key, JSON.stringify({ likes: [...likes], menu: pinned?.id })); } catch {}
   }
 
   function renderPlaylist() {
@@ -181,7 +186,7 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
     listEl.innerHTML = visible.map((track, pos) => {
       const active = track.id === currentId;
       const liked = likes.has(track.id);
-      const isMenuBgm = selected.id === track.id;
+      const isMenuBgm = selected() === track;
       const badge = isMenuBgm ? ' <em class="player-badge">菜单</em>' : '';
       const albumLabel = ALBUM_LABEL[track.album] || track.album;
       const sub = (tab === 'suite'
@@ -220,8 +225,11 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
     if (!track.loop) {
       menuBtn.textContent = '结算短曲（不可循环）';
       menuBtn.disabled = true;
-    } else if (selected === track) {
-      menuBtn.textContent = '✓ 当前菜单配乐';
+    } else if (pinned === track) {
+      menuBtn.textContent = '恢复跟随主题';
+      menuBtn.disabled = false;
+    } else if (selected() === track) {
+      menuBtn.textContent = '✓ 跟随菜单主题';
       menuBtn.disabled = true;
     } else {
       menuBtn.textContent = '设为菜单配乐';
@@ -393,8 +401,8 @@ export function showMusicBox(school, music, menu, muted, setMuted, ambient) {
       audio.loop = !audio.loop;
       playUiSound(audio.loop ? 'switchOn' : 'switchOff', muted);
     } else if (action === 'menu' && tracks[index].loop) {
-      selected = tracks[index];
-      menu?.music.setTrack(selected.url, selected.id);
+      pinned = pinned === tracks[index] ? undefined : tracks[index];
+      menu?.refreshMusic();
       saveState();
       playUiSound('select', muted);
       renderPlaylist();

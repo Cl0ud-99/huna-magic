@@ -16,10 +16,11 @@ import { createCharacterVoice } from '../src/characterVoice.js';
 import { clips } from '../src/studio/voices.js';
 import { createAudio } from '../src/audio.js';
 
-test('两款爱音都能抽到爆哭，口型随录音变化，结束、静音时复位',context=>{
+test('两款爱音受击或低血量时爆哭，攻击和胜利保持安静，口型随录音变化并正确复位',context=>{
   const {env} = campaignBossHarness(context);
-  const track = {currentTime:0,play:async()=>{},pause(){this.currentTime=0;}};
-  const speech = createCharacterVoice(track);
+  let seconds=0, plays=0;
+  const track = {currentTime:0,play:async()=>{plays++;},pause(){this.currentTime=0;}};
+  const speech = createCharacterVoice(track,undefined,undefined,undefined,()=>seconds);
   const audio = createAudio(speech.stop);
   const listener = {body:{pos:new Vector3()}};
   for (const look of ['anon_school','anon']) {
@@ -27,11 +28,12 @@ test('两款爱音都能抽到爆哭，口型随录音变化，结束、静音�
     const actor = look==='anon' ? {m:{studio:visual.m}} : {visual};
     actor.body = {pos:new Vector3(0,0,7)};
     const face = visual.m.face;
-    for (const event of ['ult','kill','victory']) {
+    for (const event of ['hurt','low']) {
+      seconds+=7;
       const rolls = [0,.99];
       speech.play(actor,event,listener,()=>rolls.shift());
       assert.equal(track.src,clips.anonCry.url);
-      assert.equal(track.volume,event==='victory'?.64:.32);
+      assert.equal(track.volume,.32);
       assert.equal(face.mode,'sob');
       const mouth = face.anchor.children[0].geometry.attributes.position;
       const opening = mouth.getY(16);
@@ -40,11 +42,18 @@ test('两款爱音都能抽到爆哭，口型随录音变化，结束、静音�
       assert.notEqual(mouth.getY(16),opening);
       track.onended();
       assert.equal(face.mode,'neutral');
+      seconds+=7;
       speech.play(actor,event,listener,()=>0);
-      assert.notEqual(track.src,clips.anonCry.url);
+      assert.equal(track.src,clips.anonCry.url);
       audio.setMuted(true);
       assert.equal(face.mode,'neutral');
       audio.setMuted(false);
+    }
+    for (const event of ['ult','kill','victory']) {
+      const before=plays;
+      speech.play(actor,event,listener,()=>0);
+      assert.equal(plays,before);
+      assert.equal(face.mode,'neutral');
     }
     visual.dispose();
   }

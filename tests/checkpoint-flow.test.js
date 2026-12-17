@@ -17,6 +17,7 @@ import { CampaignRun } from '../src/campaign/run.js';
 import { createCheckpoints, createProgress } from '../src/campaign/checkpoint.js';
 import { CAMPAIGN_ORDER } from '../src/campaign/route.js';
 import { applyBuild, resetBuild, settleWave } from '../src/campaign/effects.js';
+import { canVoice } from '../src/characterVoice.js';
 import { installCanvas } from './helpers/canvas.js';
 
 // 同 campaign-flow，跳过 WebGL 启动。运行真实开局、清场、波间推进、结算和 UI 回调。
@@ -31,7 +32,7 @@ function setup(t) {
   let value = null;
   const storage = {getItem:()=>value, setItem(k,v){ value=v; }, removeItem(){ value=null; }};
   const game = vm.createContext({THREE, CAMERA, COMBAT, WAVES, ENEMY_TRIAL_WAVES, ROLES, ROLE_ORDER,
-    Battle, Hero, Teammate, CampaignRun, applyBuild, resetBuild, settleWave, clearSpells, spellCtx,
+    Battle, Hero, Teammate, CampaignRun, applyBuild, resetBuild, settleWave, clearSpells, spellCtx, canVoice,
     createCheckpoints:()=>createCheckpoints(()=>storage), CAMPAIGN_ORDER, campaignProgress:createProgress(), scene, physics, particles, world,
     createGameStats, window:{}, renderer:{domElement:{focus(){}}}, audio:{play(){}}, speech:{play(){},stop(){}}, banter:{stop(){}}, camYaw:0,
     player:new Player({scene,physics,particles,slots:new ElementSlots()}),
@@ -42,6 +43,7 @@ function setup(t) {
   });
   vm.runInContext([
     block('let shakeAmt', 'const shake ='),block('const inGame =', 'ui.mute(audio.muted)'),
+    block('function speak(', 'bindCharacterVoice('),
     block('function prepareCampaignWave(', '// 点「开始考核」'),block('function finishMatch(', 'const camTarget ='),
     `function advance(){const h = 4; ${block("if (state === 'WAVE_CLEAR') {", 'stats.elapsed += h;')} }`,
     'stats = createGameStats();',

@@ -17,6 +17,8 @@ export function createSchoolMusic(url, level=.36, trackId) {
   let watched = false;
   let source, volume, startedAt, context;
   let offset = 0;
+  let loopStart = 0;
+  let introClock = null;
   let suspended = false;
   const audible = ()=>active && !muted && !suspended && !document.hidden;
   const gain = ()=>ducked ? level*.4 : level;
@@ -61,6 +63,13 @@ export function createSchoolMusic(url, level=.36, trackId) {
     if (!buffer || request!==loading || !audible() || source) return;
     if (audio.state !== 'running') { listen(true); return; }
     listen(false);
+    // First playback can arrive late after decoding or unlocking audio.
+    // Join the animation at its current frame, or skip straight to the loop.
+    if (offset < loopStart) {
+      const current = introClock ? introClock() : loopStart;
+      if (current === null) return;
+      offset = Math.min(current, loopStart);
+    }
     try {
       const now = audio.currentTime;
       context = audio;
@@ -72,6 +81,7 @@ export function createSchoolMusic(url, level=.36, trackId) {
       source = audio.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
+      source.loopStart = loopStart;
       source.connect(volume);
       volume.connect(trim);
       trim.connect(inputBus('music'));
@@ -83,10 +93,16 @@ export function createSchoolMusic(url, level=.36, trackId) {
     }
   }
 
+  function position() {
+    const elapsed = context.currentTime - startedAt;
+    if (elapsed < loopStart) return elapsed;
+    return loopStart + (elapsed - loopStart) % (source.buffer.duration - loopStart);
+  }
+
   function stop(fade) {
     if (!source) return;
     const now = context.currentTime;
-    offset = (now - startedAt) % source.buffer.duration;
+    offset = position();
     volume.gain.cancelScheduledValues(now);
     volume.gain.setTargetAtTime(0, now, fade / 5);
     source.stop(now + fade);
@@ -104,6 +120,9 @@ export function createSchoolMusic(url, level=.36, trackId) {
 
   return {
     play,
+    position(id) {
+      return source && trackId === id && context.state === 'running' ? position() : null;
+    },
     open() {
       active = true;
       sync();
@@ -116,11 +135,13 @@ export function createSchoolMusic(url, level=.36, trackId) {
       suspended = value;
       sync();
     },
-    setTrack(next,id) {
-      if (next===url) return;
+    setTrack(next, id, start = 0, clock = null) {
+      if (next === url && start === loopStart) return;
       stop(.025);
       url = next;
       trackId = id;
+      loopStart = start;
+      introClock = clock;
       loading = null;
       offset = 0;
       sync();
@@ -135,7 +156,7 @@ export function createSchoolMusic(url, level=.36, trackId) {
       listen(false);
       stop(.28);
       loading = null;
-      offset = 0;
+      offset = loopStart;
     },
   };
 }

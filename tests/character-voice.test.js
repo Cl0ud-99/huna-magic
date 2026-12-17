@@ -16,7 +16,7 @@ function dialogue(look='spring') {
   const track = {currentTime:0,async play(){ played.push(this.src); },pause(){ this.currentTime = 0; }};
   const captions = [];
   const speech = createCharacterVoice(track,()=>cast,undefined,line=>captions.push(line));
-  function ask(event='ult') {
+  function ask(event='start') {
     const rolls = [0,.999,.999];
     speech.play(speaker,event,listener,()=>rolls.shift());
     assert.deepEqual(played,[clips.snapAntWhere.url]);
@@ -35,15 +35,15 @@ test('战斗原声三连对话的气泡跟随说话人，静音收起，结算�
   speech.stop();
   assert.equal(captions.at(-1),null);
   const ending = dialogue();
-  ending.ask('victory');
-  ending.track.onended();
+  ending.speech.play(ending.speaker,'victory',ending.listener,()=>0);
+  assert.deepEqual(ending.played,[clips.snapBattleLaugh.url]);
   ending.track.onended();
   assert.deepEqual(ending.captions,[]);
 });
 
 test('灭建国问完后接浣彩霞答句再反呛收尾，切换同场搭档与原声主的脸和距离',()=>{
   for (const look of ['spring','armor']) {
-    for (const event of ['ult','kill','victory']) {
+    for (const event of ['start']) {
       const {speaker,partner,listener,played,track,speech,ask} = dialogue(look);
       ask(event);
       assert.equal(speaker.visual.m.face.mode,'sus');

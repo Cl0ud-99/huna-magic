@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { emblem } from '../src/classroom/menu/ornaments.js';
 import { buildSpiderverseMarkup } from '../src/classroom/menu/spiderverseMarkup.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,7 +20,6 @@ test('spiderverse menu manifest and WebP assets are complete and non-empty', () 
     assert.ok(info.layers && Object.keys(info.layers).length > 0, `missing ${mode} layers`);
     assert.ok(info.blinks && Object.keys(info.blinks).length > 0, `missing ${mode} blink rects`);
     assert.ok(info.layers.bg, `${mode} missing bg layer`);
-    assert.ok(info.layers['city-mist'], `${mode} missing city-mist layer`);
     assert.ok(info.layers.nailong_baby, `${mode} missing upside-down nailong_baby hero layer`);
     assert.ok(info.blinks.nailong_baby, `${mode} missing nailong_baby blink`);
     assert.ok(info.layers.nailong, `${mode} missing plunger nailong wall layer`);
@@ -48,21 +48,16 @@ test('spiderverse menu manifest and WebP assets are complete and non-empty', () 
 });
 
 test('buildSpiderverseMarkup emits live Spider-Verse parallax, pendulum hero, portal, and FX canvas', () => {
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-  const urls = {
-    'spiderverse-land': '/assets/spiderverse-land.webp',
-    'spiderverse-port': '/assets/spiderverse-port.webp',
-  };
-  for (const mode of ['land', 'port']) {
-    for (const key of Object.keys(manifest[mode].layers)) {
-      urls[`${mode}-${key}`] = `/assets/${mode}-${key}.webp`;
-    }
-    for (const key of Object.keys(manifest[mode].blinks)) {
-      urls[`${mode}-${key}-blink`] = `/assets/${mode}-${key}-blink.webp`;
-    }
-  }
-
+  const urls = new Proxy({}, { get: (_, key) => `/assets/${String(key)}.webp` });
   const html = buildSpiderverseMarkup(urls);
+  assert.equal(html.match(/data-hero="/g).length, 40);
+  assert.match(html, /src="\/assets\/nailong_baby\.webp"/);
+  assert.match(html, /class="sv-pupils"/);
+  assert.match(html, /class="sv-bell"/);
+  assert.match(html, /class="sv-orbit"/);
+  assert.equal(html.match(/<svg class="sv-city-mist"/g).length, 2);
+  assert.doesNotMatch(html, /src="undefined"/);
+  assert.match(html, /class="sv-glider"/);
   for (const marker of [
     'sv-land',
     'sv-port',
@@ -86,15 +81,18 @@ test('Theme B wiring in journal, main, ornaments, and style preserves liveMenu t
   const journalSrc = fs.readFileSync(path.join(menuDir, 'journal.js'), 'utf8');
   const mainSrc = fs.readFileSync(path.join(menuDir, 'main.js'), 'utf8');
   const styleSrc = fs.readFileSync(path.join(menuDir, 'style.css'), 'utf8');
-  const ornamentsSrc = fs.readFileSync(path.join(menuDir, 'ornaments.js'), 'utf8');
+  const title = emblem('B');
   const svCssSrc = fs.readFileSync(path.join(menuDir, 'spiderverse.css'), 'utf8');
 
   assert.match(journalSrc, /renderSpiderverseMarkup\s+as\s+journal/);
   assert.match(journalSrc, /attachSpiderverseWallpaper\s+as\s+journalMotion/);
-  assert.match(mainSrc, /journalMotion\(menu\)/);
+  assert.match(mainSrc, /journalMotion\(menu, music\)/);
   assert.match(mainSrc, /name:\s*'纵横宇宙'/);
   assert.match(mainSrc, /object:\s*'时空蛛丝'/);
-  assert.ok(ornamentsSrc.includes('纵横抽象宇宙'));
-  assert.ok(styleSrc.includes('url(./spiderverse/spiderverse-land.webp)'));
+  assert.match(title, /class="school-candy"/);
+  assert.doesNotMatch(title, /纵横抽象宇宙/);
+  assert.equal(title.match(/<text /g).length, 4);
+  assert.match(styleSrc, /#foyer\[data-scene=B\]/);
+  assert.match(emblem('C'), /letterMoon/);
   assert.ok(svCssSrc.includes(':root[data-live-menu="off"] #foyer[data-scene=B]'));
 });

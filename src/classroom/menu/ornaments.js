@@ -38,6 +38,15 @@ export function hat() {
   </g>`;
 }
 
+function schoolCandy(x, y) {
+  return `<g class="school-candy" transform="translate(${x} ${y}) rotate(-9)" stroke="#43346d" stroke-width="4" stroke-linejoin="round">
+        <path fill="#ffd061" d="M-12 0-34-12-31 0-34 12ZM12 0 34-12 31 0 34 12Z"/>
+        <circle r="17" fill="#f35b72"/>
+        <path d="M-14 4Q-4 0-2-14M14-4Q4 0 2 14" stroke="#fff4c6" fill="none" stroke-width="6"/>
+        <path d="M-10-6Q-9-9-6-10" stroke="#fff" stroke-linecap="round"/>
+      </g>`;
+}
+
 function academyName() {
   const letters = [...GAME_TITLE].map((letter,index)=>{
     const tilt = [-9,4,-5,8][index];
@@ -60,12 +69,7 @@ function academyName() {
       ${star(489,16,27,'url(#letterGold)')}${star(522,29,9,'#ffffdb')}
       <path fill="#43346d" d="M61 224Q133 210 232 215L232 220Q139 217 61 224M539 224Q467 210 368 215L368 220Q461 217 539 224"/>
       ${star(244,217,10,'#ed9430')}${star(356,217,10,'#ed9430')}
-      <g transform="translate(300 217) rotate(-9)" stroke="#43346d" stroke-width="4" stroke-linejoin="round">
-        <path fill="#ffd061" d="M-12 0-34-12-31 0-34 12ZM12 0 34-12 31 0 34 12Z"/>
-        <circle r="17" fill="#f35b72"/>
-        <path d="M-14 4Q-4 0-2-14M14-4Q4 0 2 14" stroke="#fff4c6" fill="none" stroke-width="6"/>
-        <path d="M-10-6Q-9-9-6-10" stroke="#fff" stroke-linecap="round"/>
-      </g>
+      ${schoolCandy(300, 217)}
     </g>
   </svg>`;
 }
@@ -73,28 +77,37 @@ function academyName() {
 export function emblem(version) {
   if (version==='A') return academyName();
   if (version==='B') {
-    const letters = [...GAME_TITLE].map((letter,index)=>{
-      const shift = [4,-5,2,-4][index];
-      const tilt = [-8,5,-4,7][index];
-      return `<text text-anchor="middle" transform="translate(${98+index*134} ${140+shift}) rotate(${tilt})" font-size="144">${letter}</text>`;
+    const letters = [...GAME_TITLE].map((letter, index) => {
+      const scale = 1 - index * 0.034;
+      return `<text text-anchor="middle" transform="translate(${[106, 248, 384, 512][index]} 146) scale(${scale})">${letter}</text>`;
     }).join('');
-    return `<svg viewBox="0 0 600 228" aria-hidden="true"><defs>
-      ${gradient('svMain',['#fff9d6','#ffdc72','#ff7e82','#ff357f'])}
-      <g id="sv-name" font-family="MenuTitle,Book,sans-serif" stroke-linejoin="round" paint-order="stroke">${letters}</g>
-    </defs>
-    <g transform="rotate(-2.2 300 110)">
-      <use href="#sv-name" x="-6" y="4" fill="#24e8ff" stroke="#24e8ff" stroke-width="14"/>
-      <use href="#sv-name" x="6" y="-4" fill="#ff3898" stroke="#ff3898" stroke-width="14"/>
-      <use href="#sv-name" y="6" fill="#fff8e6" stroke="#fff8e6" stroke-width="28"/>
-      <use href="#sv-name" y="5" fill="#22103d" stroke="#22103d" stroke-width="21"/>
-      <use href="#sv-name" fill="url(#svMain)" stroke="#fff7d4" stroke-width="2.6"/>
-      ${star(48,24,18,'#ffe37a')}${star(548,28,19,'#24e8ff')}${star(72,178,10,'#ff66ab')}${star(526,174,10,'#ffe37a')}
-      <g transform="translate(300 194) rotate(-1.5)">
-        <rect x="-118" y="-18" width="236" height="36" rx="18" fill="#22103d" stroke="#24e8ff" stroke-width="2.6"/>
-        ${star(-86,0,7,'#ffe47a')}${star(86,0,7,'#ff66ab')}
-        <text x="0" y="6" text-anchor="middle" fill="#ffe67d" font-family="MenuTitle,Book,sans-serif" font-size="17" letter-spacing="4" font-weight="800">纵横抽象宇宙</text>
+    return `<svg class="sv-title" viewBox="0 0 640 228" aria-hidden="true">
+      <defs>
+        ${gradient('svMain',['#ffd16b','#ff6733','#ff2439','#c50642'])}
+        <pattern id="sv-dots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+          <circle cx="3" cy="3" r="1.3" fill="#45001e"/>
+        </pattern>
+        <g id="sv-name" font-size="152" font-family="MenuTitle,Book,sans-serif" stroke-linejoin="miter" stroke-miterlimit="1.8" paint-order="stroke">${letters}</g>
+      </defs>
+      <g transform="translate(30 18) rotate(-5 300 106) skewX(-10)">
+        <path d="M67 104 15 1 119 42 89 11 232 54 553 20 532 48 638 12 577 81 625 75 560 135 605 149 476 152 481 174 206 162 92 195 114 167 -16 188 35 144 -20 138Z" fill="#160b23"/>
+        <path d="M68 81 18 19 103 73M534 63 637 18 560 76M427 160 589 157 466 172M78 160 -23 185 125 167" fill="#00ecff"/>
+        <path d="M132 60 81 8 179 70M553 68 633 31 530 113M118 157 -24 180 31 157M515 127 625 140 555 152" fill="#ff2244"/>
+        <use class="sv-cyan" href="#sv-name" x="-11" y="9" fill="#0ef1ff" stroke="#0ef1ff" stroke-width="21"/>
+        <use class="sv-red" href="#sv-name" x="10" y="-5" fill="#ff1745" stroke="#ff1745" stroke-width="17"/>
+        <use href="#sv-name" x="-4" y="13" fill="#12091d" stroke="#12091d" stroke-width="21"/>
+        <use href="#sv-name" fill="#12091d" stroke="#12091d" stroke-width="18"/>
+        <use href="#sv-name" x="1" y="5" fill="#8d001e" stroke="#710022" stroke-width="4"/>
+        <use href="#sv-name" fill="url(#svMain)" stroke="#ffeed7" stroke-width="3.5"/>
+        <use href="#sv-name" fill="url(#sv-dots)" opacity=".35"/>
+        <g transform="translate(292 196) rotate(2)">
+          <path d="M-215 7 -72 -5 -78 2ZM215 -7 72 5 78 -2Z" fill="#593555"/>
+          <path d="M-189 10 -74 -1 -79 5ZM189 -10 74 1 79 -5Z" fill="#ffb635"/>
+          ${star(-56,0,13,'#ff9e33')}${star(56,0,13,'#ff9e33')}
+          ${schoolCandy(0,0)}
+        </g>
       </g>
-    </g></svg>`;
+    </svg>`;
   }
   const night = version==='C';
   const face = 'url(#letterMoon)';

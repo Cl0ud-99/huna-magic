@@ -11,6 +11,7 @@ for (const path of [
   ...voices.map(name=>'voices/'+name),
   'rollcall.mp3',
   'menu/assembly.mp3',
+  '../../public/audio/music/multiverse.mp3',
   ...battleTracks.map(name=>'../../public/audio/music/'+name),
 ]) {
   const file = fileURLToPath(new URL(path, directory));

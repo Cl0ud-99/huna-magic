@@ -14,7 +14,7 @@ import { Input } from './input.js';
 import { createAudio } from './audio.js';
 import { FLOOR_MAP_SFX, floorMobSfx, playUiSound, preloadSfx, preloadSfxGroup, resolveSfxId } from './soundBank.js';
 import { createBattleMusic, createAmbientPlayer, floorMusicId, floorAirId, bossMusicId, bossIntroId, resultMusicId } from './soundtrack.js';
-import { createCharacterVoice } from './characterVoice.js';
+import { bindCharacterVoice, canVoice, createCharacterVoice } from './characterVoice.js';
 import { createBattleBanter } from './battleBanter.js';
 import { initSpells, updateSpells, clearSpells, castSpell, overload, spellCtx, STONE_POWER } from './spells.js';
 import { createUI } from './ui.js';
@@ -406,13 +406,11 @@ spellCtx.events.on('revive', ({hero,by})=>{
 function speak(actor,event) {
   if (inGame() && !ui.modalOpen && !audio.muted) speech.play(actor,event,player);
 }
+bindCharacterVoice(spellCtx.events,speak);
 spellCtx.events.on('ult', ({ hero }) => {
   if (inGame()) ui.onCast(hero, '大招');
-  speak(hero,'ult');
 });
-spellCtx.events.on('bossCast', ({boss,result})=>{ if (result) speak(boss,'ult'); });
 spellCtx.events.on('enemyKilled', ({by})=>{
-  speak(by,'kill');
   if (state === 'PLAYING' && by?.userData?.actor?.team === 'player') {
     killTimes.push(simTime);
     while (killTimes.length && simTime - killTimes[0] > 2.5) killTimes.shift();
@@ -422,10 +420,9 @@ spellCtx.events.on('enemyKilled', ({by})=>{
     }
   }
 });
-spellCtx.events.on('bossKilled', ({boss,by})=>{ audio.play('bossFall', boss?.body?.pos); speak(by,'kill'); });
-spellCtx.events.on('downed', ({hero,by})=>{
+spellCtx.events.on('bossKilled', ({boss})=>{ audio.play('bossFall', boss?.body?.pos); });
+spellCtx.events.on('downed', ({hero})=>{
   if (hero?.team==='player') audio.play('down', hero.body?.pos);
-  if (by===battle?.boss) speak(by,'kill');
 });
 stats = createGameStats(() => inGame() && !ui.modalOpen);
 input.slots.on('change', (list) => {
@@ -686,6 +683,11 @@ function beginMatch(mode, options, point = null, arriving = false) {
   if (state !== 'ARRIVING') announceWave();
 }
 
+function speakWaveStart() {
+  const speakers = [...battleHeroes,battle.boss].filter(actor=>canVoice(actor,'start'));
+  speak(speakers[Math.floor(Math.random()*speakers.length)],'start');
+}
+
 function announceWave(nextStation = false) {
   renderer.domElement.focus({ preventScroll: true });
   const def = battle.waves[battle.wave - 1];
@@ -699,6 +701,7 @@ function announceWave(nextStation = false) {
   });
   if (nextStation) startFx();
   else audio.play('go');
+  speakWaveStart();
 }
 
 // 点「开始考核」：师父脚下展开一圈魔法阵光环
@@ -736,7 +739,7 @@ function finishMatch(result) {
   ui.showAwards(result, trip ? {...stats,tripTotal:campaign.total,solo:trip.roles.length===1} : stats);
   audio.scene?.finishMatch(result, campaign?.finished);
   if (!audio.muted) {
-    const winners = result==='VICTORY' ? battleHeroes.filter(hero=>hero.state==='alive') : [battle?.boss];
+    const winners = (result==='VICTORY' ? battleHeroes : [battle?.boss]).filter(actor=>canVoice(actor,'victory'));
     speech.play(winners[Math.floor(Math.random()*winners.length)],'victory',player);
   }
 }
@@ -915,6 +918,7 @@ function tick(dt) {
       });
       ui.warp?.(def?.boss ? 'boss' : 'start');
       audio.play(def?.boss ? 'warn' : 'go');
+      speakWaveStart();
     }
   }
   stats.elapsed += h;

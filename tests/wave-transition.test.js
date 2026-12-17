@@ -148,6 +148,7 @@ test('WAVE_CLEAR 帧循环在 2 秒和 1 秒触发滴答音效并在归零时开
   const plays = [];
   const banners = [];
   const warps = [];
+  const voiceStarts = [];
   const ctx = vm.createContext({
     state: 'WAVE_CLEAR',
     waveBreakT: 3,
@@ -158,6 +159,7 @@ test('WAVE_CLEAR 帧循环在 2 秒和 1 秒触发滴答音效并在归零时开
       waves: [{ title: '第 1 波' }, { title: '第 2 波', sub: '注意走位' }],
     },
     enterWave(next) { ctx.battle.wave = next; ctx.state = 'PLAYING'; },
+    speakWaveStart() { voiceStarts.push(ctx.battle.wave); },
     ui: {
       banner(title, sub, opts) { banners.push({ title, sub, opts }); },
       warp(kind) { warps.push(kind); },
@@ -170,6 +172,7 @@ test('WAVE_CLEAR 帧循环在 2 秒和 1 秒触发滴答音效并在归零时开
     if (ctx.state === 'WAVE_CLEAR') ctx.step();
   }
   assert.deepEqual(plays, ['count', 'count', 'go']);
+  assert.deepEqual(voiceStarts, [2]);
   assert.equal(ctx.battle.wave, 2);
   assert.deepEqual(warps, ['start']);
   assert.equal(banners[0].opts.kind, 'start');

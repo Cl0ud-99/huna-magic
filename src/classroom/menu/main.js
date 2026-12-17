@@ -99,16 +99,23 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     </dialog>`;
   school.append(menu);
   morningMotion(menu);
-  journalMotion(menu);
   const find = selector=>menu.querySelector(selector);
   const sound = find('#foyer-sound');
-  const music = createSchoolMusic(menuTrack().url,.36,menuTrack().id);
+  let active = keys.includes(initial) ? initial : 'A';
+  const initialTrack = menuTrack(active);
+  const music = createSchoolMusic(initialTrack.url, .36, initialTrack.id);
+  const introPosition = journalMotion(menu, music);
+
+  function refreshMusic() {
+    const track = menuTrack(active);
+    music.setTrack(track.url, track.id, track.loopStart, active === 'B' ? introPosition : null);
+  }
+
   const note = find('#note');
   const solo = find('#solo-options');
   const entryDialog = find('#mode-entry');
   const oneBtn = find('#one');
   const fourBtn = find('#four');
-  let active = keys.includes(initial) ? initial : 'A';
   let noticeTimer, line = 0;
 
   const uiSound = id => playUiSound(id, sound.getAttribute('aria-pressed') === 'true');
@@ -126,6 +133,7 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     find('.scenery').innerHTML = scene.draw();
     find('.wordmark').innerHTML = emblem(active);
     find('#secret').setAttribute('aria-label',scene.object);
+    refreshMusic();
   }
 
   function showNote(message) {
@@ -358,12 +366,12 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     if (!hoveredBtn) return;
     if (event.relatedTarget?.closest?.(hoverSel) !== hoveredBtn) hoveredBtn = null;
   });
-  return {music,updateSound,refresh:refreshBadges,showNote,close() { menu.hidden = true; },open(muted) {
+  return {music,refreshMusic,updateSound,refresh:refreshBadges,showNote,close() { menu.hidden = true; },open(muted) {
     menu.hidden = false;
     updateSound(muted);
     uiSound('menuOpen');
-    music.open();
     refreshBadges();
     select(active);
+    music.open();
   }};
 }

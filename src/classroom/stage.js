@@ -7,7 +7,7 @@ import { createRegister } from './register.js';
 import { createMagic } from './magic.js';
 import { restingPoses, seats, studentSizes } from './seats.js';
 import { caught, createConversations, facePartner, lineExpressions, mouthLevel } from './interactions.js';
-import { clips, performVoice } from '../studio/voices.js';
+import { clips, performVoice, voicePool } from '../studio/voices.js';
 import { moodFace } from '../ui/moodFace.js';
 
 const seatLift = {maodie:.045,nailong:.09,zhuzhuxia:.03,laoda:-.11};
@@ -79,7 +79,7 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
     model.scale.setScalar(size);
     const angle = Math.atan2(-x,-z);
     const rest = restingPoses[id] ?? {lean:0,turn:0,drop:0};
-    students.set(id,{...seat,...model.userData,model,face,button,size,angle,index,rest,stand:0,tilt:rest.lean,turn:rest.turn,drop:rest.drop,nod:0,
+    students.set(id,{...seat,...model.userData,voices:voicePool(id),model,face,button,size,angle,index,rest,stand:0,tilt:rest.lean,turn:rest.turn,drop:rest.drop,nod:0,
       bellReactAt:-99,bellShockUntil:-99,bellUntil:-99,bellPeekDur:.9,bellRelaxDamp:6,bellHop:.08,bellPeekSign:1});
   }
   const nextConversation = createConversations(students);

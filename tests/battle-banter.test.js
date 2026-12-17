@@ -148,7 +148,7 @@ test('原声提问立即打断嘴炮，自动接话结束前不抢表情',()=>{
   const {step,heroes,banter,voice,track,lines} = stage(['spring','postcoon']);
   step(3);
   const rolls = [0,.999,.999];
-  voice.play(heroes[0],'ult',heroes[0],()=>rolls.shift());
+  voice.play(heroes[0],'start',heroes[0],()=>rolls.shift());
   assert.equal(voice.active,true);
   assert.equal(lines.at(-1).current,null);
   assert.equal(faceOf(heroes[0]).mode,'sus');
