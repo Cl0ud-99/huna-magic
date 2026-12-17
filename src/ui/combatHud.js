@@ -18,7 +18,7 @@ const heartRow = (id) => {
 export const COMBAT_HUD = `
   <div class="hm-vitals">
     <div class="hm-hearts">${ROLE_ORDER.map(heartRow).join('')}</div>
-    <div class="hm-wave-status"><b></b><div class="hm-wave-meta"><span class="hm-stages" aria-hidden="true">${sticker('star').repeat(5)}${sticker('enemy')}</span><small role="status" aria-live="polite"></small><div class="hm-campaign-status" hidden></div></div></div>
+    <div class="hm-wave-status"><b></b><div class="hm-wave-meta"><span class="hm-stages" aria-hidden="true">${sticker('star').repeat(5)}${sticker('enemy')}</span><span class="hm-count">${sticker('enemy')}<small role="status" aria-live="polite"></small></span></div><div class="hm-campaign-status" hidden></div></div>
   </div>
   <div class="hm-wave" role="status" aria-live="polite" aria-atomic="true" hidden><span class="hm-wave-kicker"></span><b></b><small></small><div class="hm-wave-next" hidden><span class="hm-wave-next-tag"></span><span class="hm-wave-count" aria-hidden="true"></span></div><div class="hm-wave-bar" hidden><i></i></div></div>
   <div class="hm-bossbar" hidden>
@@ -93,7 +93,7 @@ export function createCombatHUD(hud, root) {
   const bossName = boss.querySelector('b');
   const bossFace = boss.querySelector('.hm-boss-face');
   const stages = badge.querySelector('.hm-stages');
-  let previousBoss, previousHp, hurtUntil = 0;
+  let previousBoss, previousHp, hurtUntil = 0, previousCharge = 0;
   const revive = find('.hm-revive'), reviveText = revive.querySelector('b');
   const progress = revive.querySelector('[role="progressbar"]'), progressFill = progress.querySelector('i');
   const hearts = find('.hm-hearts');
@@ -251,6 +251,7 @@ export function createCombatHUD(hud, root) {
       flag(detail, 'warning', false);
     }
     flag(badge, 'is-break', phase === 'WAVE_CLEAR');
+    flag(badge, 'incoming', !!d.incoming && phase==='PLAYING');
     const rem = Math.max(0, d.waveBreakT ?? 0);
     const step = Math.min(3, Math.max(1, Math.ceil(rem)));
     if (phase === 'WAVE_CLEAR') {
@@ -286,6 +287,12 @@ export function createCombatHUD(hud, root) {
       }
       bossFace.dataset.mood = mood;
       const move = d.boss.techniques?.active;
+      flag(boss,'casting',!!move && !move.released);
+      const charge = move && !move.released ? Math.min(100,Math.floor(100*move.time/move.duration)) : 0;
+      if (charge!==previousCharge) {
+        boss.style.setProperty('--charge',charge+'%');
+        previousCharge=charge;
+      }
       const title = d.boss.name ?? '老院长';
       const name = move ? title.split('·')[0]+' · '+move.skill.name : title+(d.boss.enraged ? ' · 狂怒' : '');
       text(bossName, name); attr(bossMeter, 'aria-label', `${name}生命值`);

@@ -8,6 +8,7 @@ import { ROLE_CSS } from './roleStyle.js';
 import { GAME_TITLE, COMBAT, ENEMIES, ULT } from '../config.js';
 import { CAMPAIGN_ORDER } from '../campaign/route.js';
 import { label } from '../keybinds.js';
+import { sticker } from './stickers.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
 function savedRole() {
@@ -268,6 +269,11 @@ export function createScreens(root, callbacks) {
     const button = root.querySelector('[data-act="mute"]');
     const parent = currentState === 'MENU' ? menu.querySelector('.hm-menu-options') : root.querySelector('.hm-debug');
     if (button && parent && button.parentElement !== parent) parent.appendChild(button);
+    if (button) {
+      const muted = button.getAttribute('aria-pressed')==='true';
+      if (currentState==='MENU') text(button, muted ? '🔇 关' : '🔊 开');
+      else button.innerHTML = sticker(muted ? 'silent' : 'voice');
+    }
   }
 
   function updateHUD(d) {
@@ -296,11 +302,10 @@ export function createScreens(root, callbacks) {
       root.appendChild(b);
       b.addEventListener('click', () => callbacks.onMute?.());
     }
-    placeMute();
-    text(b, isMuted ? '🔇 关' : '🔊 开');
     attr(b, 'title', isMuted ? '打开声音' : '静音');
     attr(b, 'aria-label', isMuted ? '打开声音' : '静音');
     attr(b, 'aria-pressed', !!isMuted);
+    placeMute();
   }
 
   state('MENU');

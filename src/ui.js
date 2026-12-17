@@ -17,14 +17,15 @@ import { createSpellbook } from './ui/spellbook.js';
 import { createScreens } from './ui/screens.js';
 import { createWorldBars } from './ui/worldBars.js';
 import { createEdgeArrows } from './ui/edgeArrows.js';
-import { flag } from './ui/hudDom.js';
+import { flag, attr, text, width } from './ui/hudDom.js';
+import { sticker } from './ui/stickers.js';
 import { createCastHint } from './ui/castHint.js';
 import { spellIcon } from './ui/spellIcons.js';
 import { ultIcon } from './ui/ultIcons.js';
 import { badgeIcon } from './ui/playerMarker.js';
 import { ROLES } from './roles.js';
 
-const HELP_TIME = 9; // 开局操作提示停留的秒数；按 H 可随时显示 / 收起
+const HELP_TIME = 4;
 const LOW_HP = 2; // 玩家血量 ≤ 2 时屏幕边缘持续泛红、心形闪烁
 const DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
 const playing = (s) => s === 'PLAYING' || s === 'WAVE_CLEAR';
@@ -53,8 +54,8 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   document.head.appendChild(style);
   applyDocumentSettings();
 
-  const dockElementKeys = ELEMENT_LIST.map((e) =>
-    `<div class="hm-dock-el" data-el="${e.id}" style="--c:var(--el-${e.id}, ${e.color})"><kbd class="el" data-bind="${e.id}">${e.key}</kbd>${spellIcon(e.id)}<span>${e.name}</span></div>`
+  const dockElementKeys = ELEMENT_LIST.map((element) =>
+    `<div class="hm-dock-el" data-el="${element.id}" style="--c:var(--el-${element.id}, ${element.color})"><kbd data-bind="${element.id}">${element.key}</kbd>${spellIcon(element.id)}<span>${element.name}</span></div>`
   ).join('');
 
   const root = document.createElement('div');
@@ -63,28 +64,27 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     <div class="hm-vignette" aria-hidden="true"></div>
     <div class="hm-warp" aria-hidden="true"><i></i><i></i></div>
     <div class="hm-title hm-glass" aria-hidden="true"><span class="hm-badge">✦</span><b>${GAME_TITLE}</b><i>浮空炼金露台</i></div>
-    <div class="hm-keys hm-glass off" role="note" aria-label="操作提示" style="opacity: 0">
-      <div><kbd class="w" data-bind="move">WASD</kbd><span>移动</span><kbd class="w" data-bind="dash">Shift</kbd><span>冲刺</span><kbd class="w">中键</kbd><span>转视角</span><kbd class="w">左键</kbd><span>瞄准</span><kbd class="w">右键</kbd><span>自身</span><kbd class="w">Tab</kbd><span>图鉴</span><kbd>H</kbd><span class="hm-dim">收起</span></div>
+    <div class="hm-keys hm-glass off" id="combat-keys" role="note" aria-label="操作提示" style="opacity: 0">
+      <div><span><kbd data-bind="move"></kbd>移动</span><span><kbd data-bind="dash"></kbd>冲刺</span><span><kbd>中键</kbd>转视角</span><span><kbd>左键</kbd>瞄准</span><span><kbd>右键</kbd>自身</span><span><kbd data-bind="ult"></kbd>大招</span><span><kbd>Tab</kbd>图鉴</span></div>
     </div>
     <div class="hm-dock" role="region" aria-label="战斗状态栏">
-      <div class="hm-dock-els" aria-label="元素技能">${dockElementKeys}</div>
-      <i class="hm-dock-sep" aria-hidden="true"></i>
-      <div class="hm-dock-slots" aria-label="已装填元素"><span class="hm-dock-slot" data-slot="0"></span><span class="hm-dock-slot" data-slot="1"></span></div>
-      <i class="hm-dock-sep" aria-hidden="true"></i>
-      <div class="hm-dock-ult"><div class="hm-combo"><span class="hm-ult"><i></i><span class="hm-ult-icon" aria-hidden="true"></span><b data-bind="ult"></b></span></div></div>
       <div class="hm-dock-hero" data-seat="1">
+        <span class="hm-dock-avatar" aria-hidden="true"></span>
         <div class="hm-dock-meta">
-          <span class="hm-dock-avatar" aria-hidden="true"></span>
           <b class="hm-dock-name"></b>
-          <em class="hm-dock-shield" hidden>护盾</em>
           <span class="hm-dock-hpnum"></span>
         </div>
+        <em class="hm-dock-shield" hidden>护盾</em>
         <div class="hm-dock-hpbar" role="meter" aria-label="你的生命值" aria-valuemin="0"><i></i></div>
       </div>
+      <div class="hm-dock-els" aria-label="元素技能">${dockElementKeys}</div>
+      <div class="hm-dock-slots" role="group" aria-label="已装填元素"><span class="hm-dock-slot" data-slot="0"></span><b aria-hidden="true">+</b><span class="hm-dock-slot" data-slot="1"></span></div>
+      <div class="hm-combo"><span class="hm-ult" role="img"><i></i><span class="hm-ult-icon" aria-hidden="true"></span><b data-bind="ult"></b></span></div>
     </div>
     <div class="hm-debug">
-      <button type="button" data-act="pause" title="暂停（Esc）" aria-label="暂停（Esc）">⏸ 暂停</button>
-      <button type="button" data-act="settings" title="游戏设置" aria-label="游戏设置" aria-haspopup="dialog">⚙ 设置</button>
+      <button type="button" data-act="help" aria-controls="combat-keys" aria-expanded="false" aria-label="操作提示（H）" title="操作提示（H）"><kbd>H</kbd><span>操作</span></button>
+      <button type="button" data-act="pause" title="暂停（Esc）" aria-label="暂停（Esc）">${sticker('pause')}</button>
+      <button type="button" data-act="settings" title="游戏设置" aria-label="游戏设置" aria-haspopup="dialog">${sticker('settings')}</button>
       <button type="button" data-act="reset">重置沙盘 <kbd class="w">⌫</kbd></button>
       <button type="button" data-act="squash">测试压扁 <kbd>T</kbd></button>
     </div>`;
@@ -98,6 +98,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   bind('squash', onSquash);
   bind('pause', () => pause.open());
   bind('settings', () => settingsPanel.open());
+  bind('help', () => showHelp(keys.classList.contains('off')));
 
   const floaters = createFloaters(root);
   const banter = createBanterPanel(root);
@@ -207,8 +208,10 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     flag(ult, 'cd', cooldown > 0);
     ult.dataset.status = cooldown > 0 ? `${cooldown}s` : on ? '就绪' : '大招';
     ult.title = cooldown ? `${ultName} 冷却 ${cooldown} 秒` : on ? `${ultName} 就绪：按 ${label('ult')}` : `${ultName} 能量 ${p}%`;
+    attr(ult,'aria-label',ult.title);
   }
   function paintDockSlots(list = []) {
+    attr(dockSlotsWrap,'aria-label',list.length ? '已装填'+list.map(item=>item.name).join('加') : '两个元素槽均为空');
     const counts = new Map();
     for (const item of list) {
       if (item?.id) counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
@@ -252,25 +255,29 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     const hp = Math.min(max, Math.max(0, p.hp ?? 0));
     const sh = !p.downed && (p.shield ?? 0) > 0;
     const shieldLow = sh && (p.shieldT ?? 0) < 1.5;
-    const sPct = sh ? String(Math.round(Math.min(1, Math.max(0, (p.shieldT ?? 0) / (p.shieldDur || 1))) * 100)) : '';
+    const sPct = sh ? Math.round(Math.min(1, Math.max(0, (p.shieldT ?? 0) / (p.shieldDur || 1))) * 100)+'%' : '';
     if (dockHero.style.getPropertyValue('--s') !== sPct) dockHero.style.setProperty('--s', sPct);
-    dockHpMeter.style.setProperty('--n', String(Math.max(1, Math.ceil(max))));
-    dockHpFill.style.width = `${Math.round((hp / max) * 1000) / 10}%`;
-    dockHpNum.textContent = p.downed ? '倒地' : `${hp} / ${max}`;
-    dockShield.hidden = !sh;
+    const divisions = String(Math.ceil(max));
+    if (dockHpMeter.style.getPropertyValue('--n')!==divisions) dockHpMeter.style.setProperty('--n',divisions);
+    width(dockHpFill,Math.round((hp / max) * 1000) / 10);
+    text(dockHpNum,p.downed ? '倒地' : `${hp} / ${max}`);
+    if (dockShield.hidden===sh) dockShield.hidden = !sh;
     flag(dockHero, 'low', low);
     flag(dockHero, 'down', !!p.downed);
     flag(dockHero, 'shielded', sh);
     flag(dockHero, 'shield-low', shieldLow);
     flag(dockSlotsWrap, 'overload', !!p.slots?.locked);
-    dockHpMeter.setAttribute('aria-valuemax', String(max));
-    dockHpMeter.setAttribute('aria-valuenow', String(hp));
-    dockHpMeter.setAttribute('aria-valuetext', `${hp} / ${max}${sh ? '，石甲护盾' : ''}${p.downed ? '，倒地' : ''}`);
+    attr(dockHpMeter,'aria-valuemax',max);
+    attr(dockHpMeter,'aria-valuenow',hp);
+    attr(dockHpMeter,'aria-valuetext',`${hp} / ${max}${sh ? '，石甲护盾' : ''}${p.downed ? '，倒地' : ''}`);
   }
 
   let currentState = null, helpT = 0, dev = DEV;
   function showHelp(on) {
     helpT = 0;
+    const help = root.querySelector('[data-act="help"]');
+    attr(help,'aria-expanded',on);
+    text(help.querySelector('span'),on ? '收起' : '操作');
     keys.style.opacity = on ? '1' : '0';
     flag(keys, 'off', !on);
   }
@@ -317,7 +324,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     screens.state(s);
     const inGame = playing(s);
     flag(root, 'hm-in-game', inGame);
-    if (s === 'PLAYING' && !playing(was)) {
+    if (s === 'PLAYING' && !playing(was) && was!=='CAMP_REWARD') {
       if (getSettings().showControlsHint) { showHelp(true); helpT = HELP_TIME; }
     } else if (!inGame) {
       player = null;
@@ -352,8 +359,13 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
   }
 
   state('MENU');
-  applyLabels(root);
-  onBindsChange(() => { applyLabels(root); ultP = ''; });
+  function updateLabels() {
+    applyLabels(root);
+    for (const key of dock.querySelectorAll('[data-bind]')) flag(key,'long-key',key.textContent.length>2);
+    ultP = '';
+  }
+  updateLabels();
+  onBindsChange(updateLabels);
 
   return {
     root,
@@ -394,8 +406,8 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
       bars.sync(playing(currentState) ? [d.player, ...allies, ...(d.enemies ?? []), ...(d.buildings ?? [])] : []);
       if (playing(currentState)) edges.sync(d.player, allies); else edges.clear();
       const p = d.player;
-      const low = playing(currentState) && getSettings().screenFlash && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
-      flag(vignette, 'low', low);
+      const low = playing(currentState) && !!p && p.state === 'alive' && p.hp > 0 && p.hp <= LOW_HP;
+      flag(vignette, 'low', low && getSettings().screenFlash);
       const row = root.querySelector('.hm-hearts .me');
       if (row) flag(row, 'low', low);
       if (playing(currentState)) {

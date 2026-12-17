@@ -6,7 +6,7 @@ import { daylight } from './light.js';
 import { createRegister } from './register.js';
 import { createMagic } from './magic.js';
 import { restingPoses, seats, studentSizes } from './seats.js';
-import { caught, createConversations, facePartner, lineExpressions, mouthLevel } from './interactions.js';
+import { caught, createConversations, facePartner, lineExpressions, mouthLevel, relayOnPick } from './interactions.js';
 import { clips, performVoice, voicePool } from '../studio/voices.js';
 import { moodFace } from '../ui/moodFace.js';
 
@@ -153,6 +153,12 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
     if (team.length!==next.length || next.some((id,index)=>id!==team[index])) {
       const signing=team.length ? next.findIndex(id=>id && !team.includes(id)) : -1;
       register.sign(next.map(id=>students.get(id)?.name),signing,time);
+      const story=signing>=0 && relayOnPick(next,next[signing]);
+      if (story && story.every(([id])=>students.has(id))) {
+        lines=story;
+        line=0;
+        beat=-.25;
+      }
     }
     team = next;
     if (time>.12) quietUntil = time + 1.8;

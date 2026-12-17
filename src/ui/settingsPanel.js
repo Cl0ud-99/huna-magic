@@ -64,9 +64,14 @@ export const SETTINGS_CSS = `
 :root[data-ui-scale="large"] .hm-set-tabs button,
 :root[data-ui-scale="large"] .hm-set-kb-row span,
 :root[data-ui-scale="large"] .hm-set-kb-row button { font-size: 15px; }
-:root[data-ui-scale="large"] .hm-ui .hm-hero-tag b { font-size: 18px; }
-:root[data-ui-scale="large"] .hm-ui .hm-wave-status b { font-size: 24px; }
-:root[data-ui-scale="large"] .hm-ui .hm-wave-status small { font-size: 14px; }
+:root[data-ui-scale="large"] .hm-ui .hm-hero-tag b { font-size: clamp(12px,2vw,18px); }
+:root[data-ui-scale="large"] .hm-ui .hm-wave-status b { font-size: clamp(15px,2.2vw,21px); }
+:root[data-ui-scale="large"] .hm-ui .hm-wave-status small { font-size: clamp(12px,1.5vw,14px); }
+:root[data-ui-scale="large"] .hm-ui .hm-dock-name { font-size: clamp(16px,2vw,19px); }
+:root[data-ui-scale="large"] .hm-ui .hm-dock-hpnum { font-size: clamp(14px,1.6vw,16px); }
+@media(max-width:760px){
+  :root[data-ui-scale="large"] .hm-ui .hm-wave-status .hm-stages { display:none; }
+}
 :root[data-ui-scale="large"] .hm-ui .hm-float { font-size: 21px; }
 :root[data-ui-scale="large"] .hm-ui .hm-float.big { font-size: 30px; }
 :root[data-ui-scale="large"] .hm-ui .hm-banter [data-seat] { font-size: 18px; }

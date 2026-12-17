@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { assign, seats, chooseVoice, studentSizes } from '../src/classroom/seats.js';
-import { conversations, caught, createConversations, facePartner, lineExpressions, mouthLevel } from '../src/classroom/interactions.js';
+import { conversations, caught, classmates, createConversations, facePartner, lineExpressions, mouthLevel, relayOnPick } from '../src/classroom/interactions.js';
 import { ClassTrip, destinations, partyRoles } from '../src/classroom/trip.js';
 import { RELEASED, ROLES } from '../src/roles.js';
 import { MAP_BOSSES, STATION_BOSSES, restoreStudentLooks } from '../src/cast.js';
@@ -75,7 +75,24 @@ test('六名守关角色及四款暂时隐藏的造型不参与点名，圣诞�
   assert.deepEqual(restoreStudentLooks(['dario_xmas','dario','fizz','melon']),['taffy','xuewang_ball','maodie','anon_school']);
 });
 
-test('每两段熟人和全班各演一次，每八段三对搭档与五人组各一次，同组抽完才重排',()=>{
+test('雪铃好友双向可见，点名接力和四段双人对白不挤掉原有搭档',()=>{
+  const friends=['maodie','taffy','anon_school','gugugaga'];
+  assert.deepEqual(classmates('snowbell'),friends);
+  assert.deepEqual(classmates('maodie'),['leopard','snowbell']);
+  assert.ok(classmates('taffy').includes('berry'));
+  const relay=relayOnPick(['snowbell'],'snowbell');
+  assert.deepEqual(new Set(relay.map(([id])=>id)),new Set(['snowbell',...friends]));
+  for(const friend of friends){
+    assert.ok(classmates(friend).includes('snowbell'));
+    const story=relayOnPick(['snowbell',friend],friend);
+    assert.deepEqual(new Set(story.map(([id])=>id)),new Set(['snowbell',friend]));
+    assert.equal(relayOnPick([friend,'snowbell'],'snowbell'),story);
+  }
+  assert.equal(relayOnPick(['maodie'],'maodie'),null);
+  assert.equal(relayOnPick(['snowbell','berry'],'berry'),null);
+});
+
+test('每两段熟人和全班各演一次，每十段五组熟人各一次，同组抽完才重排',()=>{
   const students = new Set(RELEASED);
   const {recess,...favorites} = conversations;
   for (const roll of [0,.4,.999]) {
@@ -84,9 +101,10 @@ test('每两段熟人和全班各演一次，每八段三对搭档与五人组�
     for (let index=0;index<stories.length;index+=2) {
       assert.notEqual(recess.includes(stories[index]),recess.includes(stories[index+1]));
     }
-    for (let index=0;index<stories.length;index+=8) {
+    const cycle=Object.keys(favorites).length*2;
+    for (let index=0;index+cycle<=stories.length;index+=cycle) {
       for (const group of Object.values(favorites)) {
-        assert.equal(stories.slice(index,index+8).filter(lines=>group.includes(lines)).length,1);
+        assert.equal(stories.slice(index,index+cycle).filter(lines=>group.includes(lines)).length,1);
       }
     }
     for (const group of Object.values(conversations)) {

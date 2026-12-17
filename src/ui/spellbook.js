@@ -3,7 +3,7 @@ import { RELEASED, studioRole } from '../roles.js';
 import { STATION_BOSSES } from '../cast.js';
 import { CAMPAIGN_MAPS } from '../campaign/route.js';
 import { monsters } from '../campaign/monsters.js';
-import { conversations, caught } from '../classroom/interactions.js';
+import { classmates, caught } from '../classroom/interactions.js';
 import { clips, voicePool } from '../studio/voices.js';
 import { comboKey } from '../spells/core.js';
 import { label } from '../keybinds.js';
@@ -16,8 +16,6 @@ import { playUiSound } from '../soundBank.js';
 import { BOOK_CSS } from './bookStyle.js';
 
 const students = RELEASED.map(look=>studioRole('master',look));
-const groups = Object.entries(conversations).filter(([name])=>name!=='recess')
-  .map(([,stories])=>new Set(stories.flat().map(([look])=>look)));
 const tabs = [['student','人物','group'],['enemy','敌人','enemy'],['skill','技能','haste']];
 const pages = [...CAMPAIGN_MAPS.map(map=>monsters[map.id-1]),STATION_BOSSES];
 const tips = ['绕着跑，聚成一团再打。','边走边打，别被堵在角落。','绕过盾牌，从背面打。','等它靠近，侧移绕背。',
@@ -78,13 +76,12 @@ export function createSpellbook(root,options={}) {
   }
   function studentPage() {
     const {look,name,shortName,ult,color} = student;
-    const peers = groups.find(group=>group.has(look));
-    const friends = students.filter(role=>role!==student && peers?.has(role.look));
+    const friends = classmates(look).map(id=>students.find(role=>role.look===id)).filter(Boolean);
     const rival = STATION_BOSSES.find(boss=>boss.student===look);
     const costume = name.split('·').slice(1).join('·');
     const canSpeak = voicePool(look).length && !options.muted?.();
     left.innerHTML = `${heading('全班点名',students.length+' 人')}<div class="sugar-roll">${students.map(role=>faceButton(role,student)).join('')}</div>
-      <div class="sugar-pals">${friends.length ? `常一起闹 ${friends.map(role=>faceButton(role)).join('')}` : `「${caught[look] || student.menuLines[0]}」`}</div>`;
+      <div class="sugar-pals">${friends.length ? `好朋友 ${friends.map(role=>faceButton(role)).join('')}` : `「${caught[look] || student.menuLines[0]}」`}</div>`;
     right.style.setProperty('--tone',color);
     right.innerHTML = `<div class="sugar-title">${badgeIcon(look)}${shortName}${costume ? `<small>${costume}</small>` : ''}</div>
       <div class="sugar-stage"><div class="sugar-preview"></div><button data-react title="${canSpeak ? '听语音' : '换表情'}">${sticker(canSpeak ? 'voice' : 'star')}${canSpeak ? '听听' : '表情'}</button>

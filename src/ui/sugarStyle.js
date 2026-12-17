@@ -19,96 +19,128 @@ export const SUGAR_CSS = `
 @keyframes hmBossRageFace{to{transform:rotate(5deg) scale(1.08);filter:drop-shadow(0 0 10px rgba(255,78,98,.85))}}
 @keyframes hmDockHurt{0%{transform:translateX(0)}22%{transform:translateX(-4px)}50%{transform:translateX(4px)}78%{transform:translateX(-2px)}100%{transform:none}}
 @keyframes hmDockOverload{from{transform:translateX(-3px) rotate(-3deg)}to{transform:translateX(3px) rotate(3deg)}}
-.hm-ui{--pk:#30213f;--pgold:#ffcf43;--pac:#9a3d49}
-.hm-ui .hm-hearts [data-hero]{border-radius:26px;background:linear-gradient(#fffcf2,#fff2cf);box-shadow:0 0 0 2px #30213f,0 3px 0 2px #30213f,inset 0 -3px #e7c498}
+.hm-ui{--pk:#38223d;--pgold:#ffcf43;--pac:#9a3d49;--cream:linear-gradient(174deg,#fffef4 5%,#fff5d9 75%,#ffe8bd);--rim:inset 0 -3px #f0ce98,0 0 0 2px var(--pk),0 3px 0 2px var(--pk),0 6px 10px #37204632;--hud-gap:16px;--hud-side:174px;--dock-size:62px;--dock-base:21px}
+.hm-ui .hm-vitals{top:var(--hud-gap);left:var(--hud-gap);width:var(--hud-side)}
+.hm-ui .hm-hearts{gap:10px}
+.hm-ui .hm-hearts [data-hero]{border-radius:24px 16px 16px 24px;background:var(--cream);box-shadow:var(--rim);padding:4px 12px 5px 4px;gap:9px}
 .hm-ui .hm-hearts [data-hero].me{display:none}
-.hm-ui .hm-medal{background:conic-gradient(#ffc923 calc(var(--e,0)*1%),#685976 0)}
+.hm-ui .hm-hearts [data-hero].down{background:linear-gradient(#efe5de,#e1d1c6);box-shadow:inset 0 -3px #b8a5a3,0 0 0 2px var(--pk),0 3px 0 2px var(--pk)}
+.hm-ui .hm-medal{background:conic-gradient(#ffbf27 calc(var(--e,0)*1%),var(--seat) 0)}
 .hm-ui .hm-medal span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff9e6;overflow:visible;filter:none}
 .hm-ui .hm-medal svg.hm-badge{display:block;width:100%;height:100%;filter:none}
-.hm-ui .hm-medal img.hm-badge{display:block;width:118%;height:118%;object-fit:contain;filter:none}
-.hm-ui .hm-medal b{position:absolute;right:-2px;bottom:-2px;z-index:2;width:14px;height:14px;font:900 10px/1 system-ui;background:var(--seat);color:#30213f}
+.hm-ui .hm-medal img.hm-badge{display:block;width:117%;height:117%;object-fit:contain;filter:none}
+.hm-ui .hm-medal b{position:absolute;right:-3px;bottom:-3px;z-index:2;width:14px;height:14px;font:900 10px/1 system-ui;background:var(--seat);color:var(--pk)}
+.hm-ui .hm-hero-tag b{font-size:15px;letter-spacing:.3px}
+.hm-ui .hm-hearts .ult .hm-hero-tag b::after{content:'✦';margin-left:6px;color:#ffb800;-webkit-text-stroke:2px #763c27;paint-order:stroke fill}
 .hm-ui .down .hm-medal span{filter:grayscale(1)}
 .hm-ui .hm-hearts .down .hm-medal::after{z-index:3}
 .hm-ui img.hm-avatar-head{transform-origin:50% 66%;animation:hmAvatarSway var(--sway-t,2.9s) ease-in-out var(--sway-d,0s) infinite}
 .hm-ui .down .hm-medal img.hm-avatar-head,.hm-ui .hm-dock-hero.down .hm-dock-avatar img.hm-avatar-head{animation:none}
-.hm-ui .hm-wave-status{background:linear-gradient(#fffef3,#ffefc8);box-shadow:0 0 0 2px #30213f,0 3px 0 2px #30213f;border-radius:20px;gap:4px;padding:6px 18px 7px}
-.hm-ui .hm-wave-status.is-break{background:linear-gradient(#fff9d1,#ffe18f);box-shadow:0 0 0 2px #30213f,0 3px 0 2px #30213f,0 0 0 5px rgba(255,209,79,.32)}
+.hm-ui .hm-wave-status{position:absolute;left:calc(50vw - var(--hud-gap));top:0;transform:translateX(-50%);width:max-content;min-width:0;max-width:calc(100vw - 2 * var(--hud-side) - 60px);margin:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 10px 9px 14px;border-radius:22px;filter:none;background:var(--cream);box-shadow:var(--rim)}
+.hm-ui .hm-wave-status.is-break{background:linear-gradient(#fff7d4,#ffe59a)}
 .hm-ui .hm-wave-status:before,.hm-ui .hm-wave-status:after{display:none}
-.hm-ui .hm-wave-status b{font-size:18px;line-height:1.15;letter-spacing:.5px;color:#30213f}
-.hm-ui .hm-wave-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px}
-.hm-ui .hm-wave-status small{display:inline-flex;align-items:center;font-size:12.5px;line-height:1.2;color:#563a62;white-space:nowrap}
-.hm-ui .hm-stages:not([hidden])+small::before{content:'·';margin-right:7px;opacity:.45;font-weight:900}
-.hm-ui .hm-stages{display:inline-flex;align-items:center;justify-content:center;gap:1px}
-.hm-ui .hm-stages .hm-sticker{width:17px;height:17px;filter:none}
-.hm-ui .hm-stages .hm-sticker.ahead{opacity:.56;filter:grayscale(1);scale:.8}
-.hm-ui .hm-stages .hm-sticker.now{scale:1.2;rotate:9deg;filter:drop-shadow(0 1px 1px #f98e32)}
+.hm-ui .hm-wave-status b{font-size:17px;line-height:1.15;letter-spacing:.5px;color:var(--pk);white-space:nowrap;background:linear-gradient(transparent 64%,#ffe298 64%);rotate:-1deg}
+.hm-ui .hm-wave-meta,.hm-ui .hm-stages,.hm-ui .hm-count{display:flex;align-items:center;justify-content:center}
+.hm-ui .hm-wave-meta{gap:12px}
+.hm-ui .hm-wave-status small{font-size:13px;line-height:1.2;color:#64304a;white-space:nowrap}
+.hm-ui .hm-count{gap:4px;padding:3px 8px 3px 5px;background:#ffdbd3;border-radius:14px;box-shadow:inset 0 -2px #f2ac9c}
+.hm-ui .hm-count .hm-sticker{width:18px;height:18px;rotate:-10deg}
+.hm-ui .incoming .hm-count{background:#ffce64;animation:hmStarPop .35s ease-out}
+.hm-ui .is-break .hm-count{background:#a9f2db;box-shadow:inset 0 -2px #70c9ac;padding-inline:8px}
+.hm-ui .is-break .hm-count svg{display:none}
+.hm-ui .hm-stages{gap:2px}
+.hm-ui .hm-stages .hm-sticker{width:18px;height:18px;filter:none}
+.hm-ui .hm-stages .hm-sticker.ahead{opacity:.5;filter:grayscale(.8);scale:.77}
+.hm-ui .hm-stages .hm-sticker.now{scale:1.23;rotate:9deg;filter:drop-shadow(0 1px 1px #fa922d)}
 .hm-ui .hm-stages .hm-sticker.just-cleared{animation:hmStarPop .58s cubic-bezier(.2,1.5,.4,1) both}
-.hm-ui .hm-campaign-status{display:inline-flex;align-items:center;max-width:none;margin:0;padding:1px 8px;border-radius:999px;background:rgba(21,95,99,.11);border:1.5px solid rgba(21,95,99,.24);color:#155f63;font:700 11.5px/1.35 var(--hm-body);white-space:nowrap}
-.hm-ui .hm-campaign-status[hidden]{display:none}
-.hm-ui .hm-campaign-status.warning{background:#ffe1dc;border-color:#d64538;color:#ad261b}
-.hm-ui .hm-bossbar{border-radius:0;background:none;padding:0;min-height:0;box-shadow:none}
+.hm-ui .hm-campaign-status{position:absolute;top:calc(100% + 5px);background:#dcfff1;border:2px solid var(--pk);box-shadow:0 2px var(--pk);color:#18575b;font:700 13px/1.25 var(--hm-body);border-radius:15px;padding:3px 13px;margin:0;max-width:none;white-space:nowrap}
+.hm-ui .hm-campaign-status.warning{background:#ffdad0;color:#a32028}
+.hm-ui .hm-bossbar{left:50%;top:calc(var(--hud-gap) + 56px);width:min(490px,calc(100% - 2 * var(--hud-side) - 72px));gap:4px 7px;background:none;padding:0;box-shadow:none}
+.hm-ui .hm-combat-hud:has(.hm-campaign-status:not([hidden])) .hm-bossbar{margin-top:29px}
 .hm-ui .hm-bossbar.is-hurt{animation:hmBossHurt .22s ease-out}
-.hm-ui .hm-bossbar b{letter-spacing:1.5px;font-size:22px;color:#fff8de}
-.hm-ui .hm-bossbar.is-rage b{color:#ffe066}
-.hm-ui .hm-boss-face{position:relative;left:auto;top:auto;translate:none;width:82px;height:82px;overflow:visible;border-radius:0;border:0;background:none;display:grid;place-items:center;box-shadow:none;margin:-6px -4px -10px -6px;transform:rotate(-7deg);transition:transform .18s cubic-bezier(.22,1.6,.4,1),filter .18s}
+.hm-ui .hm-bossbar b,.hm-ui .hm-bossbar small{letter-spacing:.5px;font-size:18px;color:#fff9dc;filter:drop-shadow(0 1px 0 #32203b);-webkit-text-stroke:3.5px #32203b;paint-order:stroke fill;padding:2px 3px;line-height:1.15}
+.hm-ui .hm-bossbar small{font-size:15px;-webkit-text-stroke-width:3px}
+.hm-ui .hm-bossbar.is-rage b,.hm-ui .hm-bossbar.casting b{color:#ffe485}
+.hm-ui .hm-boss-face{position:relative;left:auto;top:auto;translate:none;width:65px;height:65px;overflow:visible;border-radius:0;border:0;background:none;display:grid;place-items:center;box-shadow:none;margin:-15px 0 -11px -10px;transform:rotate(-7deg);transition:transform .18s cubic-bezier(.22,1.6,.4,1)}
 .hm-ui .hm-boss-face svg{width:64%;height:64%;filter:drop-shadow(0 3px 0 #2b1f3d)}
-.hm-ui .hm-boss-face img.hm-boss-portrait{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(24,10,44,.22))}
-.hm-ui .hm-boss-face[data-mood=shock]{transform:rotate(-16deg) scale(1.14)}
-.hm-ui .hm-bossbar.is-rage .hm-boss-face{background:none;animation:hmBossRageFace .48s ease-in-out infinite alternate}
-.hm-ui .hm-bossbar [role="meter"]{background:#34233f;border:3px solid #2b1f3d;box-shadow:0 4px 0 #2b1f3d,0 10px 18px rgba(24,10,44,.24),inset 0 3px 0 rgba(0,0,0,.32)}
-.hm-ui .hm-bossbar [role="meter"]::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,248,222,.5);pointer-events:none;z-index:2}
-.hm-ui .hm-bossbar i{position:relative;background:linear-gradient(180deg,#ff9eab 0%,#ff5570 42%,#d8264e 100%);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(90,10,32,.35)}
-.hm-ui .hm-bossbar.is-hurt i{filter:brightness(1.22)}
-.hm-ui .hm-bossbar.is-rage i{background:linear-gradient(180deg,#ffe07d 0%,#ff6b3d 42%,#d91c3e 100%)}
-.hm-ui .hm-debug button,.hm-ui .hm-keys{border-radius:22px}
-.hm-ui .hm-dock{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;align-items:center;gap:11px;padding:9px 16px 10px 12px;border-radius:26px;border:3px solid #30213f;background:linear-gradient(180deg,#fffdf4 0%,#fff2cc 72%,#f7dfa9 100%);box-shadow:0 5px 0 #30213f,0 12px 24px rgba(28,14,46,.28),inset 0 2px 0 #fffef9,inset 0 -4px 0 #e6bd7c;max-width:calc(100vw - 20px);pointer-events:none}
+.hm-ui .hm-boss-face img.hm-boss-portrait{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 3px 4px #36162545)}
+.hm-ui .hm-boss-face[data-mood=shock]{transform:rotate(-13deg) scale(1.08)}
+.hm-ui .hm-bossbar.is-rage .hm-boss-face{animation:hmBossRageFace .48s ease-in-out infinite alternate}
+.hm-ui .hm-bossbar [role="meter"]{background:#65475c;border:2px solid var(--pk);height:14px;margin:0;box-shadow:0 2px var(--pk),0 4px 5px #30163a38}
+.hm-ui .hm-bossbar [role="meter"]::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#52234455 calc(10% - 2px) 10%),linear-gradient(90deg,transparent 49.6%,#fff8dc 49.6% 50.4%,transparent 50.4%)}
+.hm-ui .hm-bossbar i{background:linear-gradient(#ffabb2,#ff5678 48%,#e1354f);box-shadow:inset 0 2px #ffffff70}
+.hm-ui .hm-bossbar.is-hurt i{filter:brightness(1.18)}
+.hm-ui .hm-bossbar.is-rage i{background:linear-gradient(#ffe07d,#ff743d 48%,#d91c3e)}
+.hm-ui .hm-bossbar.casting b{background:linear-gradient(#ffd74e,#ffd74e) left bottom/var(--charge,0%) 2px no-repeat}
+.hm-ui .hm-bossbar.casting b:before{content:'!';display:inline-block;padding:0 .35em;background:#da364d;color:#fff8da;border-radius:50%;margin-right:.3em;rotate:-10deg;font:bold .88em/1.1 system-ui;-webkit-text-stroke:0;box-shadow:0 0 0 1.5px var(--pk)}
+.hm-ui.hm-in-game .hm-debug{inset:var(--hud-gap) var(--hud-gap) auto auto;gap:9px;max-width:calc(100vw - 36px);flex-wrap:wrap;justify-content:flex-end}
+.hm-ui.hm-in-game .hm-debug button,.hm-ui.hm-in-game .hm-debug button.mute{border-radius:50%;padding:0;width:37px;height:37px;justify-content:center;box-shadow:var(--rim);background:var(--cream)}
+.hm-ui.hm-in-game .hm-debug button:hover{background:#ffe69d;transform:translateY(-2px) rotate(5deg)}
+.hm-ui.hm-in-game .hm-debug button:active{transform:translateY(2px)}
+.hm-ui.hm-in-game .hm-debug button svg{width:23px;height:23px;filter:none}
+.hm-ui .hm-debug [data-act=help]{display:none}
+.hm-ui.hm-in-game .hm-debug :is([data-act=help],[data-act=reset],[data-act=squash]){display:flex;width:auto;min-width:37px;gap:6px;padding:0 10px;font:400 14px/1 var(--hm-body);border-radius:25px}
+.hm-ui.hm-in-game .hm-debug [aria-expanded=true]{background:#ffe590}
+.hm-ui.hm-in-game .hm-debug [data-act=help] kbd{display:grid;box-shadow:none;border:1.5px solid var(--pk);background:#fffaf0}
+.hm-ui .hm-keys,.hm-ui .hm-revive{border-radius:18px;background:var(--cream);box-shadow:var(--rim);bottom:calc(var(--dock-size) + var(--dock-base) + 32px);padding:8px 14px 11px}
+.hm-ui .hm-keys div{justify-content:center;gap:8px 13px}
+.hm-ui .hm-keys span{margin:0;display:flex;align-items:center;gap:5px}
+.hm-ui .hm-keys kbd{font-size:12px;font-family:var(--hm-body);min-width:20px;padding:0 5px}
+.hm-ui .hm-revive,.hm-ui .hm-revive.progressing{left:50%;top:auto;max-width:calc(100% - 32px);transform:translateX(-50%)}
+.hm-ui .hm-revive-progress i{background:linear-gradient(90deg,#ffab40,#23c99a)}
+.hm-ui .hm-dock{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:var(--dock-base);height:calc(var(--dock-size) + 5px);z-index:12;align-items:center;gap:17px;padding:0 2px 2px 7px;border-radius:50px;background:var(--cream);box-shadow:inset 0 2px white,inset 0 -4px #edc389,0 0 0 2.5px var(--pk),0 4px 0 2.5px var(--pk),0 9px 16px #30163a44;color:var(--pk);pointer-events:none}
 .hm-ui.hm-in-game .hm-dock{display:flex}
-.hm-ui .hm-dock-els{display:flex;align-items:center;gap:7px;flex:none}
-.hm-ui .hm-dock-el{position:relative;width:52px;height:54px;border-radius:15px;border:2.5px solid #30213f;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#fffef5) 0%,color-mix(in srgb,var(--c) 76%,#fff8dc) 100%);box-shadow:0 3px 0 #30213f,inset 0 2px 0 rgba(255,255,255,.78),inset 0 -3px 0 rgba(48,33,63,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding-top:11px;transition:transform .14s ease,box-shadow .14s ease}
-.hm-ui .hm-dock-el kbd{position:absolute;top:-7px;left:50%;transform:translateX(-50%);min-width:21px;height:18px;padding:0 5px;border-radius:7px;background:#fffdf4;color:#30213f;border:2px solid #30213f;box-shadow:0 2px 0 #30213f;font:900 11px/1 ui-monospace,Consolas,monospace}
-.hm-ui .hm-dock-el .hm-spell-icon{width:22px;height:22px;display:block;filter:drop-shadow(0 1px 0 rgba(48,33,63,.35))}
-.hm-ui .hm-dock-el span{font:700 12px/1 var(--hm-body);color:#30213f}
-.hm-ui .hm-dock-el.loaded{transform:translateY(-3px);box-shadow:0 5px 0 #30213f,0 0 0 3px #ffe26a,0 0 12px color-mix(in srgb,var(--c) 70%,transparent)}
-.hm-ui .hm-dock-el.double::after{content:'×2';position:absolute;right:-5px;bottom:-5px;padding:1px 4px;border-radius:99px;background:#ffdf5d;color:#30213f;border:1.8px solid #30213f;font:900 10px/1 Arial,sans-serif}
-.hm-ui .hm-dock-sep{display:block;width:2.5px;height:38px;border-radius:99px;background:rgba(48,33,63,.22);flex:none}
-.hm-ui .hm-dock-slots{display:flex;align-items:center;gap:7px;flex:none}
-.hm-ui .hm-dock-slot{position:relative;width:28px;height:48px;border-radius:14px;border:2.5px solid #30213f;background:linear-gradient(180deg,#3c2b4f 0%,#2a1d3a 100%);box-shadow:inset 0 3px 4px rgba(0,0,0,.38),0 2px 0 rgba(255,255,255,.55);display:grid;place-items:center;transition:transform .14s ease,background .16s ease}
-.hm-ui .hm-dock-slot::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:4px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.08))}
-.hm-ui .hm-dock-slot.filled{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#fffef8),var(--c));box-shadow:0 2px 0 #30213f,inset 0 2px 0 rgba(255,255,255,.72),0 0 10px color-mix(in srgb,var(--c) 55%,transparent);transform:translateY(-1px)}
-.hm-ui .hm-dock-slot.filled::before{display:none}
-.hm-ui .hm-dock-slot .hm-spell-icon{width:21px;height:21px;display:block}
-.hm-ui .hm-dock-slots.overload{animation:hmDockOverload .08s ease-in-out infinite alternate}
-.hm-ui .hm-dock-slots.overload .hm-dock-slot{border-color:#d12946;box-shadow:0 0 0 2px #ff5470,0 0 12px rgba(255,64,98,.75)}
-.hm-ui .hm-dock-ult{display:flex;align-items:center;justify-content:center;padding:0 2px;flex:none}
-.hm-ui .hm-dock .hm-ult{width:54px;height:54px;margin-top:0;background:conic-gradient(#ffbe2e calc(var(--p,0)*1%),#d9c8a6 0);box-shadow:0 0 0 2.5px #30213f,0 3px 0 2.5px #30213f}
-.hm-ui .hm-dock .hm-ult i{inset:5px;background:#fffaf0;box-shadow:0 0 0 2.2px #30213f}
-.hm-ui .hm-dock .hm-ult-icon{position:absolute;inset:5px;z-index:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;opacity:.92;transition:transform .16s ease,opacity .16s ease,filter .16s ease,box-shadow .16s ease}
-.hm-ui .hm-dock .hm-ult-icon svg{width:100%;height:100%;display:block}
-.hm-ui .hm-dock .hm-ult b{position:absolute;top:-4px;right:-4px;z-index:2;transform:none;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;border-radius:7px;background:#fffdf4;color:#30213f;border:2px solid #30213f;box-shadow:0 1.5px 0 #30213f;font:900 11px/1 ui-monospace,Consolas,monospace;max-width:34px;overflow:hidden;text-overflow:ellipsis}
-.hm-ui .hm-dock .hm-ult::after{z-index:2;bottom:-6px;font:700 10px/13px var(--hm-body);color:#30213f;background:#fff4ce;box-shadow:0 0 0 1.8px #30213f;padding:0 6px}
-.hm-ui .hm-dock .hm-ult.ready{background:conic-gradient(#3ce0a8 100%,#3ce0a8 0)}
-.hm-ui .hm-dock .hm-ult.ready i{background:#ffe169}
-.hm-ui .hm-dock .hm-ult.ready .hm-ult-icon{opacity:1;box-shadow:inset 0 0 0 2.5px #ffe566;filter:saturate(1.1)}
-.hm-ui .hm-dock .hm-ult.ready::after{background:#5ef0bd;color:#193b32}
-.hm-ui .hm-dock .hm-ult.cd .hm-ult-icon{opacity:.52;filter:grayscale(.78)}
-.hm-ui .hm-dock .hm-ult.cd::after{background:#ffd2c2;color:#7a2232}
-.hm-ui .hm-dock-hero{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:204px;flex:1 1 204px;padding-left:2px}
+.hm-ui .hm-dock-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px 10px;width:213px}
 .hm-ui .hm-dock-hero.hurt{animation:hmDockHurt .34s ease-out}
-.hm-ui .hm-dock-meta{display:flex;align-items:center;gap:6px}
-.hm-ui .hm-dock-avatar{width:34px;height:34px;border-radius:0;border:0;background:none;box-shadow:none;overflow:visible;margin:-6px -1px -5px -2px;flex:none;display:grid;place-items:center}
-.hm-ui .hm-dock-avatar svg,.hm-ui .hm-dock-avatar img.hm-badge{width:100%;height:100%;object-fit:contain;display:block}
-.hm-ui .hm-dock-name{font:400 17px/1 var(--hm-hand);color:#30213f;letter-spacing:.5px;white-space:nowrap}
-.hm-ui .hm-dock-shield{font:700 11px/1 var(--hm-body);font-style:normal;padding:2px 7px;border-radius:99px;border:1.8px solid #30213f;background:linear-gradient(180deg,#b8eeff,#62c4ff);color:#193152;box-shadow:0 1.5px 0 #30213f;white-space:nowrap}
-.hm-ui .hm-dock-hpnum{margin-left:auto;font:900 15px/1 var(--hm-body);color:#30213f;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hm-ui .hm-dock-hpbar{position:relative;width:100%;height:16px;border-radius:999px;border:2.5px solid #30213f;background:#362545;box-shadow:inset 0 2.5px 0 rgba(0,0,0,.35),0 2px 0 #30213f;overflow:hidden}
-.hm-ui .hm-dock-hpbar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(180deg,#98ffd0 0%,#44dd9a 48%,#22b878 100%);box-shadow:inset 0 2.5px 0 rgba(255,255,255,.52),inset 0 -2.5px 0 rgba(14,82,58,.28);transition:width .18s cubic-bezier(.22,1,.36,1)}
-.hm-ui .hm-dock-hpbar::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n,6) - 2px),rgba(48,33,63,.55) calc(100%/var(--n,6) - 2px) calc(100%/var(--n,6)))}
-.hm-ui .hm-dock-hero.low:not(.down) .hm-dock-hpbar i{background:linear-gradient(180deg,#ffb899 0%,#ff6355 50%,#d42a3a 100%);animation:hmBlink .45s ease-in-out infinite alternate}
-.hm-ui .hm-dock-hero.down .hm-dock-hpbar i{background:#7b728c}
-.hm-ui .hm-dock-hero.down .hm-dock-hpbar::after{display:none}
-.hm-ui .hm-dock-hero.down .hm-dock-avatar{filter:grayscale(1) brightness(.85)}
-.hm-ui .hm-dock-hero.shielded .hm-dock-hpbar{box-shadow:inset 0 2.5px 0 rgba(0,0,0,.35),0 0 0 2.5px #6cd0ff,0 0 12px rgba(108,208,255,.75)}
-.hm-ui .hm-dock-hero.shield-low .hm-dock-shield{animation:hmBlink .3s ease-in-out infinite alternate}
+.hm-ui .hm-dock-avatar{grid-row:1/3;display:grid;place-items:center;width:73px;height:73px;margin:-22px 0 -6px -7px;rotate:-6deg;filter:drop-shadow(0 3px 2px #5f2a4d50)}
+.hm-ui .hm-dock-avatar .hm-badge{width:100%;height:100%;object-fit:contain;display:block}
+.hm-ui .hm-dock-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap}
+.hm-ui .hm-dock-name{font:400 18px/1.2 var(--hm-hand);text-overflow:ellipsis;overflow:hidden}
+.hm-ui .hm-dock-hpnum{font:900 15px/1 Arial,var(--hm-body);font-variant-numeric:tabular-nums}
+.hm-ui .hm-dock-shield{position:absolute;right:0;bottom:calc(100% + 10px);border-radius:16px;background:linear-gradient(90deg,#7ee6ff var(--s),#fffdf4 var(--s));font:700 12px var(--hm-body);padding:1px 8px;box-shadow:0 0 0 2px var(--pk),0 2px 0 2px var(--pk)}
+.hm-ui .hm-dock-hpbar{position:relative;overflow:hidden;height:15px;border:2px solid var(--pk);border-radius:10px;background:#684c64;box-shadow:0 1px var(--pk)}
+.hm-ui .hm-dock-hpbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(#acffda,#45dfad 48%,#18b887);transition:width .16s ease-out}
+.hm-ui .hm-dock-hpbar::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n,6) - 2px),#38223d96 calc(100%/var(--n,6) - 2px) calc(100%/var(--n,6)))}
+.hm-ui .hm-dock-hero.low:not(.down) .hm-dock-hpbar i{background:linear-gradient(#ffb899,#ff6355 50%,#d42a3a)}
+.hm-ui .hm-dock-hero.low .hm-dock-hpnum,.hm-ui .hm-dock-hero.down .hm-dock-hpnum{color:#b42846}
+.hm-ui .hm-dock-hero.down .hm-dock-avatar{filter:grayscale(1)}
+.hm-ui .hm-dock-hero.shielded .hm-dock-hpbar{box-shadow:0 0 0 2px #6cd0ff,0 0 8px #59bbff}
+.hm-ui .hm-dock .hm-ult{width:var(--dock-size);height:var(--dock-size);background:conic-gradient(#ffbf24 calc(var(--p,0)*1%),#dbc9ad 0);box-shadow:0 0 0 2.5px var(--pk),0 3px 0 2.5px var(--pk)}
+.hm-ui .hm-dock .hm-ult i{inset:5px;box-shadow:0 0 0 2px var(--pk)}
+.hm-ui .hm-dock .hm-ult-icon{position:absolute;inset:5px;border-radius:50%;overflow:hidden;display:grid}
+.hm-ui .hm-dock .hm-ult-icon svg{width:100%;height:100%}
+.hm-ui .hm-dock .hm-ult b{position:absolute;bottom:-3px;right:-5px;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;max-width:42px;transform:none;border-radius:7px;background:#fffaf0;color:var(--pk);border:2px solid var(--pk);box-shadow:0 1px var(--pk);font:900 14px/1 Consolas,monospace}
+.hm-ui .hm-dock .hm-ult:not(.cd):not(.ready)::after{display:none}
+.hm-ui .hm-dock .hm-ult:is(.ready,.cd)::after{bottom:calc(100% + 4px);background:#ffe15f;padding:2px 7px;font:700 12px/1.1 var(--hm-body);box-shadow:0 0 0 2px var(--pk)}
+.hm-ui .hm-dock .hm-ult.ready{background:#ffd23a}
+.hm-ui .hm-dock .hm-ult.ready b{background:#81f2c8}
+.hm-ui .hm-dock .hm-ult.cd .hm-ult-icon{filter:grayscale(.8)}
+.hm-ui .hm-dock .hm-ult.cd::after{background:#ffd3bd}
+.hm-ui .hm-dock-els,.hm-ui .hm-dock-slots{display:flex;align-items:center;gap:9px}
+.hm-ui .hm-dock-els{padding-left:16px;border-left:2px solid #ad8b634c}
+.hm-ui .hm-dock-el{position:relative;display:grid;place-items:center;width:48px;height:46px;border:2px solid var(--pk);border-radius:13px;background:linear-gradient(#fff9,transparent),color-mix(in srgb,var(--c) 69%,#fff3db);box-shadow:0 3px var(--pk),inset 0 2px #fffc,inset 0 -3px #44254933;transition:box-shadow .15s,translate .15s}
+.hm-ui .hm-dock-el kbd{position:absolute;bottom:-5px;right:-4px;z-index:1;min-width:21px;height:21px;padding:0 3px;border-radius:7px;border:2px solid var(--pk);box-shadow:0 1px var(--pk);background:#fffdf4;color:var(--pk);font:900 14px/1 Consolas,monospace}
+.hm-ui .hm-dock .hm-dock-el kbd.long-key,.hm-ui .hm-dock .hm-ult b.long-key{font-size:10px;max-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-ui .hm-dock-el .hm-spell-icon{width:32px;height:32px;display:block;translate:-2px -2px;filter:drop-shadow(0 1px 0 white)}
+.hm-ui .hm-dock-el span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.hm-ui .hm-dock-el.loaded{translate:0 -4px;box-shadow:0 3px var(--pk),0 0 0 3px #ffcf3d,0 3px 10px #ffac36}
+.hm-ui .hm-dock-el.loaded kbd{background:#ffe476}
+.hm-ui .hm-dock .hm-ult.ready:before{content:'✦';position:absolute;left:-10px;top:0;color:#ffda43;font:900 19px/1 system-ui;-webkit-text-stroke:3px var(--pk);paint-order:stroke fill;rotate:-12deg}
+.hm-ui .hm-hpbar.ally:not(.down,.low) .hm-hpbar-track i{background:linear-gradient(#92ffdc,#1dc594)}
+.hm-ui .hm-hpbar.foe .hm-hpbar-track i{background:linear-gradient(#ff92a3,#ed3454)}
+.hm-ui .hm-hpbar b{font-size:12px;letter-spacing:.25px;color:#fff9e6}
+.hm-ui .hm-hpbar.casting b{color:var(--seat)}
+.hm-ui .hm-dock-el.double::after{content:'×2';position:absolute;right:-3px;top:-6px;padding:0 4px;border-radius:9px;background:#ffdf5d;box-shadow:0 0 0 1.5px var(--pk);font:900 10px/1.3 system-ui}
+.hm-ui .hm-dock-slots{gap:4px;border-radius:24px;background:#ead1a55c;padding:5px 6px;color:#906342;font:900 14px/1 Arial,sans-serif}
+.hm-ui .hm-dock-slot{width:29px;height:29px;border:2px dashed #a3815c;border-radius:50%;display:grid;place-items:center;background:#d9b58554}
+.hm-ui .hm-dock-slot.filled{background:color-mix(in srgb,var(--c) 20%,white);border:2px solid var(--pk);box-shadow:0 1px var(--pk)}
+.hm-ui .hm-dock-slot .hm-spell-icon{width:23px;height:23px}
+.hm-ui .hm-dock-slots.overload{animation:hmDockOverload .09s ease-in-out infinite alternate}
+.hm-ui .hm-dock-slots.overload .hm-dock-slot{border-color:#ba2543;background:#ffa899}
+@media(prefers-reduced-motion:no-preference){
+ .hm-ui .hm-dock-slot.filled .hm-spell-icon{animation:hmCastIn .22s ease-out}
+ :root:not([data-no-flash=true]) .hm-ui .hm-dock-hero.shield-low .hm-dock-shield{animation:hmBlink .42s ease-in-out infinite alternate}
+}
 .hm-ui .hm-wave{top:50%;left:50%;transform:translate(-50%,-50%);padding:0;border:0;border-radius:0;background:none;color:#2b1f3d;filter:none;box-shadow:none;gap:0}
 .hm-ui.hm-has-boss .hm-wave{top:52%}
 .hm-ui .hm-wave::before,.hm-ui .hm-wave::after{display:none}
@@ -118,7 +150,7 @@ export const SUGAR_CSS = `
 .hm-ui .hm-wave-kicker{order:1;display:inline-flex;align-items:center;justify-content:center;padding:8px 28px;margin-bottom:8px;border-radius:17px;border:3.5px solid #2b1f3d;background:#64e5ca;color:#2b1f3d;white-space:nowrap;font:700 clamp(22px,3.6vh,32px)/1.05 var(--hm-hand);letter-spacing:2px;text-indent:2px;box-shadow:0 5px 0 #2b1f3d}
 .hm-ui .hm-wave.is-reinforce .hm-wave-kicker{background:#c99dff}
 .hm-ui .hm-wave.is-clear:not(.has-next) .hm-wave-kicker{background:#ffe066;font-size:clamp(24px,4vh,36px);padding:9px 32px}
-.hm-ui .hm-wave.has-next .hm-wave-kicker{background:#64e5ca}
+.hm-ui .hm-wave.has-next .hm-wave-kicker{display:none}
 .hm-ui .hm-wave:is(.is-boss,.is-boss-next) .hm-wave-kicker{background:#ff4865;color:#fff8cc}
 .hm-ui .hm-wave.has-next b{order:3;display:inline-block;margin:6px 0 12px;padding:5px 24px;border-radius:12px;background:#2b1f3d;color:#fff8e6;white-space:nowrap;font:700 clamp(18px,2.7vh,24px)/1.2 var(--hm-body);letter-spacing:2px;text-indent:2px;-webkit-text-stroke:0;filter:none;box-shadow:0 4px 0 rgba(20,10,36,.48)}
 .hm-ui .hm-wave.show.has-next b{animation:none}
@@ -207,10 +239,117 @@ export const SUGAR_CSS = `
  .hm-ui .hm-wave-next-tag{width:min(340px,90vw);font-size:18px;padding:8px 16px 2px}
  .hm-ui .hm-wave.has-next small{width:min(340px,90vw);font-size:14px;padding:1px 16px 8px}
 }
+.hm-ui .hm-wave.has-next .hm-wave-count{font-size:clamp(68px,15vh,114px);-webkit-text-stroke-width:9px;filter:drop-shadow(0 5px #2b1f3d)}
+.hm-ui .hm-wave.has-next b{font-size:16px;padding:4px 15px;rotate:-2deg}
+.hm-ui .hm-wave.has-next .hm-wave-next-tag,.hm-ui .hm-wave.has-next small{width:min(308px,86vw);padding-inline:12px;background:var(--cream)}
+.hm-ui .hm-wave.has-next .hm-wave-next-tag{font-size:20px}
+.hm-ui .hm-wave.has-next small{font-size:15px;background:#ffecca}
+.hm-ui .hm-wave:is(.is-start,.is-boss):not(.has-next){top:36%}
+.hm-ui .hm-wave:is(.is-start,.is-boss):not(.has-next) b{font-size:clamp(21px,min(6vh,4.6vw),52px);letter-spacing:1px;margin:3px 0 6px;-webkit-text-stroke-width:5px;filter:drop-shadow(0 4px #2b1f3d)}
+.hm-ui .hm-wave:is(.is-start,.is-boss) .hm-wave-kicker{font-size:clamp(14px,2.5vh,22px);padding:5px 17px;rotate:-4deg}
+.hm-ui .hm-wave:is(.is-start,.is-boss):not(.has-next) small{font-size:clamp(13px,2vh,17px);padding:5px 14px;background:var(--cream)}
+@media(max-width:1000px){
+ .hm-ui.hm-in-game .hm-debug [data-act=help] span{display:none}
+ .hm-ui.hm-in-game .hm-debug [data-act=help]{padding:0}
+ .hm-ui .hm-wave-status.incoming .hm-stages{display:none}
+}
+@media(max-width:870px),(max-height:530px){
+ .hm-ui{--hud-side:133px;--hud-gap:10px;--dock-size:46px;--dock-base:13px}
+ .hm-ui .hm-dock{gap:12px;padding-right:2px}
+ .hm-ui .hm-dock-hero{width:164px;gap:4px 5px}
+ .hm-ui .hm-dock-avatar{width:53px;height:53px}
+ .hm-ui .hm-dock-name{font-size:14px}
+ .hm-ui .hm-dock-hpnum{font-size:13px}
+ .hm-ui .hm-dock-hpbar{height:11px}
+ .hm-ui .hm-dock-el .hm-spell-icon{width:26px;height:26px}
+ .hm-ui .hm-dock-els{padding-left:11px;gap:8px}
+ .hm-ui .hm-dock-el{width:37px;height:36px;border-radius:10px}
+ .hm-ui .hm-dock-el kbd{font-size:12px;min-width:17px;height:17px;padding:0 2px;border-radius:6px}
+ .hm-ui .hm-dock-slot{width:23px;height:23px}
+ .hm-ui .hm-dock-slot .hm-spell-icon{width:19px;height:19px}
+ .hm-ui .hm-dock-slots{gap:3px;padding:4px;font-size:12px}
+ .hm-ui .hm-dock .hm-ult b{min-width:18px;height:18px;font-size:12px}
+ .hm-ui .hm-dock .hm-ult i,.hm-ui .hm-dock .hm-ult-icon{inset:4px}
+ .hm-ui .hm-hearts{gap:8px}
+ .hm-ui .hm-hearts [data-hero]{padding:2px 8px 4px 2px;gap:6px}
+ .hm-ui .hm-hero-tag b{font-size:13px}
+ .hm-ui .hm-medal{flex-basis:30px;width:30px;height:30px}
+ .hm-ui .hm-wave-status{gap:7px;padding:5px 7px 7px 10px}
+ .hm-ui .hm-wave-status b{font-size:15px}
+ .hm-ui .hm-wave-meta{gap:6px}
+ .hm-ui .hm-stages{gap:0}
+ .hm-ui .hm-stages .hm-sticker{width:14px;height:14px}
+ .hm-ui .hm-count .hm-sticker{width:15px;height:15px}
+ .hm-ui .hm-wave-status small,.hm-ui .hm-campaign-status{font-size:11px}
+ .hm-ui .hm-bossbar{top:54px;gap:3px 6px}
+ .hm-ui .hm-bossbar b{font-size:15px}
+ .hm-ui .hm-bossbar small{font-size:12px}
+ .hm-ui .hm-bossbar [role="meter"]{height:11px}
+ .hm-ui .hm-boss-face{width:47px;height:47px;margin:-10px 0 -7px -6px}
+ .hm-ui.hm-in-game .hm-debug{gap:7px}
+ .hm-ui.hm-in-game .hm-debug button,.hm-ui.hm-in-game .hm-debug button.mute{width:30px;height:30px;min-width:0}
+ .hm-ui.hm-in-game .hm-debug button svg{width:19px;height:19px}
+ .hm-ui.hm-in-game .hm-debug [data-act=help]{padding:0;min-width:30px}
+ .hm-ui.hm-in-game .hm-debug [data-act=help] kbd{padding:0;box-shadow:none;background:none;border:0;font-size:15px}
+ .hm-ui .hm-keys div{gap:7px}
+ .hm-ui .hm-dock-shield{bottom:calc(100% + 8px)}
+ .hm-ui .hm-wave.has-next .hm-wave-next-tag{font-size:16px}
+ .hm-ui .hm-wave.has-next small{font-size:13px}
+ .hm-ui .hm-wave:is(.is-start,.is-boss):not(.has-next){top:46%}
+ .hm-ui .hm-keys kbd{font-size:11px;height:17px;min-width:17px}
+}
+@media(max-width:720px){
+ .hm-ui .hm-wave-status{flex-flow:column;gap:3px;max-width:calc(100vw - 314px)}
+ .hm-ui .hm-bossbar{top:73px;width:calc(100% - 315px)}
+ .hm-ui .hm-debug [data-act=help]{font-size:0}
+ .hm-ui .hm-dock{gap:10px}
+ .hm-ui .hm-dock-els{gap:6px}
+}
+@media(max-width:555px){
+ .hm-ui{--hud-side:102px;--dock-size:40px}
+ .hm-ui .hm-wave-status{left:0;transform:none;max-width:calc(100vw - 175px);align-items:flex-start;border-radius:16px}
+ .hm-ui .hm-wave-status b{font-size:14px}
+ .hm-ui .hm-wave-status .hm-count{gap:2px;padding:2px 6px}
+ .hm-ui .hm-campaign-status{left:calc(100% + 9px);top:calc(100% - 16px);font-size:10px;padding:2px 6px}
+ .hm-ui .hm-bossbar{width:calc(100% - 143px);left:calc(50% + 52px);top:79px}
+ .hm-ui .hm-combat-hud:has(.hm-campaign-status:not([hidden])) .hm-bossbar{margin-top:0}
+ .hm-ui .hm-hearts{margin-top:66px}
+ .hm-ui .hm-hearts [data-hero]{gap:5px}
+ .hm-ui .hm-hero-tag b{font-size:11px;letter-spacing:0}
+ .hm-ui .hm-hero-tag{gap:2px}
+ .hm-ui .hm-pips{gap:0;flex-wrap:wrap}
+ .hm-ui .hm-pips i{width:10px;height:9px}
+ .hm-ui .hm-medal{width:25px;height:25px;flex-basis:25px}
+ .hm-ui .hm-medal b{width:12px;height:12px;font-size:9px}
+ .hm-ui .hm-dock{height:auto;width:min(340px,calc(100% - 26px));display:none;padding:5px 13px 9px;gap:7px 11px;justify-content:center;flex-wrap:wrap;border-radius:26px}
+ .hm-ui .hm-dock-hero{width:calc(100% - 70px)}
+ .hm-ui .hm-dock .hm-combo{order:1}
+ .hm-ui .hm-dock-els,.hm-ui .hm-dock-slots{order:2}
+ .hm-ui .hm-dock-name{font-size:15px}
+ .hm-ui .hm-dock-avatar{width:54px;height:54px;margin:-20px 0 0 -6px}
+ .hm-ui .hm-dock-els{gap:10px;border:0;padding:0}
+ .hm-ui .hm-keys,.hm-ui .hm-revive{bottom:148px}
+ .hm-ui .hm-keys div{gap:8px}
+ .hm-ui .hm-keys span{font-size:11px}
+ .hm-ui .hm-wave-status.is-break .hm-stages{display:none}
+ .hm-ui .hm-bossbar b{white-space:normal;text-wrap:balance;font-size:13px;line-height:1.25}
+ .hm-ui .hm-bossbar small{font-size:11px;letter-spacing:0}
+ .hm-ui .hm-boss-face{width:41px;height:41px;margin:-8px 0 -6px -6px}
+}
+@media(max-width:360px){
+ .hm-ui .hm-dock-els{gap:6px}
+ .hm-ui .hm-dock-el .hm-spell-icon{width:22px;height:22px}
+ .hm-ui .hm-dock-el{width:34px}
+ .hm-ui .hm-bossbar b{font-size:12px}
+ .hm-ui .hm-bossbar{gap:3px 4px}
+ .hm-ui .hm-bossbar small{font-size:10px}
+ .hm-ui .hm-wave-status .hm-sticker{width:12px;height:12px}
+ .hm-ui .hm-wave-status .hm-count svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .hm-ui .hm-dock *,.hm-ui .hm-hearts [data-hero],.hm-ui .hm-revive,.hm-ui .hm-count{animation:none!important;transition:none!important}
+}
 @media(max-width:820px),(max-height:530px){
- .hm-ui .hm-stages .hm-sticker{width:14px;height:14px}.hm-ui .hm-wave-status{padding:4px 10px;gap:2px}.hm-ui .hm-wave-status b{font-size:14px}.hm-ui .hm-wave-meta{gap:2px 6px}.hm-ui .hm-campaign-status{font-size:10.5px;padding:1px 6px}
- .hm-ui .hm-hero-tag b{font-size:13px}.hm-ui .hm-bossbar{row-gap:2px}.hm-ui .hm-bossbar b{font-size:clamp(12px,3.2vw,15px);-webkit-text-stroke-width:3.5px;padding-left:6px}.hm-ui .hm-bossbar small{font-size:12px;-webkit-text-stroke-width:3px}.hm-ui .hm-bossbar [role="meter"]{height:14px;border-width:2.5px;margin-left:-12px;box-shadow:0 3px 0 #2b1f3d,inset 0 2px 0 rgba(0,0,0,.32)}.hm-ui .hm-boss-face{width:54px;height:54px;border:0;box-shadow:none;margin:-4px -3px -6px -4px}
- .hm-ui .hm-dock{bottom:10px;gap:8px;padding:7px 11px 8px 9px;border-radius:20px;border-width:2.5px}.hm-ui .hm-dock-els{gap:5px}.hm-ui .hm-dock-el{width:40px;height:42px;border-radius:12px;padding-top:9px}.hm-ui .hm-dock-el kbd{min-width:17px;height:15px;font-size:10px;top:-6px}.hm-ui .hm-dock-el .hm-spell-icon{width:18px;height:18px}.hm-ui .hm-dock-el span{font-size:10px}.hm-ui .hm-dock-slot{width:22px;height:38px;border-radius:11px}.hm-ui .hm-dock-slot .hm-spell-icon{width:17px;height:17px}.hm-ui .hm-dock-sep{height:30px}.hm-ui .hm-dock .hm-ult{width:44px;height:44px}.hm-ui .hm-dock .hm-ult i,.hm-ui .hm-dock .hm-ult-icon{inset:4px}.hm-ui .hm-dock .hm-ult b{min-width:16px;height:16px;font-size:9.5px;border-width:1.8px;max-width:28px}.hm-ui .hm-dock-hero{min-width:146px;gap:4px}.hm-ui .hm-dock-avatar{width:28px;height:28px;margin:-4px 0 -3px -1px}.hm-ui .hm-dock-name{font-size:14px}.hm-ui .hm-dock-hpnum{font-size:13px}.hm-ui .hm-dock-hpbar{height:13px}.hm-ui .hm-keys{bottom:92px}.hm-ui .hm-revive{bottom:94px}
  .hm-ui .hm-award-card{padding:18px}.hm-ui .hm-stamp{font-size:14px;width:56px;height:56px;right:0}
 }
 @media(max-width:620px),(max-height:460px){
@@ -220,14 +359,6 @@ export const SUGAR_CSS = `
  .hm-ui .hm-wave-bar{width:min(170px,48vw);height:6px;margin-top:7px}
 }
 @media(max-width:620px){
- .hm-ui .hm-dock{flex-wrap:wrap;justify-content:center;row-gap:9px;column-gap:7px;width:min(368px,calc(100vw - 14px));padding:8px 10px 9px}
- .hm-ui .hm-dock-hero{order:-1;flex:1 0 100%;min-width:0}
- .hm-ui .hm-dock-els{gap:5px}
- .hm-ui .hm-dock-el{width:42px;height:44px}
- .hm-ui .hm-dock-sep{height:28px}
- .hm-ui .hm-dock .hm-ult{width:44px;height:44px}
- .hm-ui .hm-keys{bottom:134px;border-radius:16px}
- .hm-ui .hm-revive{bottom:136px}
  .hm-ui .hm-wave:not(.has-next) small{white-space:normal;text-wrap:balance;font-size:13.5px;padding:5px 14px}
  .hm-ui .hm-wave-next-tag,.hm-ui .hm-wave.has-next small{width:min(320px,calc(100vw - 28px));white-space:normal;text-wrap:balance}
  .hm-ui .hm-wave-next-tag{font-size:16px;border-width:3px 3px 0}
@@ -241,6 +372,12 @@ export const SUGAR_CSS = `
  .hm-ui .hm-award-head h2{font-size:23px;max-width:70%;margin:7px auto}.hm-ui .hm-earned{gap:5px}.hm-ui .hm-earned span{font-size:12px}
  .hm-ui .hm-award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-ui .hm-award-grid article{padding:10px;text-align:center}.hm-ui .hm-award-grid article div{float:none;margin:0}.hm-ui .hm-award-grid article small{font-size:11px}.hm-ui .hm-award-grid summary{margin:auto}
 }
-@media(max-width:629px),(max-height:460px){.hm-ui .hm-stages:not([hidden])+small::before{display:none}.hm-ui .hm-campaign-status{white-space:normal}}
+@media(max-height:460px){
+ .hm-ui .hm-wave-status.incoming .hm-stages{display:none}
+ .hm-ui .hm-wave.has-next .hm-wave-next-tag,.hm-ui .hm-wave.has-next small{padding:4px 10px;line-height:1.1}
+ .hm-ui .hm-wave.has-next b{margin:3px 0 6px;font-size:13px}
+ .hm-ui .hm-wave.has-next .hm-wave-count{font-size:50px;min-width:0;-webkit-text-stroke-width:6px}
+ .hm-ui .hm-wave.has-next .hm-wave-bar{margin-top:6px;height:5px}
+}
 @media(prefers-reduced-motion:reduce){.hm-ui .hm-stamp,.hm-ui .hm-reward-list button,.hm-ui .hm-reward-list button:hover .hm-sticker,.hm-ui .hm-wave,.hm-ui .hm-wave-count,.hm-ui .hm-wave-count::before,.hm-ui .hm-wave-count::after,.hm-ui .hm-stages .hm-sticker.just-cleared,.hm-ui .hm-campaign:not([hidden]),.hm-ui .hm-campaign-card,.hm-ui .hm-campaign-clear-ribbon,.hm-ui .hm-bossbar.is-hurt,.hm-ui .hm-bossbar.is-rage .hm-boss-face,.hm-ui .hm-dock-hero.hurt,.hm-ui .hm-dock-slots.overload,.hm-ui img.hm-avatar-head{animation:none!important;transition:none!important}}
 `;

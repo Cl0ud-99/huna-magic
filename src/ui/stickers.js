@@ -1,6 +1,8 @@
 const star = '<path fill="#ffdb47" d="M24 3 30 16 44 18 34 28 36 42 24 35 12 42 14 28 4 18 18 16Z"/><path stroke="white" d="m13 21 7-1 3-6"/>';
 const heart = '<path fill="#ff7887" d="M24 42C11 32 3 26 3 16 3 4 18 1 24 13 30 1 45 4 45 16 45 26 37 32 24 42Z"/><path stroke="white" d="M9 16Q10 11 15 12"/>';
 const icons = {
+  pause:'<rect x="9" y="6" width="11" height="36" rx="4" fill="#ffb133"/><rect x="28" y="6" width="11" height="36" rx="4" fill="#ffb133"/><path d="M14 12v7M33 12v7" stroke="white"/>',
+  silent:'<path fill="#ffc29e" d="M4 19H13L25 8V40L13 29H4Z"/><path d="m32 18 12 12m-12 0 12-12" stroke="#d33452" stroke-width="5"/>',
   star,heart,
   hat:'<path fill="#aa8af5" d="M8 32Q17 25 20 9L40 4 32 15 39 31Q47 30 46 36C44 45 2 46 2 35Q2 30 8 32Z"/><path fill="#ffb841" d="m13 25 21-4 4 8Q27 35 9 32Z"/><path stroke="white" d="m21 19 3-7 5-1M8 37h5"/><g transform="translate(-3 2) scale(.45)">'+star+'</g>',
   group:['#88dfcf','#ae9af9','#ffa7b8','#ffdb46'].map((shade,index)=>`<g transform="translate(${[15,3,24,13][index]} ${[3,13,13,22][index]})"><rect width="21" height="20" rx="9" fill="${shade}"/><path d="M7 9v2m7-2v2"/><path stroke="white" d="M6 5h2"/></g>`).join(''),

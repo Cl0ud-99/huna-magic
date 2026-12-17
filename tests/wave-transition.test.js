@@ -44,6 +44,32 @@ class MockElement extends EventTarget {
   }
 }
 
+test('战斗栏区分预告援军和实际剩余数，首领出手或中断后收回蓄力提示',()=>{
+  const hud = new MockElement();
+  const combat=createCombatHUD(hud,new MockElement());
+  const badge=hud.querySelector('.hm-wave-status');
+  const bar=hud.querySelector('.hm-bossbar');
+  bar.style.setProperty=(key,value)=>{bar.style[key]=value;};
+  combat.state('PLAYING');
+  combat.updateHUD({enemyCount:2,pendingCount:4,incoming:3});
+  assert.ok(badge.classes.has('incoming'));
+  assert.equal(badge.querySelector('small').textContent,'援军 +3 · 剩 6 只');
+  const active={skill:{name:'冰锥齐射'},time:.5,duration:1};
+  const boss={hp:47,maxHp:97,name:'雪王·冰冠君临',techniques:{active},enraged:true};
+  combat.updateHUD({enemyCount:1,boss});
+  assert.equal(badge.classes.has('incoming'),false);
+  assert.ok(bar.classes.has('casting'));
+  assert.equal(bar.querySelector('b').textContent,'雪王 · 冰锥齐射');
+  assert.equal(bar.style['--charge'],'50%');
+  active.released=true;
+  combat.updateHUD({enemyCount:1,boss});
+  assert.equal(bar.classes.has('casting'),false);
+  assert.equal(bar.style['--charge'],'0%');
+  boss.techniques.active=null;
+  combat.updateHUD({enemyCount:1,boss});
+  assert.equal(bar.querySelector('b').textContent,'雪王·冰冠君临 · 狂怒');
+});
+
 test('波间缓冲配置为 3 秒且兼容检查点四秒推进断言', () => {
   assert.equal(COMBAT.waveBreak, 3);
 });

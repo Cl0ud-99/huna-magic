@@ -46,8 +46,38 @@ export const conversations = {
     [['gugugaga','嘎，嘎，嘎……'], ['taffy','发条拧好了，再试试！'], ['gugugaga','咕咕咕咕咕！'], ['chili','慢点，我锅都颠冒烟了。']],
     [['taffy','社团活动室批下来了！'], ['berry','几楼？'], ['anon_school','前排空座，桌子底下。'], ['chili','锅倒是能放进去。']],
   ],
+  relay: [
+    [['snowbell','耄耋，帮我看着起跑线。',null,'talk'], ['maodie','喵。',null,'smirk'], ['snowbell','你怎么趴下了？',null,'shock'], ['maodie','压住了。风吹不跑。',null,'deadpan','laugh']],
+    [['taffy','雪铃，计时器修好啦！','note','smirk'], ['snowbell','零秒？我还没跑呢！',null,'shock'], ['taffy','所以你还没输呀。',null,'smirk'], ['snowbell','那咱俩并列第一！',null,'laugh','laugh']],
+    [['anon_school','雪铃，借你的铃铛录一拍。',null,'smirk'], ['snowbell','叮！够吗？',null,'talk'], ['anon_school','再来八小节。',null,'talk'], ['snowbell','好！我跑两圈！',null,'laugh','shock']],
+    [['gugugaga','咕咕，嘎！','sweet','smirk'], ['snowbell','给我的冲线奖励？',null,'shock'], ['gugugaga','嘎嘎！','sweet','laugh'], ['snowbell','懂了，一人一半。','sweet','smirk'], ['gugugaga','咕～',null,'laugh','laugh']],
+    [['snowbell','课桌接力，第一棒！','note','smirk'], ['maodie','爪印盖好。下一棒。','note','deadpan'], ['taffy','加个小火箭，咻！','plane','laugh'], ['anon_school','接住啦！咕咕，冲线！','plane','smirk'], ['gugugaga','咕咕嘎嘎！','note','laugh'], ['snowbell','第一名是……我们五个！',null,'laugh','laugh']],
+  ],
   recess,
 };
+
+const friendGroups = Object.entries(conversations)
+  .filter(([name])=>name!=='recess' && name!=='relay')
+  .map(([,stories])=>new Set(stories.flat().map(([id])=>id)));
+const relayPairs = new Map(conversations.relay.slice(0,-1).map(lines=>[
+  lines.find(([id])=>id!=='snowbell')[0],lines,
+]));
+
+export function classmates(look) {
+  const friends = new Set();
+  for (const group of friendGroups) {
+    if (group.has(look)) for (const id of group) if (id!==look) friends.add(id);
+  }
+  if (look==='snowbell') return [...relayPairs.keys()];
+  if (relayPairs.has(look)) friends.add('snowbell');
+  return [...friends];
+}
+
+export function relayOnPick(team,added) {
+  if (!team.includes('snowbell')) return null;
+  if (added==='snowbell') return relayPairs.get(team.find(id=>relayPairs.has(id))) ?? conversations.relay.at(-1);
+  return relayPairs.get(added) ?? null;
+}
 
 export const caught = {
   doubao:'正在切换到听讲模式。', nailong:'老师，我头上什么都没有！',
