@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ULT } from './config.js';
 import { spellCtx as ctx, hit, dropAnvil, runEffect } from './spells.js';
 import { explode, chest } from './spells/core.js';
-import { guestUltimate, isSnap } from './studio/skills.js';
+import { guestUltimate, isSnap, strawberry } from './studio/skills.js';
 import { race } from './studio/snowbell.js';
 import { castClassicUltVisual } from './studio/ultModels.js';
 
@@ -205,6 +205,31 @@ export function initUltimates() {
       else if (Math.floor(before / (ULT.max / 4)) < Math.floor(a.energy / (ULT.max / 4))) ctx.sfx('energy', a.body.pos);
     }
   };
-  ctx.events.on('damage', ({ victim, by, dmg }) => { if (victim?.team === 'enemy') gain(by?.userData?.actor, dmg * ULT.perDamage); });
+  ctx.events.on('damage', ({ victim, by, dmg }) => {
+    if (victim?.team!=='enemy' || !(dmg>0)) return;
+    const actor=by?.userData?.actor;
+    let amount=dmg*ULT.perDamage;
+    if (actor?.role?.look==='postcoon' && actor.talentState && !(actor.ultLock>0) && actor.energy<ULT.max &&
+        ctx.physics.time>=(actor.talentState.nextDelivery ?? 0) && flat(by.pos,victim.body.pos)>=7) {
+      amount++;
+      actor.talentState.nextDelivery=ctx.physics.time+3;
+    }
+    gain(actor,amount);
+  });
+  ctx.events.on('enemyKilled', ({by})=>{
+    const actor=by?.userData?.actor ?? by;
+    if (actor?.state!=='alive' || !actor.talentState) return;
+    if (actor.role.look==='spring' && actor.ultLock<=0 && actor.snapCooldown>0) {
+      actor.snapCooldown=Math.max(0,actor.snapCooldown-1);
+    }
+    if (actor.role.look==='berry' && ++actor.talentState.kills>=5) {
+      actor.talentState.kills=0;
+      const point=actor.body.pos.clone();
+      const height=actor.physics.groundAt(point.x,point.z);
+      if (Number.isFinite(height)) point.y=height;
+      strawberry(point);
+      ctx.say(actor.body,actor.role.trait,actor.role.color);
+    }
+  });
   ctx.events.on('revive', ({ hero, by }) => { if (by && by !== hero) gain(by, ULT.perRevive); });
 }

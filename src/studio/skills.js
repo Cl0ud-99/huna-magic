@@ -10,6 +10,7 @@ import {goldenDrop,topper} from './entities/toppers.js';
 import {buildDarioDrop,castUltVisual,landingTimes} from './ultModels.js';
 import {signatures} from './signatures.js';
 import {race} from './snowbell.js';
+import {healPickup} from '../studentProfiles.js';
 
 export const isSnap=key=>key==='spring'||key==='armor';
 export const snapDamage=actor=>actor.elite||actor.kind==='elite'||actor.kind==='boss'?10:5;
@@ -101,11 +102,11 @@ function drop(key,point,impact){
 
 function heal(body,amount){
   const hero=body.userData.actor,before=hero.hp;
-  hero.hp=Math.min(hero.maxHp,hero.hp+amount);
+  healPickup(hero,amount);
   if(hero.hp>before){ctx.say(body,`+${hero.hp-before} ♥`,'#7dff8a');ctx.sfx('heal',body.pos,{gap:200});}
 }
 
-function strawberry(point){
+export function strawberry(point){
   const fruit=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),new THREE.MeshStandardMaterial({color:'#ff2854',emissive:'#510813'}));
   fruit.name='cream-strawberry';
   const leaves=new THREE.Mesh(new THREE.ConeGeometry(.21,.15,5),new THREE.MeshStandardMaterial({color:'#98e24c'}));
@@ -135,7 +136,13 @@ export function guestUltimate(key){
     const push=(body,center,force)=>body.pos.clone().sub(center).setY(0).normalize().multiplyScalar(force).setY(force>0?3:.1).multiplyScalar(body.mass??1);
     const pulse=(center,radius,damage,force,status={},tint=color)=>{
       wave(center,radius,tint);
-      for(const body of enemies())if(inside(body,center,radius))strike(body,{dmg:damage,impulse:push(body,center,force),...status});
+      let hits=0;
+      for(const body of enemies())if(inside(body,center,radius)){
+        const enemy=body.userData.actor, before=enemy.hp;
+        strike(body,{dmg:damage,impulse:push(body,center,force),...status});
+        if(enemy.hp<before)hits++;
+      }
+      return hits;
     };
     function beats(count,interval,beat,delay=0){
       let index=0,elapsed=-delay;
@@ -197,7 +204,17 @@ export function guestUltimate(key){
       });return;
     }
     switch(key){
-      case 'taffy':castUltVisual(key,{origin,target,direction,color});beats(3,.3,index=>pulse(target,3.9,1,index===2?12:-6));break;
+      case 'taffy':
+        castUltVisual(key,{origin,target,direction,color});
+        beats(3,.3,index=>{
+          const hits=pulse(target,3.9,1,index===2?12:-6);
+          if(index===2 && hits>=2 && hero.talentState && hero.state==='alive'){
+            hero.dashT=0;
+            hero.talentState.haste=2;
+            ctx.say(caster,hero.role.trait,color);
+          }
+        });
+        break;
       case 'taffy_cat':castUltVisual(key,{origin,target,direction,color});beats(3,.42,()=>{
         wave(target,3.4,color);ctx.sfx('bonk',target);
         for(const body of enemies())if(inside(body,target,3.4)){

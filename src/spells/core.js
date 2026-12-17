@@ -88,7 +88,14 @@ export function hit(body, h) {
   if (body.userData.actor?.monsterGuard?.intercept(h)) return;
   if (body.userData.actor?.blocksHit?.(h)) return;
   const attacker = h.by?.userData?.actor;
-  // 角色特长：阿焰的火系伤害 +1（自伤不加）
+  if (body.userData.actor?.team==='enemy') {
+    if (attacker?.role?.look==='xuewang_ball' && h.water) body.chillUntil=ctx.physics.time+1.5;
+    if (attacker?.role?.look==='leopard' && h.dmg>0 && body.statuses.wet>0 && attacker.talentState &&
+        ctx.physics.time >= (attacker.talentState.nextHunt ?? 0)) {
+      attacker.talentState.nextHunt=ctx.physics.time+2;
+      h={...h,dmg:h.dmg+1};
+    }
+  }
   if (h.fire && h.dmg > 0 && attacker?.perks?.fireBonus && h.by !== body) h = { ...h, dmg: h.dmg + attacker.perks.fireBonus };
   if (attacker && body.userData.actor && h.by !== body) {
     body.userData.lastBy = attacker;

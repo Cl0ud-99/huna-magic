@@ -681,7 +681,7 @@ function beginMatch(mode, options, point = null, arriving = false) {
   stats.playerRole = role.id;
   stats.build = campaign ? [...campaign.build] : [];
   const partyChanged = Boolean(point && trip && (
-    (battleHeroes.length === 1 && (battleHeroes[0].role.hp === ROLES.master.hp + 1) !== !!point.boost) ||
+    (battleHeroes.length === 1 && (role.hp === role.baseHp + 1) !== !!point.boost) ||
     battleHeroes.some((hero) => hero.role.look !== point.looks?.[ROLE_ORDER.indexOf(hero.role.id)])
   ));
   enterWave((campaign?.index ?? 0) + 1, !!point && !partyChanged, arriving);

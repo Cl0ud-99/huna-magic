@@ -8,6 +8,7 @@ import { LightPillar } from './pillar.js';
 import { DownedFx } from './downedFx.js';
 import { sheepDrive } from './sheep.js';
 import { castSpell, spellReady, overload, spellCtx as ctx } from '../spells.js';
+import { resetTalents, reactToDamage, talentSpeed } from '../studentTalents.js';
 
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
@@ -63,6 +64,9 @@ export class Hero {
   // 套用角色表（roles.js）：名字、声音、统计编号、特长、出生点；外观不同时换一套法师模型（AI 队友不显示瞄准圈）
   applyRole(role, { aimRing = true } = {}) {
     this.role = role;
+    resetTalents(this);
+    this.body.knock = role.perks?.knock ?? 1;
+    this.body.tenacity = role.perks?.tenacity ?? 0;
     Object.assign(this, { name: role.name, shortName: role.shortName, voice: role.voice, statsId: role.statsId, perks: role.perks ?? {} });
     this.hp = this.maxHp = role.hp ?? COMBAT.heroHp; // 每个角色生命上限不同（roles.js 的 hp）
     if (role.spawn) this.spawn = role.spawn;
@@ -153,6 +157,7 @@ export class Hero {
     const dealt = Math.min(this.hp, dmg);
     if (this.role?.look) this.visual.kick('hurt');
     this.hp = Math.max(0, this.hp - dmg);
+    reactToDamage(this, from);
     this.invuln = protection;
     ctx.events.emit('damage', { victim: this, by: h.by ?? null, dmg: dealt, spell: h.spell });
     ctx.sfx('gibberish', this.body.pos, { voice: this.voice, n: 2, hurt: true });
@@ -200,7 +205,7 @@ export class Hero {
   revive(by) {
     const b = this.body;
     this.state = 'alive';
-    this.hp = Math.min(this.maxHp, COMBAT.reviveHp);
+    this.hp = Math.min(this.maxHp, COMBAT.reviveHp + (by?.perks?.reviveHeart ?? 0));
     this.invuln = 1.5;
     this.reviveProgress = 0;
     for (const k of ['burn', 'shock', 'squashed', 'sheep']) b.statuses[k] = 0;
@@ -238,6 +243,7 @@ export class Hero {
   }
 
   reset() {
+    resetTalents(this);
     this.placeAt(this.spawn.x, 0, this.spawn.z);
     this.body.restitution = 0;
     this.state = 'alive';
@@ -281,10 +287,11 @@ export class Hero {
       if (this.burnT >= 1) { this.burnT = 0; this.onHit({ by: b.userData.burnBy ?? null, dmg: 1, spell: 'burn' }); ctx.sfx('burn', b.pos); }
     } else this.burnT = 0;
     this.computeAimDir();
+    const movementBonus = talentSpeed(this, dt);
     if (this.state === 'alive' && s.sheep > 0) sheepDrive(b, dt, 4.4);
     else if (this.state !== 'alive' || s.shock > 0) b.drive.set(0, 0, 0);
     else {
-      let speed = (s.squashed > 0 ? PLAYER.squashedSpeed : PLAYER.speed) * this.speedMul;
+      let speed = (s.squashed > 0 ? PLAYER.squashedSpeed : (this.role?.speed ?? PLAYER.speed) * movementBonus) * this.speedMul;
       tmp.copy(this.moveDir);
       if (s.burn > 0) {
         speed *= 1.25;

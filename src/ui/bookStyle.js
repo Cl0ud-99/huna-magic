@@ -59,7 +59,29 @@ export const BOOK_CSS = `
 .sugar-tip{flex:none;text-align:center;width:100%;min-height:4.3em;display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.42em}
 .sugar-tip b{font-size:1.12em;color:#853f56}
 .sugar-tip span{font-size:max(12px,.84em);line-height:1.4;color:#66435a}
-.sugar-tip kbd,.sugar-elements kbd{padding:.05em .38em;background:#fff2ba;font:700 .83em/1.26 system-ui;border:2px solid var(--jam);border-radius:.42em;box-shadow:0 1px 0 var(--jam)}
+.sugar-tip kbd,.sugar-elements kbd,.student-notes kbd{padding:.05em .38em;background:#fff2ba;font:700 .83em/1.26 system-ui;border:2px solid var(--jam);border-radius:.42em;box-shadow:0 1px 0 var(--jam)}
+.student-file{width:100%;flex:none;position:relative;--paper:#fffdf0}
+.student-tabs{display:flex;justify-content:center;align-items:end;gap:.46em}
+.hm-book.sugar-book .student-tabs button{background:#ffb7ac;flex:1;max-width:7em;border:2px solid var(--jam);border-bottom:none;border-radius:.84em .84em 0 0;padding:.32em .15em .42em;font-size:.93em;box-shadow:inset 0 .2em #fff7, inset 0 -.28em #72304a22}
+.hm-book.sugar-book .student-tabs [data-note=talent]{background:#ffda70}
+.hm-book.sugar-book .student-tabs [data-note=ultimate]{background:#9fe6da}
+.hm-book.sugar-book .student-tabs [aria-pressed=true]{position:relative;z-index:1;box-shadow:inset 0 .22em #fffa;translate:0 2px;padding-top:.51em}
+.sugar-book .student-tabs svg,.student-note-title svg{width:1.42em;height:1.42em;flex:none}
+.student-notes{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:.18em;height:7.5em;border:2px solid var(--jam);border-radius:.88em;padding:.32em .62em;background:var(--paper);box-shadow:0 .15em #563451,inset 0 -.22em #f5dbad;color:#573550;text-align:center}
+.student-facts,.student-note-title,.student-ratings div,.student-ratings span,.sugar-book .student-hearts{display:flex;align-items:center;justify-content:center}
+.student-facts{justify-content:space-evenly;width:100%;font-size:.85em;gap:.32em;white-space:nowrap}
+.student-facts em,.student-note-title small{font-size:.9em;font-style:normal;background:color-mix(in srgb,var(--tone) 25%,white);border-radius:1em;padding:.18em .6em}
+.student-note-title small{font-size:.7em}
+.sugar-book .student-hearts svg{width:1.28em;height:1.28em;margin-left:-.12em}
+.student-ratings{display:grid;grid-template-columns:1fr 1fr;gap:.4em .66em;width:100%;padding-top:.46em;border-top:2px dashed #e8d1b0;font-size:.87em}
+.student-ratings div{gap:.45em;white-space:nowrap}
+.student-ratings i,.student-ratings svg.hm-sticker{display:block;height:1.24em;width:1.24em}
+.student-ratings i:not(.filled) path{fill:#ecdfca;stroke:#beaaa0}
+.student-note-title{font-size:1.08em;gap:.5em;color:#8f375a}
+.student-notes p,.student-advice,.sugar-tip span{max-width:100%;text-wrap:balance;line-break:strict}
+.student-notes :is(p,small) span{white-space:nowrap}
+.student-notes p{font-size:max(11px,.84em);line-height:1.36;margin:0}
+.student-advice{display:block;font-size:max(10px,.74em);color:#835530}
 .sugar-book .sugar-stations button{width:2.24em;height:2.24em;padding:0}
 .sugar-book .sugar-stations [aria-pressed=true],.sugar-book .sugar-cast [aria-pressed=true]{background:var(--tab)}
 .sugar-bestiary{height:72%;grid-template-rows:repeat(4,minmax(0,1fr));gap:.2em}
@@ -119,6 +141,15 @@ export const BOOK_CSS = `
   .sugar-pages{height:77vh}.sugar-paper{width:min(90vw,155vh)}
   .sugar-left,.sugar-right{padding:.54em 1.22em}
   .sugar-tip span{font-size:11px}.sugar-tip{gap:.1em}
+  .student-notes{height:8.9em;padding:.25em .4em;gap:.08em}
+  .student-note-title{font-size:1em}
+  .student-notes p{line-height:1.24}
+  .student-facts{font-size:.96em}
+  .student-ratings{font-size:.97em}
+}
+@media(max-aspect-ratio:1/1){
+  .sugar-book[data-page=student] .sugar-pages{grid-template-rows:42% 58%}
+  .student-notes{height:8.4em}
 }
 @media(prefers-reduced-motion:reduce){.sugar-book *{transition:none!important;animation:none!important}.sugar-shot{translate:16% -3%}.demo.self .sugar-shot{translate:0}}
 `;

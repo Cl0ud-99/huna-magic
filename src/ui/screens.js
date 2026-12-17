@@ -9,6 +9,7 @@ import { GAME_TITLE, COMBAT, ENEMIES, ULT } from '../config.js';
 import { CAMPAIGN_ORDER } from '../campaign/route.js';
 import { label } from '../keybinds.js';
 import { sticker } from './stickers.js';
+import { ratingNames as RATES, studentProfiles } from '../studentProfiles.js';
 
 const ROLE_KEY = 'huna-magic.role'; // 记住上次选的角色
 function savedRole() {
@@ -18,16 +19,15 @@ function savedRole() {
 const roleButton = (id) => `<button type="button" role="radio" data-role="${id}" aria-checked="false" tabindex="-1" title="${ROLES[id].name}：${ROLES[id].blurb}" style="--c:${ROLES[id].color}"><b>${ROLES[id].shortName}</b><small>${ROLES[id].trait}</small></button>`;
 
 // 主菜单放大后，鼠标指着角色时弹出的属性卡。特长 / 生命 / 大招 / 充能都读真实配置，评分和 AI 习惯读 roles.js 的 card
-const RATES = ['火力', '控制', '救援', '手速'];
 // 生命条：格数 = 所有角色里最高的生命上限，亮几格就是几颗心
-const HP_MAX = Math.max(...ROLE_ORDER.map((id) => ROLES[id].hp ?? COMBAT.heroHp));
+const HP_MAX = Math.max(...Object.values(studentProfiles).map(profile=>profile.hp));
 const markOf = (r) => (r.shortName.length === 2 && r.shortName.startsWith('阿') ? r.shortName[1] : r.shortName[0]);
 function perkText(r) {
   const p = r.perks ?? {}, out = [];
   if (p.fireBonus) out.push(`火系伤害 +${p.fireBonus}`);
   if (p.cdMul) out.push(`所有法术冷却 −${Math.round((1 - p.cdMul) * 100)}%`);
   if (p.reviveMul) out.push(`救人速度 +${Math.round((p.reviveMul - 1) * 100)}%`);
-  return out.length ? out.join('，') : '没有特长，全凭经验';
+  return [r.talent.summary,...out].join('，');
 }
 function roleCardHtml(id) {
   const r = ROLES[id], c = r.card ?? {};

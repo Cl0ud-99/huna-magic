@@ -23,7 +23,7 @@ export function resolveZones(world, h) {
   for (const b of world.bodies) {
     b.onIce = false;
     b.surfaceFriction = 1;
-    b.slow = 1;
+    b.slow = b.chillUntil>world.time ? .75 : 1;
   }
   const zones = world.zones;
   for (let i = zones.length - 1; i >= 0; i--) {
@@ -59,6 +59,7 @@ function applyZone(z, b) {
   } else if (z.type === 'chili') {
     if (b.userData.actor?.team==='enemy') b.slow=Math.min(b.slow,.75);
   } else if (z.type === 'ice') {
+    if (b.userData.actor?.perks?.iceGrip) return;
     // 冰面：把实体摩擦临时压到 PHYSICS.iceFriction（0.02），变成刹不住的冰壶
     b.onIce = true;
     b.surfaceFriction = PHYSICS.iceFriction / Math.max(0.01, b.friction);

@@ -238,12 +238,12 @@ test('中途换角色或切换加强后继续存档：保留进度、限制上�
   game.resetSandbox();
   game.startMatch('campaign', { trip: nextTrip }, store.resume());
   assert.equal(game.player.role.look, 'maodie');
-  assert.equal(game.player.hp, ROLES.master.hp);
-  assert.equal(game.player.maxHp, ROLES.master.hp);
+  assert.equal(game.player.hp, nextRole.hp);
+  assert.equal(game.player.maxHp, nextRole.hp);
   assert.equal(game.player.energy, 6);
   assert.equal(game.player.snapCooldown, 0);
   const updated = store.peek();
   assert.equal(updated.looks[0], 'maodie');
   assert.equal(updated.boost, false);
-  assert.equal(updated.heroes.master.hp, ROLES.master.hp);
+  assert.equal(updated.heroes.master.hp, nextRole.hp);
 });

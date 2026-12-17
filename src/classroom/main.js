@@ -20,6 +20,9 @@ import { inputBus, routeMedia } from '../audioMix.js';
 import rollcall from './rollcall.mp3';
 import { clips, voiceReply } from '../studio/voices.js';
 import { signatures } from '../studio/signatures.js';
+import { studentProfiles } from '../studentProfiles.js';
+import { classmates } from './interactions.js';
+import { setupStudentCard } from './studentCard.js';
 
 applyDocumentSettings();
 ensureSettingsStyle();
@@ -45,6 +48,7 @@ let savedTeams = {solo:[null], squad:Array(4).fill(null)};
 let stage, looking, noticeTimer, createAtlas, atlas, game, gameReady;
 let bellTimer, entryIntent = null, activeContinue = null, activeMode = null;
 let menu, handbook, settings;
+const hideCard=setupStudentCard(classroom,register,openStudentBook,()=>solo && boost);
 
 for (const button of school.querySelectorAll('[data-tool]:empty')) button.innerHTML = sticker(button.dataset.tool);
 get('#book span').insertAdjacentHTML('afterbegin',sticker('book'));
@@ -57,19 +61,23 @@ const shellFps = createShellFps(() => {
   return { active: true, label: '点名教室', renderer: stage?.renderer };
 }, { initialVisible: urlFps || getSettings().showFps });
 onSettingsChange(s => shellFps.setVisible(urlFps || s.showFps));
+function openStudentBook(look) {
+  hideCard();
+  stopVoice();
+  playUiSound('bookOpen',muted);
+  handbook ??= createSpellbook(school,{muted:()=>muted, onVoice:playing=>{
+    music.setDucked(playing);
+    menu?.music.setDucked(playing);
+    schoolAmbient.setDucked(playing);
+  }});
+  handbook.set(true,'student',look);
+}
 school.addEventListener('click',event=>{
   const tool = event.target.closest('[data-tool]')?.dataset.tool;
   if (!tool) return;
+  if (tool==='book') return openStudentBook();
   stopVoice();
-  if (tool==='book') {
-    playUiSound('bookOpen',muted);
-    handbook ??= createSpellbook(school,{muted:()=>muted, onVoice:playing=>{
-      music.setDucked(playing);
-      menu?.music.setDucked(playing);
-      schoolAmbient.setDucked(playing);
-    }});
-    handbook.set(true,'student');
-  } else if (tool==='music') {
+  if (tool==='music') {
     playUiSound('select',muted);
     showMusicBox(school,music,menu,muted,setMuted,schoolAmbient);
   } else if (tool==='settings') {
@@ -121,6 +129,12 @@ function refresh() {
     button.setAttribute('aria-pressed',index===slot);
     const name = stage.students.get(id)?.name || '＋';
     button.innerHTML = id ? badgeIcon(id) : '＋';
+    if (id) {
+      button.dataset.pupil=id;
+      if (classmates(id).some(friend=>team.includes(friend))) {
+        button.insertAdjacentHTML('beforeend',`<span class="seat-friend" title="好友同队">${sticker('heart')}</span>`);
+      }
+    }
     button.append(label);
     button.title = `${labels[index]} · ${name}`;
     button.setAttribute('aria-label',button.title);
@@ -207,14 +221,17 @@ function changeMode(single, silent = false) {
 function list() {
   const term = search.value.trim().toLowerCase();
   const matches = [...stage.students.values()].filter(actor =>
-    `${actor.name} ${actor.skill} ${actor.id}`.toLowerCase().includes(term));
+    `${actor.name} ${actor.skill} ${actor.id} ${studentProfiles[actor.id].card.role} ${studentProfiles[actor.id].trait}`.toLowerCase().includes(term));
   get('#list').replaceChildren(...matches.map(actor=>{
     const button = document.createElement('button');
     const skill = document.createElement('small');
+    button.dataset.pupil=actor.id;
     skill.textContent = actor.skill;
     const selected = team.indexOf(actor.id);
     button.innerHTML = badgeIcon(actor.id);
     button.append(selected<0 ? actor.name : `✓ ${actor.name}`,skill);
+    const profile=studentProfiles[actor.id];
+    button.insertAdjacentHTML('beforeend',`<small class="pass-role">${profile.card.role} · ${profile.hp+Number(solo && boost)} 心</small>`);
     button.setAttribute('aria-pressed',selected>=0);
     button.onclick = () => {
       playUiSound('chalk', muted, { gap: 180 });
@@ -554,6 +571,7 @@ async function start() {
   sound.onclick = () => setMuted(!muted);
   get('#book').onclick = () => {
     search.value='';
+    search.placeholder=matchMedia('(pointer: coarse)').matches?'搜名字或天赋 · 长按看学生证':'搜名字或天赋 · 悬停看学生证';
     list();
     register.showModal();
     search.focus();

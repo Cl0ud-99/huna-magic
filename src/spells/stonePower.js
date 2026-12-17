@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { ctx, hit, flash, chest } from './core.js';
 import { projectiles } from './projectile.js';
+import { healPickup } from '../studentProfiles.js';
 import { rock as rockSpell } from './single.js';
 
 export const STONE_POWER = { time: 15, near: 3, hitGain: 0.2, hitCd: 0.5, sensorR: 1.3, sensorTop: 4.2, enabled: true };
@@ -197,7 +198,12 @@ const EFFECT = {
     for (const a of allies()) {
       const b = a.body;
       b.statuses.burn = 0;
-      if (a.hp < a.maxHp) { a.hp = Math.min(a.maxHp, a.hp + 1); ctx.say(b, '+1 血', '#7fe9ff'); ctx.sfx('heal', b.pos, { gap: 200 }); }
+      if (a.hp < a.maxHp) {
+        const before = a.hp;
+        healPickup(a,1);
+        ctx.say(b, `+${a.hp-before} 血`, '#7fe9ff');
+        ctx.sfx('heal', b.pos, { gap: 200 });
+      }
       ctx.particles.emit('splash', V(b.pos.x, b.pos.y + 0.2, b.pos.z), { strength: 3 });
     }
     for (const e of enemies()) if (flat(st, e.body.pos.x, e.body.pos.z) < 6 + e.body.radius) hit(e.body, { by: null, dmg: 0, water: true, spell: 'stone-water' });

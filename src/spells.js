@@ -3,6 +3,7 @@
 // caster 接口：{ body, aimDir, aimPoint?, castOrigin?(out) }
 import * as THREE from 'three';
 import { SPELL_BOOK } from './config.js';
+import { comboCooldown } from './studentTalents.js';
 import { ctx, initCore, updateCore, clearCore, comboKey, hit, chest } from './spells/core.js';
 import { Arcs } from './spells/arcs.js';
 import { projectiles } from './spells/projectile.js';
@@ -70,13 +71,15 @@ export function castSpell(caster, elements, mode, aimDir) {
     ctx.say(b, '冷却中…', '#cccccc');
     return false;
   }
-  caster.cooldowns[key] = ctx.physics.time + (book?.cd ?? 0.5) * (caster.perks?.cdMul ?? 1);
+  const backfire = key.includes('lightning') && b.statuses.wet > 0;
+  const factor = comboCooldown(caster,key,ctx.physics.time,backfire);
+  caster.cooldowns[key] = ctx.physics.time + (book?.cd ?? 0.5) * (caster.perks?.cdMul ?? 1) * factor;
   const dir = tmp2.copy(aimDir ?? caster.aimDir ?? tmp.set(0, 0, 1));
   if (mode === 'nova') dir.y = 0;
   if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
   dir.normalize();
   // 湿身搓雷：电流先走自己，抽搐 1.5 秒并打断施法
-  if (key.includes('lightning') && b.statuses.wet > 0) {
+  if (backfire) {
     hit(b, { by: b, dmg: 1, shock: true, spell: 'backfire' });
     ctx.arcs.zap(chest(b, tmp), tmp.clone().add(new THREE.Vector3(0, 1.2, 0)), { width: 0.06, life: 0.2 });
     ctx.sfx('zap', b.pos);

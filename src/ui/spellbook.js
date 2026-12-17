@@ -14,6 +14,7 @@ import { encountered } from './encounters.js';
 import { routeMedia } from '../audioMix.js';
 import { playUiSound } from '../soundBank.js';
 import { BOOK_CSS } from './bookStyle.js';
+import { studentNotes, studentTabs } from './studentNotes.js';
 
 const students = RELEASED.map(look=>studioRole('master',look));
 const tabs = [['student','人物','group'],['enemy','敌人','enemy'],['skill','技能','haste']];
@@ -54,6 +55,7 @@ export function createSpellbook(root,options={}) {
   audio.onplaying = ()=>options.onVoice?.(true);
   audio.onpause = audio.onended = audio.onerror = ()=>options.onVoice?.(false);
   let open = false, opener, viewer, page, student = students[0], map = 0, enemy = 0;
+  let note = 'stats';
   let combo = ['fire','water'], fresh = true, side = 0, voice = 0;
 
   function stop() {
@@ -74,8 +76,13 @@ export function createSpellbook(root,options={}) {
       target.innerHTML = enemyBadge(entry);
     }
   }
+  function showNote(tab) {
+    note=tab;
+    for (const button of right.querySelectorAll('[data-note]')) button.setAttribute('aria-pressed',button.dataset.note===tab);
+    find('.student-notes').innerHTML=studentNotes(student,tab);
+  }
   function studentPage() {
-    const {look,name,shortName,ult,color} = student;
+    const {look,name,shortName,card,color} = student;
     const friends = classmates(look).map(id=>students.find(role=>role.look===id)).filter(Boolean);
     const rival = STATION_BOSSES.find(boss=>boss.student===look);
     const costume = name.split('·').slice(1).join('·');
@@ -83,10 +90,16 @@ export function createSpellbook(root,options={}) {
     left.innerHTML = `${heading('全班点名',students.length+' 人')}<div class="sugar-roll">${students.map(role=>faceButton(role,student)).join('')}</div>
       <div class="sugar-pals">${friends.length ? `好朋友 ${friends.map(role=>faceButton(role)).join('')}` : `「${caught[look] || student.menuLines[0]}」`}</div>`;
     right.style.setProperty('--tone',color);
-    right.innerHTML = `<div class="sugar-title">${badgeIcon(look)}${shortName}${costume ? `<small>${costume}</small>` : ''}</div>
+    right.innerHTML = `<div class="sugar-title">${badgeIcon(look)}${shortName}<small>${[costume,card.role].filter(Boolean).join(' · ')}</small></div>
       <div class="sugar-stage"><div class="sugar-preview"></div><button data-react title="${canSpeak ? '听语音' : '换表情'}">${sticker(canSpeak ? 'voice' : 'star')}${canSpeak ? '听听' : '表情'}</button>
         ${rival && encountered(rival) ? `<button data-rival>${sticker('enemy')}首领装</button>` : ''}</div>
-      <div class="sugar-tip"><b><kbd>${label('ult')}</kbd> ${ult.name}</b><span>${ult.desc}</span></div>`;
+      <div class="student-file">
+        <div class="student-tabs" role="group" aria-label="人物资料">
+          ${studentTabs.map(([id,title,icon])=>`<button data-note="${id}">${sticker(icon)}${title}</button>`).join('')}
+        </div>
+        <div class="student-notes" aria-live="polite"></div>
+      </div>`;
+    showNote(note);
     display(student);
   }
   function enemyPage() {
@@ -142,13 +155,17 @@ export function createSpellbook(root,options={}) {
     fresh = false;
     draw();
   }
-  function set(value,tab='skill') {
+  function set(value,tab='skill',look) {
     if (open===value) return;
     open = value;
     el.classList.toggle('open',open);
     el.setAttribute('aria-hidden',!open);
     el.hidden = el.inert = !open;
     if (open) {
+      if (look && tab==='student') {
+        student=students.find(role=>role.look===look) ?? student;
+        note='stats';
+      }
       opener = document.activeElement;
       root.append(el);
       for (const child of root.children) {
@@ -180,6 +197,7 @@ export function createSpellbook(root,options={}) {
     const data = button.dataset;
     const isMuted = !!options.muted?.();
     if (data.tab) { playUiSound('page', isMuted); return draw(data.tab); }
+    if (data.note) { playUiSound('page', isMuted); return showNote(data.note); }
     if (data.element) { playUiSound('select', isMuted); return fill(data.element); }
     if ('react' in data) {
       viewer?.react();

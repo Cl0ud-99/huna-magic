@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CampaignRun } from '../src/campaign/run.js';
 import { createGameStats } from '../src/stats.js';
-import { ROLES, ROLE_ORDER } from '../src/roles.js';
+import { ROLES, ROLE_ORDER, studioRole } from '../src/roles.js';
 
 import { createCheckpoints, createProgress } from '../src/campaign/checkpoint.js';
 
@@ -24,6 +24,28 @@ function fixture() {
   stats.ayuan.revives = stats.reviveCount = 2;
   return { storage, store, stats, heroes };
 }
+
+test('新档按被保存的人物校验生命，旧档按座位读取并限制新上限',()=>{
+  const {storage,stats}=fixture();
+  const create=()=>createCheckpoints(()=>storage,'story.solo');
+  const run=new CampaignRun({linear:true});
+  const role=studioRole('master','nailong');
+  assert.ok(create().save(run,[{role,hp:7,energy:0}],stats));
+  const read=create().peek();
+  assert.equal(read.heroes.master.hp,7);
+  assert.equal(read.boost,false);
+  assert.ok(create().save(run,[{role:{...role,hp:8},hp:8,energy:0}],stats));
+  assert.equal(create().peek().boost,true);
+  const old=JSON.parse(storage.value);
+  delete old.studentStats;
+  old.looks=['maodie','taffy','anon_school','xuewang_ball'];
+  old.heroes.master.hp=7;
+  storage.value=JSON.stringify(old);
+  assert.equal(create().peek().heroes.master.hp,5);
+  old.heroes.master.hp=8;
+  storage.value=JSON.stringify(old);
+  assert.equal(create().peek(),null);
+});
 
 test('重试与刷新独立还原四人入场值和累计统计，忽略局内临时状态', () => {
   const { storage, store, stats, heroes } = fixture();

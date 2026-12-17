@@ -78,7 +78,7 @@ test('全法术左右键派发、低位法杖弹道、冷却、反噬和过载�
       prepare();
       const event = cast(key,mode);
       assert.equal(event.backfire,undefined);
-      assert.equal(player.cooldowns[key],env.physics.time+spell.cd);
+      assert.equal(player.cooldowns[key],env.physics.time+spell.cd*.8);
       const count = (mode==='bolt' ? shots : self)[key] ?? 0;
       assert.equal(projectiles.size,count,`${key} ${mode}`);
       const area = env.physics.zones[0];

@@ -1,0 +1,23 @@
+#student-card{--ink:#39273f;position:fixed;z-index:12;width:min(310px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;padding:10px 13px 13px;color:var(--ink);font:700 clamp(14px,1.12vw,16px)/1.36 Book,'Microsoft YaHei',sans-serif;text-align:left;border:3px solid var(--ink);border-radius:21px;background:#fff9e7;box-shadow:0 4px var(--ink),0 12px 30px #32263745;overscroll-behavior:contain}
+#student-card .pass-head,#student-card .pass-skill,#student-card .pass-bottom,#student-card .pass-bottom div,#student-card .student-hearts{display:flex;align-items:center;gap:8px}
+#student-card .pass-head{background:color-mix(in srgb,var(--tone) 34%,#fff9de);border-bottom:2px dashed #70445588;margin:-10px -13px 3px;padding:10px 13px}
+#student-card .pass-head .hm-badge{width:4.55em;height:4.55em;object-fit:contain;transform:rotate(-5deg);filter:drop-shadow(0 3px #fffbee)}
+#student-card strong{font-size:1.35em}
+#student-card small{display:block;font-size:.9em;color:#654557;font-weight:500}
+#student-card .student-hearts{display:inline-flex;gap:0;vertical-align:middle}
+#student-card .student-hearts svg{width:1.18em;height:1.18em;margin-right:-.1em}
+#student-card .student-hearts+small{display:inline;margin-left:.4em}
+#student-card button{background:#ffda68;border:2px solid var(--ink);border-radius:1.4em;padding:.34em .75em;box-shadow:0 2px var(--ink);font-weight:700;white-space:nowrap}
+#student-card button[data-dismiss]{margin-left:auto;align-self:start;padding:0;width:1.55em;height:1.55em;background:#ff9c97;font:700 18px/1 sans-serif}
+#student-card .pass-skill{align-items:start;padding:7px 0}
+#student-card .pass-skill>svg{width:1.85em;height:1.85em;flex:none}
+#student-card .pass-skill b{color:#8b3850}
+#student-card .pass-skill small{margin-top:.15em;text-wrap:balance;line-break:strict}
+#student-card .pass-skill small span{white-space:nowrap}
+#student-card .pass-bottom{padding-top:9px;justify-content:space-between;border-top:2px dashed #e4c8ad}
+#student-card .pass-bottom div{gap:2px;flex-wrap:wrap;font-size:.88em}
+#student-card .pass-bottom .hm-badge{width:2em;height:2em;object-fit:contain}
+#classroom #team .seat-friend{position:absolute;right:-.24em;top:-.22em;z-index:2;transform:rotate(12deg);filter:drop-shadow(0 1px #fff)}
+#classroom #team .seat-friend svg{display:block;width:.96em;height:.96em}
+#classroom #list .pass-role{font-size:.74em;color:#80465a}
+#classroom .student,#classroom [data-pupil]{-webkit-touch-callout:none}

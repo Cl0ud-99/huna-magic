@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { glowMaterial } from '../../util.js';
 import { ctx } from '../../spells/core.js';
+import { healPickup } from '../../studentProfiles.js';
 import { block, drum, group, ring, turn, iron, brass, enamel } from './parts.js';
 
 const mint=glowMaterial('#65ffbb');
@@ -59,7 +60,7 @@ export function twinSupply(root){
       for(const hero of heroes){
         if(hero.state!=='alive'||hero.hp<=0)continue;
         const before=hero.hp;
-        if(hero.maxHp)hero.hp=Math.min(hero.maxHp,hero.hp+1);
+        if(hero.maxHp)healPickup(hero,1);
         if(hero.hp>before)healed=true;
         hero.body.statuses.burn=0;hero.body.userData.burnBy=null;
         for(const key of Object.keys(hero.cooldowns??{}))hero.cooldowns[key]=Math.max(ctx.physics.time,hero.cooldowns[key]-2);
