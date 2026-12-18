@@ -14,7 +14,21 @@ Three.js 魔法动作游戏。首页默认进入「晨光云海」，点击左�
 - 每关入场自动保存，失败可重试本关。退出或刷新后，在教室摇铃进入冒险地图，点「继续」恢复原阵容和本关入场状态。要换队伍可点「从头开始」。
 - 已通关的地图可单层演练，按该站难度和预设成长开局。六站毕业后开放自由挑战，逐站选图。主线和自由挑战分开存档，演练不写档，重新出发保留本浏览器的通关记录。经典菜单入口保留在 `archive/classic.html`。
 
-线上试玩：https://cl0ud-99.github.io/huna-magic/
+## 在线试玩与项目页面
+
+- [在线游玩](https://cl0ud-99.github.io/huna-magic/)
+- [教室直达](https://cl0ud-99.github.io/huna-magic/classroom.html)
+- [战役手册](https://cl0ud-99.github.io/huna-magic/campaign.html)
+- [GitHub 代码仓](https://github.com/YSJ-cli/huna-magic)
+- [Pages 发布镜像](https://github.com/Cl0ud-99/huna-magic)
+
+Pages 发布镜像由 `Cl0ud-99/huna-magic` 的 `main` 分支部署。代码主仓为 `YSJ-cli/huna-magic`，两边保持同一提交内容。
+
+## 分镜与微剧情计划
+
+下一轮围绕《谁喊的到？》制作可播放分镜和轻量微剧情。主线追查毕业照里的第五枚脚印，沿六站地图推进，重点加入赛马娘与耄耋、塔菲、爱音、咕咕嘎嘎的友情联动。剧情会复用现有模型、表情、语音、教室对话和战斗接话，保持可跳过，不阻塞战斗。
+
+详细的场景结构、镜头字段、接入方式、第一轮样片和验收标准见 [分镜与微剧情接入计划](docs/storyboard-microplot-plan.md)。原始剧情读本见 [谁喊的到？](docs/narrative/谁喊的到.md)。
 
 ## 运行
 
@@ -33,7 +47,7 @@ npm run build
 npm run preview
 ```
 
-构建输出主菜单 `dist/index.html`、教室直达 `dist/classroom.html` 和战役手册 `dist/campaign.html`，并将原图鉴复制到 `dist/enemy-guide.html`。当前 Pages 工作流只在原仓库 `Cl0ud-99/huna-magic` 发布。推送到 `YSJ-cli/huna-magic` 不会自动部署线上站点。
+构建输出主菜单 `dist/index.html`、教室直达 `dist/classroom.html` 和战役手册 `dist/campaign.html`，并将原图鉴复制到 `dist/enemy-guide.html`。Pages 工作流只在发布镜像 `Cl0ud-99/huna-magic` 执行，推送代码主仓 `YSJ-cli/huna-magic` 后需要同步发布镜像，线上试玩才会更新。
 
 ## 旧版三层十八关战役记录
 
