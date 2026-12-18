@@ -23,7 +23,7 @@ function twilight(material) {
   return preview;
 }
 
-export function createAtlas() {
+export function createAtlas(prepared) {
   const scene = new THREE.Scene();
   const islands = new THREE.Group();
   scene.add(islands);
@@ -43,7 +43,7 @@ export function createAtlas() {
   let selected, hovered, time=0, stamp=0, view, flying=false;
   const entries = destinations().map(map=>{
     const group = new THREE.Group();
-    const model = island(map.id);
+    const model = prepared?.get(map.id) ?? island(map.id);
     const parts=[];
     model.traverse(child=>{if (child.isMesh) parts.push({child,material:child.material});});
     const bounds = new THREE.Box3().setFromObject(model);

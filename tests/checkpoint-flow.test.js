@@ -160,7 +160,7 @@ test('经典菜单开局锁定露台，原队伍自动带成长卡进入乐园',
 test('学院转场前保存下一站，失败重试立即恢复，继续中途关卡在落地前保持暂停',task=>{
   const {game,read,clear,storage}=setup(task);
   const store=createCheckpoints(()=>storage,'story');
-  const roles=[{...ROLES.master,hp:ROLES.master.hp+1}];
+  const roles=[ROLES.master];
   const arrivals=[];
   const trip={run:new CampaignRun({linear:true}),roles,store,onExit(){},chooseStation(run){
     arrivals.push(run.current.station);
@@ -177,13 +177,13 @@ test('学院转场前保存下一站，失败重试立即恢复，继续中途�
     else game.advance();
   }
   assert.deepEqual(arrivals,[2]);
-  assert.equal(store.peek().boost,true);
+  assert.ok(!('boost' in store.peek()));
   game.setGameState('PLAYING');
   game.finishMatch('DEFEAT');
   game.ui.onRetry();
   assert.equal(read().state,'PLAYING');
   assert.equal(read().battleHeroes.length,1);
-  assert.equal(game.player.hp,ROLES.master.hp+2);
+  assert.equal(game.player.hp,ROLES.master.hp+1);
   assert.equal(read().campaign.current.floor,4);
   clear();game.advance();
   game.resetSandbox();
@@ -214,23 +214,23 @@ test('单人旅程推进站数只计入单人进度，不影响四人解锁站�
   assert.equal(squadProgress.read(),0);
 });
 
-test('中途换角色或切换加强后继续存档：保留进度、限制上限血量、重设响应冷却并写回新阵容', task => {
+test('中途换角色继续存档时保留进度、限制血量、重设冷却并写回新阵容', task => {
   const map = new Map();
   const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) };
   const { game, read, clear } = setup(task);
   const store = createCheckpoints(() => storage, 'story.solo');
-  const firstRole = { ...studioRole('master', 'taffy'), hp: ROLES.master.hp + 1 };
+  const firstRole = studioRole('master', 'taffy');
   const firstTrip = { run: new CampaignRun({ linear: true }), roles: [firstRole], store, onExit() {}, chooseStation() {} };
   game.startMatch('campaign', { trip: firstTrip });
   game.setGameState('PLAYING');
   clear();
   game.advance();
-  game.player.hp = ROLES.master.hp + 1;
+  game.player.hp = firstRole.hp;
   game.player.energy = 6;
   game.player.snapCooldown = 28;
   store.save(read().campaign, read().battleHeroes, read().stats);
   assert.equal(store.peek().looks[0], 'taffy');
-  assert.equal(store.peek().boost, true);
+  assert.ok(!('boost' in store.peek()));
 
   // 用新点名角色与普通属性续打同一个检查点：切角色后写回新阵容、钳制血量并清零响指冷却
   const nextRole = studioRole('master', 'maodie');
@@ -244,6 +244,6 @@ test('中途换角色或切换加强后继续存档：保留进度、限制上�
   assert.equal(game.player.snapCooldown, 0);
   const updated = store.peek();
   assert.equal(updated.looks[0], 'maodie');
-  assert.equal(updated.boost, false);
+  assert.ok(!('boost' in updated));
   assert.equal(updated.heroes.master.hp, nextRole.hp);
 });

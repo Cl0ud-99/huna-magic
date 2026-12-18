@@ -6,6 +6,8 @@ const MAX_MOB_CUES = 3;
 const combatGroups = new Set(['mob', 'body', 'spell']);
 const buffers = new Map();
 const inflight = new Map();
+const warmQueue = new Set();
+let warming = 0;
 const lastPlayed = new Map();
 const activeVoices = new Set();
 let stopEpoch = 0;
@@ -223,12 +225,26 @@ export function playSfx(name, opts = {}) {
   }
 }
 
+function drainWarmQueue() {
+  while (warming<3 && warmQueue.size) {
+    const id=warmQueue.values().next().value;
+    warmQueue.delete(id);
+    if (buffers.has(id) || inflight.has(id)) continue;
+    warming++;
+    void loadSfxBuffer(id).finally(()=>{
+      warming--;
+      drainWarmQueue();
+    });
+  }
+}
+
 export function preloadSfx(ids) {
   if (!sharedAudio() || typeof globalThis.fetch !== 'function') return;
   for (const name of ids) {
     const id = resolveSfxId(name);
-    if (id && !buffers.has(id)) void loadSfxBuffer(id);
+    if (id && !buffers.has(id) && !inflight.has(id)) warmQueue.add(id);
   }
+  drainWarmQueue();
 }
 
 export function playUiSound(name, muted = false, opts = {}) {
@@ -260,3 +276,50 @@ export function playUiSound(name, muted = false, opts = {}) {
 }
 
 export const sfxCount = () => Object.keys(soundCatalog.sfx).length;
+
+export function bookSoundPlayer() {
+  const playing=new Set();
+  let epoch=0;
+  function stop() {
+    epoch++;
+    for (const source of playing) source.stop();
+    playing.clear();
+  }
+  async function prepare(move) {
+    const audio=sharedAudio();
+    if (!audio) return null;
+    const ticket=epoch;
+    if (audio.state!=='running') await audio.resume();
+    const ids=[move.cue,move.impact].map(resolveSfxId).filter(Boolean);
+    const records=await Promise.all(ids.map(loadSfxBuffer));
+    if (ticket!==epoch || !records[0]) return null;
+    return ()=>{
+      if (ticket!==epoch) return;
+      const now=audio.currentTime;
+      function play(index,offset) {
+        const record=records[index];
+        if (!record) return;
+        const entry=soundCatalog.sfx[ids[index]];
+        const source=audio.createBufferSource();
+        const level=audio.createGain();
+        source.buffer=record.buffer;
+        level.gain.value=10**((entry.db??-9)/20)*(entry.priority==='关键'?1.12:1);
+        source.connect(level);
+        level.connect(inputBus('effects'));
+        source.onended=()=>{
+          playing.delete(source);
+          source.disconnect();
+          level.disconnect();
+        };
+        playing.add(source);
+        source.start(now+offset,record.start);
+      }
+      play(0,0);
+      const repeats=move.skill?.pattern==='trail'?3:(move.repeat??1);
+      for (let index=0;index<repeats;index++) {
+        play(1,move.wind+(move.flight??0)+index*(move.gap??.22));
+      }
+    };
+  }
+  return {prepare,stop};
+}

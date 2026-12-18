@@ -9,6 +9,7 @@ import { restingPoses, seats, studentSizes } from './seats.js';
 import { caught, createConversations, facePartner, lineExpressions, mouthLevel, relayOnPick } from './interactions.js';
 import { clips, performVoice, voicePool } from '../studio/voices.js';
 import { moodFace } from '../ui/moodFace.js';
+import { getSetting } from '../settings.js';
 
 const seatLift = {maodie:.045,nailong:.09,zhuzhuxia:.03,laoda:-.11};
 const clamp = THREE.MathUtils.clamp;
@@ -30,15 +31,26 @@ function classroomFace(head) {
   }};
 }
 
+let castLoad;
+export function loadStudents() {
+  return castLoad ??= new GLTFLoader().loadAsync(modelUrl).catch(error=>{
+    castLoad=null;
+    throw error;
+  });
+}
+
 export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
-  const renderer = new THREE.WebGLRenderer({canvas,antialias:true});
+  const models=loadStudents();
+  const quality=getSetting('graphicsQuality');
+  const renderer = new THREE.WebGLRenderer({canvas,antialias:quality!=='low'});
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55,1,.1,25);
   camera.position.y = 1.7;
   const { bell, update: updateRoom, backdrop } = buildRoom(scene);
   if (typeof window !== 'undefined') window.__classroomBackdrop = backdrop;
   const register = createRegister(scene);
-  const cast = await new GLTFLoader().loadAsync(modelUrl);
+  const cast = await models;
+  castLoad=null;
   const cloth = daylight(new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:'#28212a',shininess:22}));
   let gaze = '', target = 0, limit = 0, time = 0, team = [], quietUntil = 0, caughtUntil = 0;
   let bellRingAt = -99, bellCaught = null, bellExcuseIndex = 0, lastChatter = null;
@@ -129,12 +141,18 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
     target = clamp(target + direction * Math.min(limit,.34),-limit,limit);
     look('');
   }
-  let qualityCap = 1.5;
+  let qualityCap = quality==='low' ? 1 : quality==='high' ? 2 : 1.5;
+  let lastWidth=0, lastHeight=0, lastDensity=0;
   function setQuality(q) {
     qualityCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
     resize();
   }
   function resize() {
+    const density=Math.min(qualityCap,devicePixelRatio,Math.sqrt(2200000/(innerWidth*innerHeight)));
+    if (innerWidth===lastWidth && innerHeight===lastHeight && density===lastDensity) return;
+    lastWidth=innerWidth;
+    lastHeight=innerHeight;
+    lastDensity=density;
     const aspect = innerWidth/innerHeight;
     const halfHeight = clamp(.89/aspect,.467,.64);
     camera.aspect = aspect;
@@ -144,8 +162,7 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
     camera.rotation.y = target;
     document.getElementById('classroom').classList.toggle('narrow',limit>0);
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(qualityCap,devicePixelRatio,Math.sqrt(2200000/(innerWidth*innerHeight))));
-    renderer.setSize(innerWidth,innerHeight,false);
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,density);
   }
   resize();
   window.addEventListener('resize',resize);
@@ -255,7 +272,8 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
   let previous = 0, view = null, frameId;
   function frame(now) {
     frameId = requestAnimationFrame(frame);
-    if (document.hidden || now-previous<40 || document.querySelector('#register[open]')) return;
+    if (document.hidden || now-previous<40 || canvas.closest('[inert]') ||
+        document.querySelector('#register[open],.hm-player[open]')) return;
     const delta = Math.min(.12,(now-previous)/1000);
     previous = now;
     if (view) {
@@ -365,7 +383,8 @@ export async function createStage(canvas, bubble, onPick, onLook, onBellRing) {
     else speak(chatting && beat<2.35 && speaker,text);
     renderer.render(scene,camera);
   }
-  frame(performance.now());
+  await renderer.compileAsync(scene,camera);
+  frameId=requestAnimationFrame(frame);
   return {renderer,students,select,turn,center,voice,ringDeskBell,setQuality,show(next) {
     voice();
     look('');

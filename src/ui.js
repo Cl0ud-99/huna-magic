@@ -43,7 +43,7 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-import { recordEnemies } from './ui/encounters.js';
+import { recordBossClear, recordEnemies } from './ui/encounters.js';
 import { playUiSound } from './soundBank.js';
 
 let hudMuted = false;
@@ -397,6 +397,7 @@ export function createUI({ cursor, onReset, onSquash, onStart, onTrial, onCampai
     setState: state,
     banner: screens.banner,
     warp,
+    onBossClear: recordBossClear,
     onEncounter(enemy,boss) {
       if (recordEnemies([enemy],boss)) playUiSound('found',hudMuted);
     },

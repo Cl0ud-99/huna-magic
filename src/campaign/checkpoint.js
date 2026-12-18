@@ -80,16 +80,16 @@ function decode(raw,slot) {
   if (!run || !stats || !accepts(slot,run)) return null;
   const base = slot.split('.')[0];
   if (base!=='classic' && (!data.looks || data.playerRole!=='master')) return null;
-  const solo = data.solo === true, boost = data.boost === true;
-  if ((solo && (base==='classic' || Object.keys(data.heroes ?? {}).length!==1)) || (boost && !solo) || !acceptsParty(slot,solo)) return null;
-  const bonus = run.build.filter(id => id === 'vitality').length + Number(boost);
+  const solo = data.solo === true, legacyHeart = data.boost === true;
+  if ((solo && (base==='classic' || Object.keys(data.heroes ?? {}).length!==1)) || (legacyHeart && !solo) || !acceptsParty(slot,solo)) return null;
+  const bonus = run.build.filter(id => id === 'vitality').length;
   const heroes = {};
   for (const id of solo ? ['master'] : ROLE_ORDER) {
     const { hp, energy } = data.heroes?.[id] ?? {};
     const look = data.looks?.[ROLE_ORDER.indexOf(id)] ?? ROLES[id].look;
     const maximum = studentProfiles[look].hp + bonus;
     const oldLimit = ({master:6,ahdai:5,ayan:4,ayuan:5})[id] + bonus;
-    if (!Number.isFinite(hp) || hp <= 0 || hp > (data.studentStats ? maximum : oldLimit) ||
+    if (!Number.isFinite(hp) || hp <= 0 || hp > (data.studentStats ? maximum : oldLimit)+Number(legacyHeart) ||
         !Number.isFinite(energy) || energy < 0 || energy > ULT.max) return null;
     heroes[id] = { hp:Math.min(hp,maximum), energy };
     const cooldown = data.heroes[id].snapCooldown;
@@ -98,7 +98,7 @@ function decode(raw,slot) {
       heroes[id].snapCooldown = cooldown;
     }
   }
-  return { run, playerRole: data.playerRole, heroes, stats, looks:data.looks, solo, boost };
+  return { run, playerRole: data.playerRole, heroes, stats, looks:data.looks, solo };
 }
 
 // 本页重试固定使用本局入场副本。菜单重新读取本地档，写入失败时优先保留本页进度。
@@ -110,7 +110,6 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage, sl
     if (!run || run.practice || !accepts(slot,run) || run.cleared || run.finished || run.pendingReward) return false;
     const solo = team.length===1;
     if (!acceptsParty(slot,solo)) return false;
-    const boost = solo && team[0].role.hp===team[0].role.baseHp+1;
     if (run.index === 0) saved = null; // 明确从头开始才可替换其他战役
     const heroes = Object.fromEntries(team.map(hero => [hero.role.id, {
       // 波间仍可误伤，倒地者重建为可行动的最低血量。
@@ -121,7 +120,7 @@ export function createCheckpoints(getStorage = () => globalThis.localStorage, sl
       ? [...new Set([team[0].role.look, ...ROLE_ORDER.map(id => ROLES[id].look), ...RELEASED])].slice(0, ROLE_ORDER.length)
       : ROLE_ORDER.map(id => team.find(hero => hero.role.id === id)?.role.look ?? ROLES[id].look);
     entry = JSON.stringify({ version: VERSION, run: run.snapshot(), playerRole: team[0].role.id,
-      heroes, looks, solo, boost, studentStats:true, stats: copyStats(stats), stamp: globalThis.crypto?.randomUUID?.() ?? Date.now() });
+      heroes, looks, solo, studentStats:true, stats: copyStats(stats), stamp: globalThis.crypto?.randomUUID?.() ?? Date.now() });
     try {
       const storage = getStorage();
       if (saved && storage.getItem(key) !== saved) return false;

@@ -383,7 +383,12 @@ export function buildRoom(scene) {
     batches[lit ? 0 : 1].push(geometry);
   };
   const box = (color, xyz, size, rotation) => put(cube,color,xyz,size,rotation);
-  const round = (color, xyz, size, radius=.035) => put(new RoundedBoxGeometry(...size,2,radius),color,xyz,[1,1,1]);
+  const rounded = new Map();
+  function round(color, xyz, size, radius=.035) {
+    const key = size.join(',')+','+radius;
+    if (!rounded.has(key)) rounded.set(key,new RoundedBoxGeometry(...size,2,radius));
+    put(rounded.get(key),color,xyz,[1,1,1]);
+  }
   const gold = (xyz, size) => put(cylinder,brass,xyz,size);
   const plane = (map, xyz, size, angle=0) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ map, alphaTest:.45 }));

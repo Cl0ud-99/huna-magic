@@ -332,16 +332,16 @@ test('仅过关地图可演练，保留相应难度、首领和预设成长，�
   assert.equal(free.total,36);
 });
 
-test('单人加强只给本局加一心，组队按点名顺序上场',()=>{
+test('所有单人角色只用本人的基础生命，组队按点名顺序上场',()=>{
   for (const {id} of seats.filter(seat=>seat.id)) {
-    const solo=partyRoles([id],false);
+    const solo=partyRoles([id]);
     assert.equal(solo.length,1);
     assert.equal(solo[0].look,id);
-    assert.equal(partyRoles([id],true)[0].hp,solo[0].hp+1);
+    assert.equal(partyRoles([id],true)[0].hp,solo[0].hp);
     assert.equal(ROLES.master.hp,solo[0].hp);
   }
   const team=['taffy','laoda','nailong','maodie'];
-  const roles=partyRoles(team,true);
+  const roles=partyRoles(team);
   assert.deepEqual(roles.map(role=>role.look),team);
   assert.equal(roles[0].hp,ROLES.master.hp);
   assert.throws(()=>partyRoles(['laoda','laoda','taffy','maodie']),RangeError);

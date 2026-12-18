@@ -10,19 +10,20 @@ import { label } from '../keybinds.js';
 import { sticker } from './stickers.js';
 import { badgeIcon, enemyBadge } from './playerMarker.js';
 import { spellIcon } from './spellIcons.js';
-import { encountered } from './encounters.js';
+import { encountered as discovered } from './encounters.js';
 import { routeMedia } from '../audioMix.js';
-import { playUiSound } from '../soundBank.js';
+import { playUiSound, bookSoundPlayer } from '../soundBank.js';
 import { BOOK_CSS } from './bookStyle.js';
 import { studentNotes, studentTabs } from './studentNotes.js';
+import { fieldCard } from '../campaign/fieldGuide.js';
+import { fieldTabs, fieldNotes } from './fieldNotes.js';
 
 const students = RELEASED.map(look=>studioRole('master',look));
 const tabs = [['student','人物','group'],['enemy','敌人','enemy'],['skill','技能','haste']];
 const pages = [...CAMPAIGN_MAPS.map(map=>monsters[map.id-1]),STATION_BOSSES];
-const tips = ['绕着跑，聚成一团再打。','边走边打，别被堵在角落。','绕过盾牌，从背面打。','等它靠近，侧移绕背。',
-  '瞄准后横移，别停在落点。','散开站，躲开地上的预告。','冲过来时往侧面跑。','拉开距离，小心近身爆开。',
-  '先打后排，别让它帮同伴。','先打断支援，再清前排。','看准出手，横着躲。','避开标记，绕开控制区。',
-  '等它收招，再贴近反击。','别贪招，躲开大圈再出手。'];
+let sharedViewer;
+const previewAll = import.meta.env?.DEV && new URLSearchParams(location.search).get('guide')==='all';
+const encountered = entry=>previewAll || discovered(entry);
 const spells = Object.keys(SPELL_BOOK);
 const heading = (title,count)=>`<h2>${title}<small>${count}</small></h2>`;
 const faceButton = (role,current)=>`<button data-student="${role.look}" title="${role.shortName}" aria-label="${role.shortName}" aria-pressed="${role===current}">${badgeIcon(role.look)}</button>`;
@@ -56,9 +57,55 @@ export function createSpellbook(root,options={}) {
   audio.onpause = audio.onended = audio.onerror = ()=>options.onVoice?.(false);
   let open = false, opener, viewer, page, student = students[0], map = 0, enemy = 0;
   let note = 'stats';
+  let section='info', moveIndex=0, previewTicket=0;
+  const previewAudio=bookSoundPlayer();
   let combo = ['fire','water'], fresh = true, side = 0, voice = 0;
 
+  function resetButtons() {
+    const button=find('[data-preview]');
+    if (button) {
+      button.setAttribute('aria-pressed','false');
+      button.querySelector('span').textContent='演示';
+    }
+    find('.sugar-stage')?.classList.remove('showing');
+    find('.demo-key')?.remove();
+  }
+  function stopPreview() {
+    previewTicket++;
+    previewAudio.stop();
+    viewer?.stopShow();
+    resetButtons();
+  }
+  async function preview(visual) {
+    const button=find('[data-preview]');
+    const active=button?.getAttribute('aria-pressed')==='true';
+    stopPreview();
+    if (visual && active) return;
+    audio.pause();
+    const entry=page==='student'?student:pages[map][enemy];
+    const move=page==='student'?{cue:`hero.${entry.look}`,wind:0}:fieldCard(entry).moves[moveIndex];
+    const ticket=previewTicket;
+    const muted=options.muted?.();
+    if (visual) {
+      button.setAttribute('aria-pressed','true');
+      button.querySelector('span').textContent='停止';
+    }
+    const play=muted?null:await previewAudio.prepare(move).catch(()=>null);
+    if (ticket!==previewTicket || !open) return;
+    if (visual && viewer) {
+      const stage=find('.sugar-stage');
+      stage.classList.add('showing');
+      if (move.skill) stage.insertAdjacentHTML('beforeend','<span class="demo-key">安全落脚点</span>');
+      try { viewer.demonstrate(move,resetButtons); }
+      catch (error) {
+        resetButtons();
+        console.warn('图鉴演示不可用',error);
+      }
+    }
+    if (!options.muted?.()) play?.();
+  }
   function stop() {
+    stopPreview();
     viewer?.clear();
     audio.pause();
     options.onVoice?.(false);
@@ -68,8 +115,10 @@ export function createSpellbook(root,options={}) {
     try {
       const {createBookModel} = await import('./bookModel.js');
       if (!open || !target.isConnected) return;
-      viewer ??= createBookModel();
+      viewer = sharedViewer ??= createBookModel();
       viewer.show(target,entry);
+      const button=find('[data-preview]');
+      if (button) button.disabled=false;
       target.classList.toggle('silhouette',locked);
     } catch (error) {
       console.warn('模型预览不可用',error);
@@ -77,10 +126,13 @@ export function createSpellbook(root,options={}) {
     }
   }
   function showNote(tab) {
+    stopPreview();
     note=tab;
     for (const button of right.querySelectorAll('[data-note]')) button.setAttribute('aria-pressed',button.dataset.note===tab);
     find('.student-notes').innerHTML=studentNotes(student,tab);
+    find('[data-preview]').hidden=tab!=='ultimate';
   }
+  const demoButton='<button data-preview disabled aria-pressed="false">'+sticker('haste')+'<span>演示</span></button>';
   function studentPage() {
     const {look,name,shortName,card,color} = student;
     const friends = classmates(look).map(id=>students.find(role=>role.look===id)).filter(Boolean);
@@ -92,7 +144,8 @@ export function createSpellbook(root,options={}) {
     right.style.setProperty('--tone',color);
     right.innerHTML = `<div class="sugar-title">${badgeIcon(look)}${shortName}<small>${[costume,card.role].filter(Boolean).join(' · ')}</small></div>
       <div class="sugar-stage"><div class="sugar-preview"></div><button data-react title="${canSpeak ? '听语音' : '换表情'}">${sticker(canSpeak ? 'voice' : 'star')}${canSpeak ? '听听' : '表情'}</button>
-        ${rival && encountered(rival) ? `<button data-rival>${sticker('enemy')}首领装</button>` : ''}</div>
+        ${rival && encountered(rival) ? `<button data-rival>${sticker('enemy')}首领装</button>` : ''}
+        ${demoButton}</div>
       <div class="student-file">
         <div class="student-tabs" role="group" aria-label="人物资料">
           ${studentTabs.map(([id,title,icon])=>`<button data-note="${id}">${sticker(icon)}${title}</button>`).join('')}
@@ -102,24 +155,42 @@ export function createSpellbook(root,options={}) {
     showNote(note);
     display(student);
   }
+  function showField(tab) {
+    stopPreview();
+    section=tab;
+    const entry=pages[map][enemy];
+    for(const button of right.querySelectorAll('[data-field]'))button.setAttribute('aria-pressed',button.dataset.field===tab);
+    const active=document.activeElement?.dataset?.cycle;
+    find('.student-notes').innerHTML=fieldNotes(entry,section,moveIndex);
+    if (active) find(`[data-cycle="${active}"]`)?.focus({preventScroll:true});
+    const selected=fieldCard(entry).moves[moveIndex];
+    find('[data-listen]').title='试听'+selected.name;
+    find('[data-preview]').title='演示'+selected.name;
+  }
   function enemyPage() {
     const list = pages[map];
     const boss = list===STATION_BOSSES;
     const entry = list[enemy];
     const seen = encountered(entry);
     const title = boss ? '首领特辑' : CAMPAIGN_MAPS[map].name;
-    left.innerHTML = `${heading(title,`${list.filter(encountered).length} / ${list.length}`)}
+    left.innerHTML = `${heading(title,`${previewAll?'预览 · 已遇 ':''}${list.filter(discovered).length} / ${list.length}`)}
       <div class="sugar-stations">${selection('station',pages,map,(_,index)=>index===6 ? sticker('enemy') : index+1)}</div>
       <div class="sugar-bestiary ${boss ? 'chiefs' : ''}">${selection('enemy',list,enemy,(unit,index)=>{
         const known = encountered(unit);
         return `<span class="${known ? '' : 'unknown'}">${enemyBadge(unit)}</span><small>${known ? unit.name.split('·')[0] : `? ${String(index+1).padStart(2,'0')}`}</small>`;
       })}</div>`;
-    const discovery = boss ? `第 ${enemy+1} 站首领关遇见后点亮` :
-      `${title} · ${entry.slot>=12 ? '第 3 或第 5 关' : '前五关'}遇见后点亮`;
-    right.style.setProperty('--tone',boss ? '#ff8b77' : '#a393f0');
-    right.innerHTML = `<div class="sugar-title">${seen ? enemyBadge(entry) : sticker('enemy')}${seen ? entry.name : '神秘来客'}</div>
-      <div class="sugar-stage"><div class="sugar-preview ${seen ? '' : 'silhouette'}"></div>${seen ? '<button data-react>动一下</button>' : ''}</div>
-      <div class="sugar-tip"><b>${seen ? '躲招笔记' : '还没碰面'}</b><span>${seen ? entry.hint || tips[entry.slot] : discovery}</span></div>`;
+    const card=fieldCard(entry);
+    moveIndex=0;
+    const discovery = boss ? `第 ${enemy+1} 站首领关遇见后点亮` : `${card.location} · 遇见后点亮`;
+    right.style.setProperty('--tone',boss ? '#ffbf51' : '#a393f0');
+    right.classList.toggle('chief-page',boss && seen);
+    right.innerHTML = `<div class="sugar-title">${seen ? enemyBadge(entry) : sticker('lock')}
+      ${seen ? entry.name : '神秘来客'}${seen? `<small>${card.role}</small>`:''}</div>
+      <div class="sugar-stage"><div class="sugar-preview ${seen ? '' : 'silhouette'}"></div>
+        ${seen?`${demoButton}<button data-listen ${options.muted?.()?'disabled':''}>${sticker('voice')}${options.muted?.()?'静音':'试听'}</button>
+        ${boss?`<button data-origin>${sticker('hat')}学生装</button>`:''}`:''}</div>
+      ${seen?fieldTabs():`<div class="sugar-tip"><b>还没碰面</b><span>${discovery}</span></div>`}`;
+    if (seen) showField(section);
     display(entry,!seen);
   }
   function skillPage() {
@@ -142,6 +213,7 @@ export function createSpellbook(root,options={}) {
     const key = focused?.getAttributeNames().find(name=>name.startsWith('data-'));
     stop();
     page = tab;
+    if (tab!=='enemy') right.classList.remove('chief-page');
     el.dataset.page = tab;
     for (const button of el.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',button.dataset.tab===page);
     if (tab==='student') studentPage();
@@ -180,7 +252,6 @@ export function createSpellbook(root,options={}) {
     } else {
       playUiSound('bookClose', options.muted?.());
       stop();
-      viewer?.dispose();
       viewer = null;
       for (const [child,inert] of siblings) child.inert = inert;
       siblings.clear();
@@ -198,8 +269,25 @@ export function createSpellbook(root,options={}) {
     const isMuted = !!options.muted?.();
     if (data.tab) { playUiSound('page', isMuted); return draw(data.tab); }
     if (data.note) { playUiSound('page', isMuted); return showNote(data.note); }
+    if (data.field) { playUiSound('page',isMuted); return showField(data.field); }
+    if (data.cycle) {
+      const count=fieldCard(pages[map][enemy]).moves.length;
+      moveIndex=(moveIndex+Number(data.cycle)+count)%count;
+      playUiSound('page',isMuted);
+      return showField('moves');
+    }
+    if ('listen' in data || 'preview' in data) {
+      if (page==='enemy' && section!=='moves') showField('moves');
+      return preview('preview' in data);
+    }
+    if ('origin' in data) {
+      student=students.find(role=>role.look===pages[map][enemy].student);
+      playUiSound('page',isMuted);
+      return draw('student');
+    }
     if (data.element) { playUiSound('select', isMuted); return fill(data.element); }
     if ('react' in data) {
+      stopPreview();
       viewer?.react();
       const pool = voicePool(student.look);
       if (page==='student' && pool.length && !options.muted?.()) {

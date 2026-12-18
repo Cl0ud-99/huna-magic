@@ -38,10 +38,11 @@ function fbm(r, gx, gy, octaves) {
 
 export const FELT_SPAN = 8;
 let feltCanvas;
+const makeCanvas=size=>typeof document==='undefined' ? new OffscreenCanvas(size,size) : document.createElement('canvas');
 
 export function feltTile() {
   if (feltCanvas) return feltCanvas;
-  const size = 512, canvas = document.createElement('canvas');
+  const size = 512, canvas = makeCanvas(size);
   canvas.width = canvas.height = size;
   const brush = canvas.getContext('2d');
   const random = mulberry32(6751);
@@ -82,7 +83,7 @@ globalThis.__hmTextures = textureStats;
 // fn(u, v, rgb) 往 rgb 写颜色（0..1）并返回高度（约 0..1）。画布往下 = 纹理 v 减小（CanvasTexture 默认 flipY）。
 function bake(size, strength, fn) {
   const t0 = performance.now();
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+  const mk = () => { const c = makeCanvas(size); c.width = c.height = size; return c; };
   const colorCanvas = mk(), normalCanvas = mk();
   const cg = colorCanvas.getContext('2d'), ng = normalCanvas.getContext('2d');
   const ci = cg.createImageData(size, size), ni = ng.createImageData(size, size);
@@ -209,6 +210,27 @@ const MAKERS = {
 const TARGET = { lapis: 0.79, stone: 0.94, rock: 0.9, planks: 0.86, grain: 0.88 };
 let bakeTarget = 0.88;
 const cache = {};
+export function acceptSurface(data) {
+  function unpack(image) {
+    const canvas=makeCanvas(image.width);
+    canvas.width=image.width;
+    canvas.height=image.height;
+    canvas.getContext('2d').drawImage(image,0,0);
+    image.close();
+    return canvas;
+  }
+  if (data.name==='felt') {
+    feltCanvas ??= unpack(data.image);
+    return;
+  }
+  if (cache[data.name]) return;
+  const map=new THREE.CanvasTexture(unpack(data.map)), normal=new THREE.CanvasTexture(unpack(data.normal));
+  for (const texture of [map,normal]) {
+    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+    texture.anisotropy=4;
+  }
+  cache[data.name]={map,normal};
+}
 // 展开到 clay() 的参数里：clay(color, { roughness, ...surface('planks', 0.8) })
 export function surface(name, normal = 1) {
   if (!cache[name]) { bakeTarget = TARGET[name] ?? 0.88; cache[name] = MAKERS[name](); }

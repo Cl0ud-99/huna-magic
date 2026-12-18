@@ -5,6 +5,7 @@ import { CAMERA, ISLAND, COMBAT, WAVES, ENEMY_TRIAL_WAVES, PLAYER } from './conf
 import { jumpStarBeam } from './world/starDisc.js';
 import { PhysicsWorld } from './physics.js';
 import { createWorld } from './world.js';
+import { prepareSurfaces } from './world/prepareSurfaces.js';
 import { Player, ParticleSystem } from './entities.js';
 import { Teammate } from './ai.js';
 import { ROLES, ROLE_ORDER } from './roles.js';
@@ -14,6 +15,7 @@ import { Input } from './input.js';
 import { createAudio } from './audio.js';
 import { FLOOR_MAP_SFX, floorMobSfx, playUiSound, preloadSfx, preloadSfxGroup, resolveSfxId } from './soundBank.js';
 import { bossTechniques } from './campaign/bossTechniques.js';
+import { recordDefeat } from './ui/encounters.js';
 import { createBattleMusic, createAmbientPlayer, floorMusicId, floorAirId, bossMusicId, bossIntroId, resultMusicId } from './soundtrack.js';
 import { bindCharacterVoice, canVoice, createCharacterVoice } from './characterVoice.js';
 import { createBattleBanter } from './battleBanter.js';
@@ -34,7 +36,7 @@ import { applyBuild, resetBuild, settleWave } from './campaign/effects.js';
 
 const app = document.getElementById('app');
 const fromSchool = !!document.getElementById('school');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: getSettings().graphicsQuality!=='low', powerPreference: 'high-performance' });
 let sizedW = 0, sizedH = 0;
 function applyGraphicsQuality(quality = getSettings().graphicsQuality) {
   const cap = quality === 'low' ? 1 : quality === 'high' ? 2 : 1.5;
@@ -73,6 +75,7 @@ function refreshCamOffset(floor = 1) {
 refreshCamOffset();
 const particles = new ParticleSystem(scene);
 const physics = new PhysicsWorld();
+if (fromSchool) await prepareSurfaces();
 const world = createWorld({ scene, physics, particles });
 // scene.environment 只在材质没自带 envMap 时生效，而且这时 three 会用 scene.environmentIntensity 覆盖材质的 envMapIntensity。
 // 想单独压低环境反射的材质（地砖、压条石等，envMapIntensity < 1）显式挂上同一张环境图，强度 = 全局 × 自己的系数。
@@ -415,7 +418,8 @@ bindCharacterVoice(spellCtx.events,speak);
 spellCtx.events.on('ult', ({ hero }) => {
   if (inGame()) ui.onCast(hero, '大招');
 });
-spellCtx.events.on('enemyKilled', ({by})=>{
+spellCtx.events.on('enemyKilled', ({enemy,by})=>{
+  recordDefeat(enemy);
   if (state === 'PLAYING' && by?.userData?.actor?.team === 'player') {
     killTimes.push(simTime);
     while (killTimes.length && simTime - killTimes[0] > 2.5) killTimes.shift();
@@ -425,7 +429,10 @@ spellCtx.events.on('enemyKilled', ({by})=>{
     }
   }
 });
-spellCtx.events.on('bossKilled', ({boss})=>{ audio.play('bossFall', boss?.body?.pos); });
+spellCtx.events.on('bossKilled', ({boss})=>{
+  recordDefeat(boss);
+  audio.play('bossFall', boss?.body?.pos);
+});
 spellCtx.events.on('downed', ({hero})=>{
   if (hero?.team==='player') audio.play('down', hero.body?.pos);
 });
@@ -501,6 +508,7 @@ function makeBattle() {
     if (campaign) {
       const event = campaign.clearWave(wave);
       if (!event) return;
+      if (event.floorEnd) ui.onBossClear?.(battle);
       prepareCampaignWave(campaign.current.stage >= 5);
       for (const hero of battleHeroes) {
         if (hero?.state === 'alive' && hero.body?.pos) particles.emit?.('clear', hero.body.pos);
@@ -681,7 +689,6 @@ function beginMatch(mode, options, point = null, arriving = false) {
   stats.playerRole = role.id;
   stats.build = campaign ? [...campaign.build] : [];
   const partyChanged = Boolean(point && trip && (
-    (battleHeroes.length === 1 && (role.hp === role.baseHp + 1) !== !!point.boost) ||
     battleHeroes.some((hero) => hero.role.look !== point.looks?.[ROLE_ORDER.indexOf(hero.role.id)])
   ));
   enterWave((campaign?.index ?? 0) + 1, !!point && !partyChanged, arriving);
@@ -1049,11 +1056,15 @@ onSettingsChange(s => {
   fpsPanel.setVisible(urlFps || s.showFps);
 });
 
+let frozenFrame=false;
 function frame(ts) {
   requestAnimationFrame(frame);
   timer.update(ts);
   if (state==='MAP_CHOICE' || state==='ARRIVING' || app.hidden) return;
+  const resized=sizedW!==innerWidth || sizedH!==innerHeight;
   syncViewport();
+  if (ui.modalOpen && frozenFrame && !resized) return;
+  frozenFrame=ui.modalOpen;
   tick(Math.min(timer.getDelta(), 0.1));
   renderer.render(scene, camera);
   fpsPanel?.frame(ts);

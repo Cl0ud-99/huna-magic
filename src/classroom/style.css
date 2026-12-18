@@ -27,7 +27,6 @@ nav,#home,#sound,.prop span,.turn{background:var(--ice);color:var(--blue-ink);bo
 nav{display:flex;align-items:stretch;gap:.18em;padding:.2em}
 nav button{height:100%;display:inline-flex;align-items:center;justify-content:center;padding:0 .95em;border-radius:2em;white-space:nowrap}
 nav [aria-pressed=true],#bell.ready span{color:var(--ink);background:var(--gold)}
-#boost{height:100%;border:1px dashed currentColor;font-size:.88em}
 #sound{width:var(--head-h,2.55em);height:var(--head-h,2.55em);display:grid;place-items:center}
 #sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
 .turn{display:none;position:absolute;top:48%;height:1.7em;width:1.3em;font:1.6em sans-serif;z-index:2;opacity:.84}

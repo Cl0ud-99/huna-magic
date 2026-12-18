@@ -1,7 +1,7 @@
 export const ratingNames = ['输出', '控制', '生存', '辅助'];
 
 function student(hp, speed, role, rates, habit, trait, summary, detail, perks = {}) {
-  return {hp, baseHp:hp, speed, card:{role,rates,habit}, trait, talent:{summary,detail}, perks};
+  return {hp, speed, card:{role,rates,habit}, trait, talent:{summary,detail}, perks};
 }
 
 export const studentProfiles = {

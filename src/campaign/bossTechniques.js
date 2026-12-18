@@ -25,6 +25,10 @@ export const bossTechniques = {
   ],
 };
 
+export function techniqueWindup(skill,enraged=false) {
+  return (enraged ? .81 : .97) + (skill.pattern==='ring' ? .15 : 0);
+}
+
 export function techniqueZones(skill, origin, target) {
   const yaw = Math.atan2(target.x-origin.x,target.z-origin.z);
   const east = Math.sin(yaw), south = Math.cos(yaw);

@@ -33,15 +33,21 @@ test('新档按被保存的人物校验生命，旧档按座位读取并限制�
   assert.ok(create().save(run,[{role,hp:7,energy:0}],stats));
   const read=create().peek();
   assert.equal(read.heroes.master.hp,7);
-  assert.equal(read.boost,false);
-  assert.ok(create().save(run,[{role:{...role,hp:8},hp:8,energy:0}],stats));
-  assert.equal(create().peek().boost,true);
+  assert.ok(!('boost' in read));
   const old=JSON.parse(storage.value);
+  assert.ok(!('boost' in old));
+  old.boost=true;
+  old.heroes.master.hp=8;
+  storage.value=JSON.stringify(old);
+  assert.equal(create().peek().heroes.master.hp,7);
+  old.heroes.master.hp=3;
+  storage.value=JSON.stringify(old);
+  assert.equal(create().peek().heroes.master.hp,3);
   delete old.studentStats;
   old.looks=['maodie','taffy','anon_school','xuewang_ball'];
   old.heroes.master.hp=7;
   storage.value=JSON.stringify(old);
-  assert.equal(create().peek().heroes.master.hp,5);
+  assert.equal(create().peek().heroes.master.hp,4);
   old.heroes.master.hp=8;
   storage.value=JSON.stringify(old);
   assert.equal(create().peek(),null);
@@ -262,11 +268,11 @@ test('学院进度只在主线首领领奖后增加，重开、演练、自由�
   assert.equal(story.peek().run.build.length,0);
 });
 
-test('主线拒绝改道和无标志的自由存档，单人加强只多一心，存储不可用时可在本页继续',()=>{
+test('主线拒绝改道和无标志的自由存档，单人存档保留成长卡，存储不可用时可在本页继续',()=>{
   const {storage,stats}=fixture();
   const story=createCheckpoints(()=>storage,'story');
   const run=new CampaignRun({linear:true});
-  const solo=[{role:{...ROLES.master,hp:7},hp:7,energy:2}];
+  const solo=[{role:ROLES.master,hp:ROLES.master.hp,energy:2}];
   const denied=()=>{throw new Error('denied');};
   const local=createCheckpoints(denied,'story'), progress=createProgress(denied);
   for (let wave=1;wave<=6;wave++) {
@@ -280,7 +286,7 @@ test('主线拒绝改道和无标志的自由存档，单人加强只多一心�
   assert.ok(local.peek().localOnly);
   assert.equal(local.resume().run.current.floor,4);
   assert.ok(story.save(run,solo,stats));
-  assert.ok(story.retry().solo && story.retry().boost);
+  assert.ok(story.retry().solo && !('boost' in story.retry()));
   const saved=storage.value;
   for (const change of [data=>{data.run.route=[1,6];data.run.floor=6;},data=>delete data.run.linear,
     data=>data.heroes.master.hp=9,data=>data.playerRole='ayan',data=>delete data.looks]) {

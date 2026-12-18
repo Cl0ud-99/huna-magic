@@ -76,12 +76,6 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
       </div>
     </div>
     <div id="note" role="status" hidden></div>
-    <dialog id="solo-options" aria-labelledby="single-title">
-      <button class="close" aria-label="关闭">×</button>
-      <h2 id="single-title">单人模式</h2>
-      <button id="regular">${icon('hat')}<span>普通<small>按原始属性出发</small></span>${arrow}</button>
-      <button id="extra">${icon('heart')}<span>加强<small>开局多一颗心</small></span>${arrow}</button>
-    </dialog>
     <dialog id="mode-entry" aria-labelledby="entry-title">
       <button class="close" aria-label="关闭">×</button>
       <h2 id="entry-title"></h2>
@@ -112,7 +106,6 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
   }
 
   const note = find('#note');
-  const solo = find('#solo-options');
   const entryDialog = find('#mode-entry');
   const oneBtn = find('#one');
   const fourBtn = find('#four');
@@ -174,12 +167,11 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     applyBadge(fourBtn, '带上三位人机同学', false);
   }
 
-  function start(single,boost=false,targetMode='story',fresh=false) {
-    if (solo.open) solo.close();
+  function start(single,targetMode='story',fresh=false) {
     if (entryDialog.open) entryDialog.close();
     note.hidden = true;
     music.close();
-    enter(single,boost,targetMode,fresh);
+    enter(single,targetMode,fresh);
   }
 
   function buildContinueButton(id, title, glyph, single, modeKey, info) {
@@ -189,7 +181,6 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     const body = el('span', 'entry-body');
     const head = el('span', 'entry-head');
     head.append(el('strong', '', title), el('b', 'entry-tag', `${info.station}-${info.stage}`));
-    if (single) head.append(el('b', `entry-tag${info.boost ? ' boost' : ''}`, info.boost ? '加强' : '普通'));
     const place = el('small', 'entry-place',
       `${info.arena} · 第 ${info.station} 站 第 ${info.stage}/6 关${info.localOnly ? '（仅本页）' : ''}`);
     const roster = el('small', 'entry-roster', `${single ? '角色' : '队伍'}：${info.names.join(' · ')}`);
@@ -239,29 +230,13 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
       nodes.push(buildContinueButton('continue-free', '继续自由挑战', sticker('star'), single, 'free', state.free));
     }
 
-    if (!single) {
-      nodes.push(buildOptionButton(
-        'new-squad',
-        'entry-btn entry-secondary',
-        icon('group'),
-        '从头开始',
-        state.story ? '进教室重选四人阵容 · 出发后替换旧进度' : '进教室重选四人阵容',
-        true,
-        () => start(false, false, 'story', true),
-      ));
-    } else {
-      const split = el('div', 'entry-split');
-      split.append(
-        buildOptionButton('new-regular', 'entry-btn entry-compact', icon('hat'), '普通新开', '原始属性 · 进教室', false,
-          () => start(true, false, 'story', true)),
-        buildOptionButton('new-extra', 'entry-btn entry-compact', icon('heart'), '加强新开', '多一颗心 · 进教室', false,
-          () => start(true, true, 'story', true)),
-      );
-      nodes.push(split);
-      if (state.story) {
-        nodes.push(el('p', 'entry-footnote', '新开仅在选站「出发」后替换旧进度，已解锁地图保留'));
-      }
-    }
+    nodes.push(buildOptionButton(
+      single ? 'new-solo' : 'new-squad', 'entry-btn entry-secondary',
+      icon(single ? 'hat' : 'group'), '从头开始',
+      single ? '进教室重新选择角色' : '进教室重选四人阵容', true,
+      () => start(single, 'story', true),
+    ));
+    if (state.story) nodes.push(el('p','entry-footnote','从选站地图出发后替换旧进度，已解锁地图保留'));
 
     if (state.story || state.free || state.completed >= 1) {
       const extras = el('div', 'entry-extras');
@@ -269,21 +244,21 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
         const swapBtn = el('button', 'entry-chip');
         swapBtn.id = 'entry-swap';
         swapBtn.append('换人继续', el('small', '', '进教室改阵容续打'));
-        swapBtn.onclick = () => start(single, null, state.story ? 'story' : 'free', false);
+        swapBtn.onclick = () => start(single, state.story ? 'story' : 'free', false);
         extras.append(swapBtn);
       }
       if (state.completed >= 1) {
         const practiceBtn = el('button', 'entry-chip');
         practiceBtn.id = 'entry-practice';
         practiceBtn.append('单层演练', el('small', '', '重打已通关站点'));
-        practiceBtn.onclick = () => start(single, null, 'practice', true);
+        practiceBtn.onclick = () => start(single, 'practice', true);
         extras.append(practiceBtn);
       }
       if (state.completed >= 6 && !state.free) {
         const freeBtn = el('button', 'entry-chip');
         freeBtn.id = 'entry-free';
         freeBtn.append('自由挑战', el('small', '', '任意顺序六站连打'));
-        freeBtn.onclick = () => start(single, null, 'free', true);
+        freeBtn.onclick = () => start(single, 'free', true);
         extras.append(freeBtn);
       }
       nodes.push(extras);
@@ -297,14 +272,12 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
 
   for (const button of menu.querySelectorAll('[data-version]')) button.onclick = ()=>select(button.dataset.version);
   for (const button of menu.querySelectorAll('.close')) button.onclick = ()=>{ uiSound('back'); button.closest('dialog').close(); };
-  for (const dialog of [solo, entryDialog]) {
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog) {
-        uiSound('back');
-        dialog.close();
-      }
-    });
-  }
+  entryDialog.addEventListener('click', event => {
+    if (event.target === entryDialog) {
+      uiSound('back');
+      entryDialog.close();
+    }
+  });
   sound.onclick = ()=>updateSound(sound.getAttribute('aria-pressed')!=='true');
   menu.addEventListener('pointerdown',music.play);
   menu.addEventListener('click',music.play);
@@ -315,11 +288,8 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
       openModeEntry(true, state);
       return;
     }
-    solo.showModal();
-    find('#regular').focus();
+    start(true,'story',true);
   };
-  find('#regular').onclick = ()=>start(true,false,'story',true);
-  find('#extra').onclick = ()=>start(true,true,'story',true);
   fourBtn.onclick = ()=>{
     const state = getModeState?.(false);
     if (state && (state.story || state.free || state.completed > 0)) {
@@ -327,7 +297,7 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
       openModeEntry(false, state);
       return;
     }
-    start(false,false,'story',true);
+    start(false,'story',true);
   };
   find('#guide').onclick = ()=>{ uiSound('bookOpen'); find('#handbook').showModal(); };
   find('#secret').onclick = ()=>{
@@ -355,7 +325,7 @@ export function createMenu(school,initial,setMuted,enter,options={}) {
     }
   });
   let hoveredBtn = null;
-  const hoverSel = '.options button, #mode-entry button, #solo-options button';
+  const hoverSel = '.options button, #mode-entry button';
   menu.addEventListener('pointerover', event => {
     const btn = event.target.closest?.(hoverSel);
     if (!btn || btn === hoveredBtn || btn.disabled) return;

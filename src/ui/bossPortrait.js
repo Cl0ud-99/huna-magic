@@ -11,6 +11,8 @@ import {
 } from 'three';
 import { buildWizard } from '../studio/entities/wizardModel.js';
 import { signatures } from '../studio/signatures.js';
+import { portraitUrl } from './portraits.js';
+import { isBossLook } from '../cast.js';
 
 const PORTRAIT_SIZE = 220;
 const PAPER_PAD = 10;
@@ -362,6 +364,8 @@ function renderStudentHead(ctx, look) {
 
 export function getStudentPortrait(look) {
   if (!look || !Object.hasOwn(signatures, look)) return null;
+  const baked = portraitUrl(look);
+  if (baked) return baked;
   const key = `avatar:${look}`;
   if (cache.has(key)) return cache.get(key);
   const ctx = ensureRenderer();
@@ -381,11 +385,12 @@ export function getBossPortrait(boss, mood = 'angry') {
   const key = bossPortraitKey(boss, mood);
   if (!key) return null;
   if (cache.has(key)) return cache.get(key);
+  const look = resolveLook(boss);
+  if (isBossLook(look)) return portraitUrl(look,mood==='rage'?'rage':normalizeExpr(mood));
   const ctx = ensureRenderer();
   if (!ctx) return null;
 
   let dataUrl = null;
-  const look = resolveLook(boss);
   const isRage = mood === 'rage';
   try {
     if (look) {

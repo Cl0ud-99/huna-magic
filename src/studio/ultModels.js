@@ -10,11 +10,11 @@ export const landingTimes = {berry:.3, xuewang_ball:.28, nailong_baby:.32};
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, ...extra });
 const glow = (color, extra = {}) => glowMaterial(color, { transparent: true, depthWrite: false, ...extra });
 
-export function spawnUltModel(object, duration, advance) {
+export function spawnUltModel(object, duration, advance, scene=ctx.scene, schedule=runEffect) {
   let elapsed = 0;
   advance(0,0,0);
-  ctx.scene.add(object);
-  return runEffect({
+  scene.add(object);
+  return schedule({
     done: false,
     update(dt) {
       elapsed += dt;
@@ -160,6 +160,7 @@ export function buildDarioDrop(key = 'dario') {
 }
 
 export function castUltVisual(key, opts) {
+  const spawn=opts.spawn ?? spawnUltModel;
   const { origin, target, direction, color, marked, radius = 3.5 } = opts;
   const dir = direction ? direction.clone().setY(0).normalize() : new THREE.Vector3(0, 0, 1);
   if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
@@ -183,7 +184,7 @@ export function castUltVisual(key, opts) {
     });
     g.add(holder, ring, ringOuter);
     g.position.copy(origin);
-    spawnUltModel(g, 1.35, (p, elapsed) => {
+    spawn(g, 1.35, (p, elapsed) => {
       const rise = Math.sin(Math.min(1, p * 2.2) * Math.PI * 0.5);
       holder.position.y = 3.8 + rise * 1.3;
       holder.rotation.y = facing + Math.sin(elapsed * 3.8) * .48;
@@ -224,7 +225,7 @@ export function castUltVisual(key, opts) {
       outer.position.y = inner.position.y = 0.2;
       g.add(holder, outer, inner);
       g.position.copy(target);
-      spawnUltModel(g, 1.15, (p, elapsed) => {
+      spawn(g, 1.15, (p, elapsed) => {
         if (cog) cog.rotation.z = elapsed * 14;
         holder.rotation.z = -elapsed * 3.5;
         holder.position.y = 1.65 + Math.cos(elapsed * Math.PI/.15) * -.52;
@@ -258,7 +259,7 @@ export function castUltVisual(key, opts) {
       shock.position.y = 0.18;
       g.add(mochi, holder, shock);
       g.position.copy(target);
-      spawnUltModel(g, 1.45, (p, elapsed) => {
+      spawn(g, 1.45, (p, elapsed) => {
         const beat = Math.min(2, Math.floor(elapsed / 0.42));
         const bt = (elapsed % 0.42) / 0.42;
         const swing = elapsed < 1.26 ? Math.sin(bt * Math.PI) : 0;
@@ -289,7 +290,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.2;
       g.add(holder, ring);
       g.position.copy(target);
-      spawnUltModel(g, 1.05, (p, elapsed) => {
+      spawn(g, 1.05, (p, elapsed) => {
         holder.rotation.y = Math.sin(elapsed * 3) * 0.35;
         for (const [i, d] of dots.entries()) if (d) d.position.y = 0.02 + Math.sin(elapsed * 16 - i * 1.1) * 0.025;
         if (elapsed < 0.46) {
@@ -326,7 +327,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.18;
       g.add(holder, needle, stitchA, stitchB, ring);
       g.position.copy(target);
-      spawnUltModel(g, 1.38, (p, elapsed) => {
+      spawn(g, 1.38, (p, elapsed) => {
         if (spool) spool.rotation.z = elapsed * 12;
         if (elapsed < 0.92) {
           const orbitA = elapsed * 8;
@@ -359,7 +360,7 @@ export function castUltVisual(key, opts) {
       for (const d of dusters) g.add(d.holder);
       g.add(funnel);
       g.position.copy(origin);
-      spawnUltModel(g, 1.05, (p, elapsed) => {
+      spawn(g, 1.05, (p, elapsed) => {
         const pull = elapsed < 0.46;
         funnel.rotation.y = elapsed * 8;
         const rad = pull ? 3.8 - (elapsed / 0.46) * 2.4 : 1.4 + ((elapsed - 0.46) / 0.59) * 3.6;
@@ -397,7 +398,7 @@ export function castUltVisual(key, opts) {
       g.add(holder);
       g.position.copy(origin);
       g.rotation.y = facing;
-      spawnUltModel(g, 0.85, (p) => {
+      spawn(g, 0.85, (p) => {
         const dash = Math.min(1, p / 0.55);
         holder.position.set(0, 2.18, 1.85 + dash * 4.65);
         holder.scale.setScalar(12 * (1 + Math.sin(dash * Math.PI) * 0.25) * (p > 0.72 ? Math.max(0.01, 1 - (p - 0.72) / 0.28) : 1));
@@ -422,7 +423,7 @@ export function castUltVisual(key, opts) {
         g.add(holder);
         g.position.copy(origin).addScaledVector(dir, 1.8);
         g.rotation.y = facing + 0.6;
-        spawnUltModel(g, 1.05, (p, elapsed) => {
+        spawn(g, 1.05, (p, elapsed) => {
           holder.rotation.z = Math.sin(elapsed * 22) * 0.24;
           holder.position.y = 2.52 + Math.sin(elapsed * 12) * 0.2;
           if (p > 0.75) holder.scale.setScalar(7.5 * Math.max(0.01, 1 - (p - 0.75) / 0.25));
@@ -437,7 +438,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.16;
       bang.add(ex, note, ring);
       bang.position.copy(origin).addScaledVector(dir, 2 + idx * 2);
-      spawnUltModel(bang, 0.72, (p, elapsed) => {
+      spawn(bang, 0.72, (p, elapsed) => {
         const pop = Math.sin(Math.min(1, p * 3.5) * Math.PI * 0.5);
         ex.scale.setScalar((1.15 + idx * 0.08) * pop * (p > 0.65 ? Math.max(0.01, 1 - (p - 0.65) / 0.35) : 1));
         ex.position.y = 0.4 + Math.sin(p * Math.PI) * 0.7;
@@ -460,7 +461,7 @@ export function castUltVisual(key, opts) {
       const ring = torusRing(3, 0.14, palette, 0.9);
       ring.position.copy(land).setY(origin.y + 0.16);
       g.add(egg, ring);
-      spawnUltModel(g, 0.78, (p, elapsed) => {
+      spawn(g, 0.78, (p, elapsed) => {
         const fly = Math.min(1, elapsed/landingTimes.nailong_baby);
         egg.position.lerpVectors(origin, land, fly);
         egg.position.y = origin.y + 1.54 + Math.sin(fly * Math.PI) * 3.2;
@@ -489,7 +490,7 @@ export function castUltVisual(key, opts) {
         ring.position.y = 0.2;
         g.add(holder, ring);
         g.position.copy(origin);
-        spawnUltModel(g, 1.15, (p, elapsed) => {
+        spawn(g, 1.15, (p, elapsed) => {
           holder.position.y = 3.26 + Math.sin(elapsed * 7) * 0.35;
           holder.rotation.y = elapsed * 2.8;
           for (const [i, n] of notes.entries()) {
@@ -511,7 +512,7 @@ export function castUltVisual(key, opts) {
         mini.position.set(0.42, 0.15, 0);
         hg.add(h, mini);
         hg.position.copy(ally.pos).setY(ally.pos.y + 1.4);
-        spawnUltModel(hg, 0.65, (p, elapsed) => {
+        spawn(hg, 0.65, (p, elapsed) => {
           hg.position.y = ally.pos.y + 1.4 + p * 1.3;
           hg.rotation.y = elapsed * 3.5;
           hg.scale.setScalar(Math.sin(p * Math.PI) * 1.15 + 0.01);
@@ -538,7 +539,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.16;
       g.add(holder, ring);
       g.position.copy(target);
-      spawnUltModel(g, 0.78, (p, elapsed) => {
+      spawn(g, 0.78, (p, elapsed) => {
         const fall = Math.min(1, elapsed/landingTimes.xuewang_ball);
         holder.position.y = 6.8 * (1 - fall * fall) + 1.65;
         holder.rotation.set((1 - fall) * 0.4, idx * 2 + elapsed * 2, fall > 0.99 ? Math.sin(elapsed * 12) * 0.28 : 0);
@@ -572,7 +573,7 @@ export function castUltVisual(key, opts) {
       r1.position.y = r2.position.y = 0.2;
       g.add(holder, r1, r2);
       g.position.copy(origin);
-      spawnUltModel(g, 1.05, (p, elapsed) => {
+      spawn(g, 1.05, (p, elapsed) => {
         const jump = Math.sin(Math.min(1, p * 2.5) * Math.PI);
         holder.position.y = 3.55 + jump * 1.08;
         holder.rotation.z = Math.sin(elapsed * 38) * 0.16 * (1 - p);
@@ -597,7 +598,7 @@ export function castUltVisual(key, opts) {
         r1.position.y = r2.position.y = 0.18;
         g.add(holder, r1, r2);
         g.position.copy(ally.pos);
-        spawnUltModel(g, 0.95, (p, elapsed) => {
+        spawn(g, 0.95, (p, elapsed) => {
           const a = elapsed * 10;
           holder.position.set(Math.cos(a) * 2.13, 2.06 + Math.sin(p * Math.PI) * 0.6, Math.sin(a) * 2.13);
           holder.rotation.set(0.35, -a, elapsed * 6);
@@ -622,7 +623,7 @@ export function castUltVisual(key, opts) {
       g.add(holder, ring);
       g.position.copy(origin);
       g.rotation.y = facing;
-      spawnUltModel(g, 0.62, (p, elapsed) => {
+      spawn(g, 0.62, (p, elapsed) => {
         const thrust = Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5);
         holder.position.set(0, 2.6, 1.2 + (idx * 2 + .8) * thrust);
         for (let bar = 0; bar < 5; bar++) {
@@ -644,7 +645,7 @@ export function castUltVisual(key, opts) {
       blaster.add(holder);
       blaster.position.copy(origin).addScaledVector(dir,2.1);
       blaster.rotation.y = facing - Math.PI / 2;
-      spawnUltModel(blaster, 0.85, (p, elapsed) => {
+      spawn(blaster, 0.85, (p, elapsed) => {
         holder.position.x = -Math.sin(Math.min(1, p * 2.5) * Math.PI) * 0.55;
         holder.rotation.z = Math.sin(elapsed * 16) * 0.14;
         if (p > 0.72) holder.scale.setScalar(5.1 * Math.max(0.01, 1 - (p - 0.72) / 0.28));
@@ -659,7 +660,7 @@ export function castUltVisual(key, opts) {
         lock.position.y = burst.position.y = 0.15;
         pg.add(parcel, lock, burst);
         pg.position.copy(body.pos);
-        spawnUltModel(pg, 2.38, (_, elapsed) => {
+        spawn(pg, 2.38, (_, elapsed) => {
           if (body.fallen || body.offIsland || body.userData?.actor?.dead) return true;
           pg.position.copy(body.pos);
           if (elapsed < 1.85) {
@@ -699,7 +700,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.2;
       g.add(fruit, ring);
       g.position.copy(origin);
-      spawnUltModel(g, 1.12, (p, elapsed) => {
+      spawn(g, 1.12, (p, elapsed) => {
         const roll = Math.min(1, elapsed / 0.54);
         const endPos = origin.clone().addScaledVector(dir, 1.5 + roll * 5.4);
         if (elapsed < 0.54) {
@@ -737,7 +738,7 @@ export function castUltVisual(key, opts) {
       ring.position.y = 0.14;
       g.add(holder, ring);
       g.position.copy(point);
-      spawnUltModel(g, 0.72, (p, elapsed) => {
+      spawn(g, 0.72, (p, elapsed) => {
         const fall = Math.min(1,elapsed/landingTimes.berry);
         holder.position.y = 8 * (1 - fall * fall) + .16;
         holder.rotation.y = idx * 1.4 + elapsed * 3;
@@ -772,7 +773,7 @@ export function castUltVisual(key, opts) {
       g.add(holder);
       g.position.copy(target);
       const zone = opts.zone;
-      spawnUltModel(g, 4.0, (p, elapsed) => {
+      spawn(g, 4.0, (p, elapsed) => {
         if (zone?.dead) return true;
         if (elapsed < 0.9) {
           const tip = Math.sin((elapsed / 0.9) * Math.PI);
@@ -814,7 +815,7 @@ export function castUltVisual(key, opts) {
       g.add(holder, ring);
       g.position.copy(origin);
       g.rotation.y = facing;
-      spawnUltModel(g, 0.88, (p, elapsed) => {
+      spawn(g, 0.88, (p, elapsed) => {
         const dash = Math.min(1, p / 0.55);
         holder.position.set(0, 1.5 + Math.sin(dash * Math.PI) * 0.5, 1.4 + dash * 3.8);
         if (jaw) jaw.scale.y = 0.55 + Math.abs(Math.sin(elapsed * 14)) * 0.65;
@@ -836,7 +837,7 @@ export function castUltVisual(key, opts) {
       const {track,advance} = buildRace();
       track.position.copy(origin);
       track.rotation.y = facing;
-      spawnUltModel(track, race.duration+.44, (progress,elapsed) => advance(elapsed));
+      spawn(track, race.duration+.44, (progress,elapsed) => advance(elapsed));
       break;
     }
 
@@ -852,7 +853,7 @@ export function castUltVisual(key, opts) {
         hornG.add(holder);
         hornG.position.copy(origin).addScaledVector(dir,1.74);
         hornG.rotation.y = facing - Math.PI / 2;
-        spawnUltModel(hornG, 1.15, (p, elapsed) => {
+        spawn(hornG, 1.15, (p, elapsed) => {
           holder.rotation.y = Math.sin(elapsed * 11) * 0.55;
           holder.scale.setScalar(9.5 * (1 + Math.abs(Math.sin(elapsed * 14)) * 0.14) * (p > 0.78 ? Math.max(0.01, 1 - (p - 0.78) / 0.22) : 1));
         });
@@ -866,7 +867,7 @@ export function castUltVisual(key, opts) {
       t2.position.y = 0.7;
       wg.add(t1, t2);
       wg.position.copy(origin);
-      spawnUltModel(wg, 0.65, (p) => {
+      spawn(wg, 0.65, (p) => {
         t1.scale.setScalar(0.2 + p * 0.9);
         t2.scale.setScalar(0.15 + p * 0.95);
         t1.material.opacity = t2.material.opacity = (1 - p) * 0.9;

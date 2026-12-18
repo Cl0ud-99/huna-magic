@@ -6,7 +6,7 @@ import { balancedCopy, hearts } from '../ui/studentNotes.js';
 import { classmates } from './interactions.js';
 import './studentCard.css';
 
-export function setupStudentCard(room, register, openBook, boosted) {
+export function setupStudentCard(room, register, openBook) {
   const card=document.createElement('aside');
   card.id='student-card';
   card.setAttribute('aria-label','学生证');
@@ -28,11 +28,10 @@ export function setupStudentCard(room, register, openBook, boosted) {
     const look=button.dataset.id || button.dataset.pupil;
     const role=studioRole('master',look);
     const friends=classmates(look);
-    const boost=boosted();
     card.style.setProperty('--tone',role.color);
     card.innerHTML=`<div class="pass-head">${badgeIcon(look)}
       <div><strong>${role.shortName}</strong><small>${role.card.role} · ${role.speed} 米/秒</small>
-        ${hearts(role.hp+Number(boost))}${boost?'<small>加强</small>':''}</div>
+        ${hearts(role.hp)}</div>
       <button data-dismiss aria-label="收起学生证">×</button></div>
       <div class="pass-skill">${sticker('star')}<div><b>天赋 · ${role.trait}</b><small>${balancedCopy(role.talent.summary)}</small></div></div>
       <div class="pass-skill">${ultIcon(look)}<div><b>大招 · ${role.ult.name}</b><small>${balancedCopy(role.ult.desc)}</small></div></div>

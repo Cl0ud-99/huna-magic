@@ -45,7 +45,7 @@ function setup(completed,point=null,squadCompleted=completed,squadPoint=point) {
     window:{addEventListener(){},confirm:()=>true},matchMedia:()=>({matches:true}),ResizeObserver:class{observe(){}},
     island:()=>new THREE.Mesh(new THREE.BoxGeometry()),circleOfLight:()=>null,cloudscape:()=>new THREE.Texture(),
     game:{audio:{muted:true}},stage:{students:new Map(['taffy','maodie','nailong','doubao'].map(name=>[name,{name}]))},
-    team:['maodie'],boost:false,atlas:null,
+    team:['maodie'],atlas:null,
     tripSaves:{solo:{story:store,free:empty},squad:{story:squadStore,free:empty}},
     tripProgress:{solo:{read:()=>completed},squad:{read:()=>squadCompleted}},
     travel:async (target,swap)=>swap(),showSchool(){},setMuted(){},backToClass(){},depart:(...args)=>departures.push(args),
@@ -86,17 +86,17 @@ test('学院地图只开放当前站，再点已选地图出发，跨站连线�
 test('续玩支持带着教室新选角色续打，点未选地图先选中再点出发，毕业可另开自由挑战',async()=>{
   const run=new ClassTrip();
   run.clearWave(1);run.advance();
-  const point={run,solo:true,boost:true,looks:['taffy']};
+  const point={run,solo:true,looks:['taffy']};
   const {context,get,available,selectedIsle,departures,modes}=setup(2,point);
   await context.chooseStation();
   assert.equal(selectedIsle().querySelector('small').textContent,'再点继续 ▶');
   assert.match(selectedIsle().querySelector('.map-brief').textContent,/第 2\/6 关 · 首领 耄耋/);
-  assert.equal(get('#party').children[0],'单人普通');
+  assert.equal(get('#party').children[0],'单人上课');
   assert.equal(modes[2].hidden,true);
   selectedIsle().onclick();
   assert.equal(departures[0][2].point,point);
   assert.deepEqual(departures[0][2].party.team,['maodie']);
-  assert.equal(departures[0][2].party.boost,false);
+  assert.equal(departures[0][2].party.boost,undefined);
   modes[1].onclick();
   assert.deepEqual(available(),[1,4]);
   get('#map-grid').children[1].onclick();
@@ -128,9 +128,9 @@ test('续玩支持带着教室新选角色续打，点未选地图先选中再�
 test('单人与四人进度和存档完全独立，有单人存档时进入四人组队仍按四人新开',async()=>{
   const soloRun=new ClassTrip();
   soloRun.clearWave(1);soloRun.advance();
-  const soloPoint={run:soloRun,solo:true,boost:true,looks:['taffy','maodie','nailong','doubao']};
+  const soloPoint={run:soloRun,solo:true,looks:['taffy','maodie','nailong','doubao']};
   const {context,get,available,selectedIsle,departures}=setup(2,soloPoint,0,null);
-  await context.chooseStation(undefined,undefined,{team:['taffy','maodie','nailong','doubao'],boost:false});
+  await context.chooseStation(undefined,undefined,{team:['taffy','maodie','nailong','doubao']});
   assert.equal(get('#map-top h2').textContent,'冒险进度 0/6');
   assert.equal(get('#journey-modes').hidden,true);
   assert.equal(selectedIsle().querySelector('small').textContent,'再点出发 ▶');
@@ -139,22 +139,22 @@ test('单人与四人进度和存档完全独立，有单人存档时进入四�
   selectedIsle().onclick();
   assert.equal(departures[0][2].point,null);
   assert.deepEqual(departures[0][2].party.team,['taffy','maodie','nailong','doubao']);
-  await context.chooseStation(undefined,undefined,{team:['maodie'],boost:false});
+  await context.chooseStation(undefined,undefined,{team:['maodie']});
   assert.equal(get('#map-top h2').textContent,'冒险进度 2/6');
   assert.equal(selectedIsle().querySelector('small').textContent,'再点继续 ▶');
-  assert.equal(get('#party').children[0],'单人普通');
+  assert.equal(get('#party').children[0],'单人上课');
   selectedIsle().onclick();
   assert.equal(departures[1][2].point,soloPoint);
   assert.deepEqual(departures[1][2].party.team,['maodie']);
-  assert.equal(departures[1][2].party.boost,false);
+  assert.equal(departures[1][2].party.boost,undefined);
 });
 
 test('主菜单选择从头开始或演练时，选站地图按目标模式新开而不被旧档覆盖',async()=>{
   const run=new ClassTrip();
   run.clearWave(1);run.advance();
-  const oldPoint={run,solo:true,boost:true,looks:['taffy']};
+  const oldPoint={run,solo:true,looks:['taffy']};
   const {context,get,selectedIsle,departures,modes}=setup(3,oldPoint);
-  await context.chooseStation(undefined,undefined,{team:['maodie'],boost:false},{fresh:true,initialMode:'story'});
+  await context.chooseStation(undefined,undefined,{team:['maodie']},{fresh:true,initialMode:'story'});
   assert.equal(selectedIsle().querySelector('small').textContent,'再点出发 ▶');
   assert.equal(get('#new-journey').hidden,true);
   modes[1].onclick();
@@ -166,7 +166,7 @@ test('主菜单选择从头开始或演练时，选站地图按目标模式新�
   assert.deepEqual(departures[0][2].party.team,['maodie']);
 
   const practice=setup(3,oldPoint);
-  await practice.context.chooseStation(undefined,undefined,{team:['maodie'],boost:false},{fresh:true,initialMode:'practice'});
+  await practice.context.chooseStation(undefined,undefined,{team:['maodie']},{fresh:true,initialMode:'practice'});
   assert.equal(practice.get('#map-top h2').textContent,'单层演练');
   assert.equal(practice.selectedIsle().querySelector('small').textContent,'再点演练 ▶');
   assert.deepEqual(practice.available(),[1,4,6]);

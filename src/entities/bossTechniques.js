@@ -1,6 +1,6 @@
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   OctahedronGeometry, RingGeometry, SphereGeometry, TorusGeometry } from 'three';
-import { bossTechniques, insideTechnique, techniqueZones } from '../campaign/bossTechniques.js';
+import { bossTechniques, insideTechnique, techniqueZones, techniqueWindup } from '../campaign/bossTechniques.js';
 import { ctx, hit } from '../spells/core.js';
 import { disposeFxTree } from './bossSkillModels.js';
 
@@ -49,7 +49,7 @@ function sigil(look, color) {
   return group;
 }
 
-function warning(boss, skill, zone) {
+export function techniqueWarning(boss, skill, zone) {
   const group = new Group();
   group.name = 'boss-telegraph-'+skill.pattern;
   group.rotation.y = zone.angle;
@@ -143,8 +143,8 @@ export class BossTechniques {
     const boss = this.boss, skill = this.moves[this.next];
     this.next = (this.next+1)%this.moves.length;
     const zones = techniqueZones(skill,boss.body.pos,target.body.pos);
-    for (const zone of zones) zone.fx = warning(boss,skill,zone);
-    const duration = (boss.enraged ? .81 : .97) + (skill.pattern==='ring' ? .15 : 0);
+    for (const zone of zones) zone.fx = techniqueWarning(boss,skill,zone);
+    const duration = techniqueWindup(skill,boss.enraged);
     this.active = {skill,zones,duration,time:0,struck:new Set(),damage:boss.enraged?2:1};
     boss.aimPoint.copy(target.body.pos);
     boss.aimDir?.subVectors(boss.aimPoint,boss.body.pos).setY(0).normalize();

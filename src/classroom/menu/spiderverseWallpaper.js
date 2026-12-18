@@ -531,6 +531,7 @@ export function attachSpiderverseWallpaper(menu, music) {
   function shouldRun() {
     return cached?.root.classList.contains('live-ready')
       && menu.dataset.scene === 'B'
+      && !menu.inert && !menu.parentElement?.inert
       && !menu.hidden
       && !document.hidden
       && !quietMQ.matches
@@ -940,7 +941,8 @@ export function attachSpiderverseWallpaper(menu, music) {
     }
     syncLoop();
   });
-  menuObserver.observe(menu, { attributes: true, attributeFilter: ['hidden', 'data-scene'] });
+  menuObserver.observe(menu, { attributes: true, attributeFilter: ['hidden', 'data-scene', 'inert'] });
+  menuObserver.observe(menu.parentElement, { attributes:true, attributeFilter:['inert'] });
 
   document.addEventListener('visibilitychange', syncLoop);
   quietMQ.addEventListener('change', () => { syncReady(); syncLoop(); });

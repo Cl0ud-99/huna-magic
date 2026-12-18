@@ -15,7 +15,7 @@ import { restoreStudentLooks, studentName } from '../cast.js';
 import { bounceHud, travel } from './passage.js';
 import { createSchoolMusic } from './audio.js';
 import { createAmbientPlayer } from '../soundtrack.js';
-import { playUiSound, preloadSfxGroup } from '../soundBank.js';
+import { playUiSound, preloadSfx, preloadSfxGroup } from '../soundBank.js';
 import { inputBus, routeMedia } from '../audioMix.js';
 import rollcall from './rollcall.mp3';
 import { clips, voiceReply } from '../studio/voices.js';
@@ -42,13 +42,32 @@ const voice = new Audio();
 const lastVoices = new Map();
 const labels = ['玩家','人机 1','人机 2','人机 3'];
 const key = 'huna.classroom.v1';
-let muted = false, boost = false, solo = false, slot = 0;
+let muted = false, solo = false, slot = 0;
 let team = Array(4).fill(null);
 let savedTeams = {solo:[null], squad:Array(4).fill(null)};
 let stage, looking, noticeTimer, createAtlas, atlas, game, gameReady;
+const preparedIslands=new Map();
+function idle(task) {
+  if (window.requestIdleCallback) window.requestIdleCallback(task,{timeout:1200});
+  else setTimeout(task,80);
+}
+
+async function prepareIslands() {
+  const {prepareSurfaces}=await import('../world/prepareSurfaces.js');
+  void prepareSurfaces();
+  const {island}=await import('./islands.js');
+  let index=0;
+  function next() {
+    if (atlas || index>=MAPS.length) return;
+    const map=MAPS[index++];
+    preparedIslands.set(map.id,island(map.id));
+    idle(next);
+  }
+  idle(next);
+}
 let bellTimer, entryIntent = null, activeContinue = null, activeMode = null;
 let menu, handbook, settings;
-const hideCard=setupStudentCard(classroom,register,openStudentBook,()=>solo && boost);
+const hideCard=setupStudentCard(classroom,register,openStudentBook);
 
 for (const button of school.querySelectorAll('[data-tool]:empty')) button.innerHTML = sticker(button.dataset.tool);
 get('#book span').insertAdjacentHTML('afterbegin',sticker('book'));
@@ -118,9 +137,6 @@ function hint(message) {
 function refresh() {
   get('#solo').setAttribute('aria-pressed',solo);
   get('#squad').setAttribute('aria-pressed',!solo);
-  get('#boost').hidden = !solo;
-  get('#boost').setAttribute('aria-pressed',boost);
-  get('#boost').textContent = boost ? '加强' : '普通';
   get('#bell').classList.toggle('ready',!team.includes(null));
   get('#team').replaceChildren(...team.map((id,index)=>{
     const button = document.createElement('button');
@@ -190,7 +206,7 @@ function pick(id) {
   if (removed) {
     playUiSound('erase', muted);
   } else if (!muted) {
-    playUiSound('seat', false);
+    playUiSound(classmates(id).some(friend=>team.includes(friend))?'boost':'seat', false);
     const confirmedIdx = team.indexOf(id);
     if (confirmedIdx >= 0) playUiSound(`seat${confirmedIdx + 1}`, false);
     if (!team.includes(null)) playUiSound('register', false);
@@ -231,7 +247,7 @@ function list() {
     button.innerHTML = badgeIcon(actor.id);
     button.append(selected<0 ? actor.name : `✓ ${actor.name}`,skill);
     const profile=studentProfiles[actor.id];
-    button.insertAdjacentHTML('beforeend',`<small class="pass-role">${profile.card.role} · ${profile.hp+Number(solo && boost)} 心</small>`);
+    button.insertAdjacentHTML('beforeend',`<small class="pass-role">${profile.card.role} · ${profile.hp} 心</small>`);
     button.setAttribute('aria-pressed',selected>=0);
     button.onclick = () => {
       playUiSound('chalk', muted, { gap: 180 });
@@ -260,13 +276,13 @@ function ring() {
     playUiSound('bellCall', false);
   }
   savedTeams[solo?'solo':'squad'] = team.slice();
-  try { localStorage.setItem(key,JSON.stringify({team,boost,soloTeam:savedTeams.solo,squadTeam:savedTeams.squad})); }
+  try { localStorage.setItem(key,JSON.stringify({team,soloTeam:savedTeams.solo,squadTeam:savedTeams.squad})); }
   catch { hint('当前浏览器无法保存阵容'); }
   const scope = partyScope(team);
   const opts = entryIntent && entryIntent.scope === scope
     ? { fresh: entryIntent.fresh, initialMode: entryIntent.mode }
     : undefined;
-  chooseStation(undefined, undefined, { team, boost }, opts);
+  chooseStation(undefined, undefined, { team }, opts);
 }
 
 function setMuted(value) {
@@ -300,7 +316,6 @@ function showSchool(view) {
 function syncContinuedTeam(clear = false) {
   if (!activeContinue) return false;
   solo = activeContinue.solo;
-  boost = activeContinue.boost;
   team = activeContinue.team.slice();
   savedTeams[solo ? 'solo' : 'squad'] = team.slice();
   slot = 0;
@@ -338,7 +353,7 @@ function loadGame() {
   return gameReady;
 }
 
-async function chooseStation(run,advance,party={team,boost},opts={}) {
+async function chooseStation(run,advance,party={team},opts={}) {
   const scope = partyScope(party.team);
   const saves = tripSaves[scope];
   const progress = tripProgress[scope];
@@ -354,7 +369,7 @@ async function chooseStation(run,advance,party={team,boost},opts={}) {
     const members = roster.team;
     const current = automatic ? run.current : saved?.current;
     atlas.open({
-      party:members.length===1 ? roster.boost?'单人加强':'单人普通' : '四人小队',
+      party:members.length===1 ? '单人上课' : '四人小队',
       names:members.map(id=>stage.students.get(id).name),
       mode,completed:Math.max(completed,mode==='story' && current ? current.station-1 : 0),
       current,visited:advance ? run.route : saved?.route.slice(0,-1) ?? [],
@@ -367,7 +382,7 @@ async function chooseStation(run,advance,party={team,boost},opts={}) {
       onConfirm:(mapId,station)=>{
         const resume = point && store.resume();
         if (point && (!resume || resume.run.index!==saved.index || resume.run.current.floor!==mapId ||
-            resume.solo!==point.solo || resume.boost!==point.boost || resume.looks.some((look,index)=>look!==point.looks[index]))) {
+            resume.solo!==point.solo || resume.looks.some((look,index)=>look!==point.looks[index]))) {
           present(mode);
           return;
         }
@@ -408,7 +423,7 @@ async function depart(mapId,station,{run,advance,mode,party,point}) {
         const scope = partyScope(party.team);
         const store = tripSaves[scope][mode];
         const progress = tripProgress[scope];
-        const roles = partyRoles(party.team,party.boost);
+        const roles = partyRoles(party.team);
         const journey = point?.run ?? new ClassTrip(mapId,mode,progress.read());
         game.ui.mute(game.audio.setMuted(muted));
         if (!muted) void game.audio.unlock();
@@ -448,7 +463,6 @@ function describeSave(point) {
     arena: map.arena,
     difficulty: DIFFICULTY[station - 1] ?? '',
     solo: point.solo,
-    boost: point.boost,
     localOnly: point.localOnly,
     names: looks.map(lookName),
   };
@@ -474,13 +488,12 @@ async function continueRun(single, mode) {
   }
   const party = {
     team: point.solo ? point.looks.slice(0, 1) : point.looks.slice(),
-    boost: !!point.boost,
   };
   const map = MAPS.find(entry => entry.id === point.run.current.floor) ?? MAPS[0];
   const { station, stage: waveStage } = point.run.current;
   playUiSound('mapGo', muted);
   entryIntent = null;
-  activeContinue = { solo: point.solo, boost: point.boost, team: party.team.slice() };
+  activeContinue = { solo: point.solo, team: party.team.slice() };
   activeMode = mode;
   try {
     await travel('direct', async () => {
@@ -490,7 +503,7 @@ async function continueRun(single, mode) {
       app.inert = true;
       app.hidden = false;
       const progress = tripProgress[scope];
-      const roles = partyRoles(party.team, party.boost);
+      const roles = partyRoles(party.team);
       game.ui.mute(game.audio.setMuted(muted));
       if (!muted) void game.audio.unlock();
       game.startMatch('campaign', {
@@ -525,7 +538,7 @@ async function continueRun(single, mode) {
 
 async function start() {
   const [room,mapsModule] = await Promise.all([import('./stage.js'),import('./atlas.js')]);
-  createAtlas = mapsModule.createAtlas;
+  createAtlas = ()=>mapsModule.createAtlas(preparedIslands);
   stage = await room.createStage(get('#stage'),get('#bubble'),pick,actor=>{looking=actor; hint();},()=>{
     stopVoice();
     if (!muted) {
@@ -552,7 +565,6 @@ async function start() {
     if (ids) {
       team = ids;
       solo = team.length===1;
-      boost = saved.boost===true;
     }
   } catch {}
   syncContinuedTeam(false);
@@ -567,7 +579,6 @@ async function start() {
   });
   get('#solo').onclick = () => changeMode(true);
   get('#squad').onclick = () => changeMode(false);
-  get('#boost').onclick = () => { boost=!boost; playUiSound('boost', muted); refresh(); };
   sound.onclick = () => setMuted(!muted);
   get('#book').onclick = () => {
     search.value='';
@@ -600,10 +611,11 @@ async function start() {
   get('#bell').onclick = ring;
   refresh();
   loading.hidden = true;
+  idle(()=>prepareIslands().catch(error=>console.warn('地图预加载失败',error)));
 }
 
 async function boot() {
-  preloadSfxGroup('ui', 'class');
+  preloadSfx(['menuOpen','hover','select','door','bookOpen']);
   const warmSchoolAudio = () => preloadSfxGroup('ui', 'class');
   school.addEventListener('pointerdown', warmSchoolAudio, { once: true, passive: true });
   school.addEventListener('keydown', warmSchoolAudio, { once: true });
@@ -615,7 +627,14 @@ async function boot() {
   }
   classroom.hidden = true;
   const { createMenu } = await import('./menu/main.js');
-  menu = createMenu(school,version,setMuted,(single,extra,targetMode='story',fresh=false)=>{
+  idle(async ()=>{
+    if (stage) return;
+    try {
+      const room=await import('./stage.js');
+      if (!stage) await room.loadStudents();
+    } catch (error) { console.warn('学生模型将于进教室时重试',error); }
+  });
+  menu = createMenu(school,version,setMuted,(single,targetMode='story',fresh=false)=>{
     const intent = { scope: partyScope(single), mode: targetMode, fresh: !!fresh };
     activeContinue = null;
     entryIntent = intent;
@@ -623,7 +642,6 @@ async function boot() {
     travel('classroom',async ()=>{
       if (!stage) await start();
       changeMode(single, true);
-      if (single && typeof extra === 'boolean') boost = extra;
       entryIntent = intent;
       menu.close();
       showSchool(null);

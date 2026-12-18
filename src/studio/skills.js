@@ -44,7 +44,7 @@ function wave(point,radius,color){
   ctx.particles.emit('burst',point,{color,count:20,size:.15});
 }
 
-function helicopter(){
+export function helicopter(){
   const toy=new THREE.Group();toy.name='purpleChopper';
   function piece(geometry,color,across,height,depth){
     const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.4}));

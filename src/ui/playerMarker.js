@@ -1,6 +1,6 @@
 import { moodFace } from './moodFace.js';
 import { dropShell } from './liquidBubble.js';
-import { getStudentPortrait } from './bossPortrait.js';
+import { portraitUrl } from './portraits.js';
 
 export const MARKER_HEIGHT = 39;
 export const MARKER_GAP = 5;
@@ -100,7 +100,7 @@ export function enemyBadge({look,floor,slot}) {
 }
 
 export function badgeIcon(look) {
-  const portrait = look ? getStudentPortrait(look) : null;
+  const portrait = portraitUrl(look);
   if (portrait) {
     return `<img class="hm-badge hm-avatar-head" data-look="${look}" src="${portrait}" style="${headMotion(look)}" alt="" draggable="false">`;
   }

@@ -225,6 +225,7 @@ export function attachLiveWallpaper(menu) {
   function shouldRun() {
     return !!cached
       && menu.dataset.scene === 'A'
+      && !menu.inert && !menu.parentElement?.inert
       && !menu.hidden
       && !document.hidden
       && !quietMQ.matches
@@ -653,7 +654,8 @@ export function attachLiveWallpaper(menu) {
     }
     syncLoop();
   });
-  menuObserver.observe(menu, { attributes: true, attributeFilter: ['hidden', 'data-scene'] });
+  menuObserver.observe(menu, { attributes: true, attributeFilter: ['hidden', 'data-scene', 'inert'] });
+  menuObserver.observe(menu.parentElement, { attributes:true, attributeFilter:['inert'] });
 
   document.addEventListener('visibilitychange', syncLoop);
   quietMQ.addEventListener('change', () => { syncReady(); syncLoop(); });
