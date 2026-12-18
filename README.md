@@ -19,6 +19,7 @@ Three.js 魔法动作游戏。首页默认进入「晨光云海」，点击左�
 - [在线游玩](https://cl0ud-99.github.io/huna-magic/)
 - [教室直达](https://cl0ud-99.github.io/huna-magic/classroom.html)
 - [战役手册](https://cl0ud-99.github.io/huna-magic/campaign.html)
+- [剧情读本与人物语音](https://cl0ud-99.github.io/huna-magic/docs/narrative/%E8%B0%81%E5%96%8A%E7%9A%84%E5%88%B0.html)
 - [GitHub 代码仓](https://github.com/YSJ-cli/huna-magic)
 - [Pages 发布镜像](https://github.com/Cl0ud-99/huna-magic)
 

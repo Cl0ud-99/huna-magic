@@ -12,6 +12,7 @@ export default defineConfig({
         game: fileURLToPath(new URL('./index.html', import.meta.url)),
         campaign: fileURLToPath(new URL('./campaign.html', import.meta.url)),
         classroom: fileURLToPath(new URL('./classroom.html', import.meta.url)),
+        story: fileURLToPath(new URL('./docs/narrative/谁喊的到.html', import.meta.url)),
       },
       output: {
         // three.js 单独成包：游戏代码改动时浏览器仍能复用缓存的引擎文件
