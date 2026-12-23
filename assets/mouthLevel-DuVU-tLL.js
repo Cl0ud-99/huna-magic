@@ -1,0 +1,1 @@
+function e(e,t,n=2.35){let r=e.replace(/[。！？]+$/,``),i=Math.min(n-.18,.24+r.length*.19);if(t<.06||t>=i)return 0;let a=(t-.06)/(i-.06);if(/[，、…。！？]/.test(r[Math.floor(a*r.length)]))return 0;let o=Math.min(8,r.length);return Math.abs(Math.sin(a*o*Math.PI))*(1.04+.25*Math.sin(t*11))}export{e as t};

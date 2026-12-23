@@ -1,0 +1,1 @@
+export{t as island}from"./islands-B237r_A-.js";

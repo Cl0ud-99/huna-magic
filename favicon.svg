@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 网站图标：浮空小岛（石台 + 倒锥岩体 + 小塔 + 木棚 + 中央水池 + 侧边瀑布），按 16 px 可读来画，只用大色块 -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fa6e6"/>
+      <stop offset="1" stop-color="#bfe6f3"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="url(#sky)"/>
+  <ellipse cx="7" cy="27.2" rx="5" ry="2" fill="#fff" opacity=".9"/>
+  <ellipse cx="26.3" cy="25" rx="4" ry="1.6" fill="#fff" opacity=".85"/>
+  <g stroke="#3a2f45" stroke-width=".7" stroke-linejoin="round">
+    <path d="M4 16 L8 19.5 L16 20.5 L24 19.5 L28 16 L21.5 24.5 L16 30.5 L11 24.5 Z" fill="#8a7264"/>
+    <path d="M16 20.5 L24 19.5 L28 16 L21.5 24.5 L16 30.5 Z" fill="#5d4b63" opacity=".55" stroke="none"/>
+    <path d="M11.6 24 L12.7 21.5 L13.8 24 Z" fill="#c98bff" stroke-width=".45"/>
+    <path d="M4 14 L8 17 L16 18 L24 17 L28 14 L28 16 L24 19.5 L16 20.5 L8 19.5 L4 16 Z" fill="#bdae96"/>
+    <path d="M4 14 L8 11 L16 10 L24 11 L28 14 L24 17 L16 18 L8 17 Z" fill="#e6d8b9"/>
+    <ellipse cx="16" cy="14.2" rx="3" ry="1.4" fill="#58e0e6" stroke-width=".5"/>
+    <!-- 瀑布：从石台右前沿翻过侧面，再直直落进云里 -->
+    <path d="M25 16.25 L26.6 15.05 L26.6 17.55 L27 26.6 L24.7 26.6 L25 18.75 Z" fill="#bff4ff" stroke-width=".5"/>
+    <path d="M25.8 16.2 L25.8 25.8" stroke="#ffffff" stroke-width=".45" stroke-linecap="round" opacity=".9"/>
+    <ellipse cx="25.85" cy="26.7" rx="2.4" ry="1" fill="#fff" stroke="none"/>
+    <rect x="7.6" y="6" width="3.6" height="7.5" fill="#f2ead8"/>
+    <path d="M7 6.3 L9.4 2.2 L11.8 6.3 Z" fill="#8f86ad"/>
+    <rect x="19" y="9.6" width="4.4" height="3.2" fill="#c28a55"/>
+    <path d="M18.2 9.9 L21.2 7 L24.2 9.9 Z" fill="#c0503a"/>
+  </g>
+</svg>
