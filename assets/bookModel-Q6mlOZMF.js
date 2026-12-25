@@ -1,0 +1,1 @@
+export{t as createBookModel}from"./bookModel-K3jZu1tD.js";
