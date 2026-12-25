@@ -1,1 +1,0 @@
-import{n as e,r as t}from"./theatre-I5tMVqGL.js";import{n,t as r}from"./choreography-DowaJsV-.js";function i({w:i,h:a,ctx:o}){let s=e(i,a),c=n(s.actors);return{info:`seats`,draw(e){let n=e%17,i=n===16?t:r(n,Math.floor(e/17)*.19);o.drawImage(s.draw(34.37+Math.floor(e/17)*.44,i,c),0,0)},report:()=>s.renderer.info.render}}export{i as create};
