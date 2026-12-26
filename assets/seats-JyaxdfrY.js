@@ -1,0 +1,1 @@
+import{a as e,i as t}from"./theatre-D2PvWR7h.js";import{n,t as r}from"./choreography-D00zqQGM.js";function i({w:i,h:a,ctx:o}){let s=t(i,a),c=n(s.actors);return{info:`seats`,draw(t){let n=t%17,i=n===16?e:r(n,Math.floor(t/17)*.19);o.drawImage(s.draw(34.37+Math.floor(t/17)*.44,i,c),0,0)},report:()=>s.renderer.info.render}}export{i as create};

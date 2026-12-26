@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-P2Xu9kJm.js";import{t as e}from"./playerLobby-CaWT6h8O.js";import"./game-session-DZLo-C_A.js";e(document.querySelector(`#school`),{backLabel:`返回学院首页`,onClose:()=>location.replace(`./index.html`)}).open();

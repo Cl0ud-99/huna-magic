@@ -1,0 +1,1 @@
+function e(e=60){let t=1e3/e,n=0;return(e,r=!1)=>!r&&e<n-.65?!1:(n=(!r&&n>e-t?n:e)+t,!0)}export{e as t};
